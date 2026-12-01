@@ -1,0 +1,157 @@
+"""Ingestion entry points: PDF or pasted text -> sentences + chunks -> SQLite (DECISIONS §2)."""
+
+from __future__ import annotations
+
+import re
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pymupdf
+from sqlalchemy.orm import Session
+
+from app.models import Chunk, Document, Sentence
+
+from .chunking import ChunkSpec, build_chunks
+from .cleaning import clean_pages
+from .noise import is_noise
+from .segmentation import SectionSlice, Unit, segment
+
+
+@dataclass
+class IngestResult:
+    title: str
+    source_type: str  # "pdf" | "text"
+    filename: str | None
+    page_count: int
+    units: list[Unit]
+    chunks: list[ChunkSpec]
+    stats: dict = field(default_factory=dict)
+
+
+def extract_pdf_pages(path: Path) -> list[list[str]]:
+    """Text blocks per page, in reading order (text PDFs only; no OCR in the MVP)."""
+    with pymupdf.open(path) as doc:
+        return [
+            [b[4] for b in page.get_text("blocks", sort=True) if b[6] == 0]
+            for page in doc
+        ]
+
+
+def text_to_pages(text: str) -> list[list[str]]:
+    """Pasted text has no pages: one page whose blocks are the paragraphs."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    if re.search(r"\n\s*\n", text):
+        blocks = re.split(r"\n\s*\n", text)
+    else:
+        blocks = text.split("\n")  # no blank lines: every line is its own block
+    return [[b for b in blocks if b.strip()]]
+
+
+def _process(
+    pages: list[list[str]], section: SectionSlice | None
+) -> tuple[list[Unit], list[ChunkSpec]]:
+    units = segment(clean_pages(pages), section)
+    return units, build_chunks(units)
+
+
+def noise_flags(units: list[Unit]) -> list[tuple[bool, str | None]]:
+    return [is_noise(u.text, is_list_unit=u.is_list_unit) for u in units]
+
+
+def _stats(units: list[Unit], chunks: list[ChunkSpec]) -> dict:
+    flags = noise_flags(units)
+    return {
+        "sentences": len(units),
+        "noise": sum(flag for flag, _ in flags),
+        "chunks": len(chunks),
+        "list_units": sum(u.is_list_unit for u in units),
+        "with_section_ref": sum(u.section_ref is not None for u in units),
+    }
+
+
+def ingest_pdf(path: Path, *, title: str | None = None, section: SectionSlice | None = None) -> IngestResult:
+    pages = extract_pdf_pages(path)
+    units, chunks = _process(pages, section)
+    return IngestResult(
+        title=title or path.stem,
+        source_type="pdf",
+        filename=path.name,
+        page_count=len(pages),
+        units=units,
+        chunks=chunks,
+        stats=_stats(units, chunks),
+    )
+
+
+def ingest_text(text: str, *, title: str = "Texto pegado") -> IngestResult:
+    units, chunks = _process(text_to_pages(text), None)
+    return IngestResult(
+        title=title,
+        source_type="text",
+        filename=None,
+        page_count=1,
+        units=units,
+        chunks=chunks,
+        stats=_stats(units, chunks),
+    )
+
+
+def save_ingested(
+    session: Session,
+    result: IngestResult,
+    *,
+    document_id: str | None = None,
+    extra_stats: dict | None = None,
+) -> Document:
+    """Persist a result. If `document_id` already exists it is replaced (idempotent re-ingestion)."""
+    doc_id = document_id or str(uuid.uuid4())
+    namespace = uuid.UUID(doc_id)
+    existing = session.get(Document, doc_id)
+    if existing is not None:
+        session.delete(existing)
+        session.flush()
+
+    doc = Document(
+        id=doc_id,
+        title=result.title,
+        source_type=result.source_type,
+        filename=result.filename,
+        page_count=result.page_count,
+        stats={**result.stats, **(extra_stats or {})},
+    )
+    session.add(doc)
+    session.flush()
+    flags = noise_flags(result.units)
+    session.add_all(
+        Sentence(
+            id=str(uuid.uuid5(namespace, f"s{i}")),
+            document_id=doc_id,
+            ordinal=i,
+            text=u.text,
+            page=u.page,
+            section_ref=u.section_ref,
+            section_title=u.section_title,
+            is_list_unit=u.is_list_unit,
+            is_noise=noisy,
+            noise_reason=reason,
+            sent_to_llm=not noisy,  # noise is treated as OTHER without going through the network
+        )
+        for i, (u, (noisy, reason)) in enumerate(zip(result.units, flags))
+    )
+    session.add_all(
+        Chunk(
+            id=str(uuid.uuid5(namespace, f"c{i}")),
+            document_id=doc_id,
+            ordinal=i,
+            text=c.text,
+            sentence_start=c.sentence_start,
+            sentence_end=c.sentence_end,
+            page_start=c.page_start,
+            page_end=c.page_end,
+            section_title=c.section_title,
+        )
+        for i, c in enumerate(result.chunks)
+    )
+    session.flush()
+    return doc
