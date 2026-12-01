@@ -1,0 +1,136 @@
+﻿# Fuentes de datos (DECISIONS §9). Si una URL falla, NO se buscan sustitutos sin preguntar.
+# split: train | test_in | test_out
+# Salida: data/raw/<split>/<domain>/<id>.pdf
+sources:
+  # --- Entrenamiento: académico (TecNM, Manual de Lineamientos 2015) ---
+  - id: tecnm_cap05_evaluacion
+    url: "https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%205%20Ev%20y%20Acr%20de%20Asignaturas.pdf"
+    domain: academic
+    split: train
+  - id: tecnm_cap08_movilidad
+    url: "https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%208%20Movilidad.pdf"
+    domain: academic
+    split: train
+  - id: tecnm_cap16_distancia
+    url: "https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%2016%20Educacion%20a%20Distancia.pdf"
+    domain: academic
+    split: train
+  - id: tecnm_cap19_especialidades
+    url: "https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%2019%20Especialidades.pdf"
+    domain: academic
+    split: train
+  - id: tecnm_cap20_investigacion
+    url: "https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%2020%20Investigacion%20Educativa.pdf"
+    domain: academic
+    split: train
+
+  # --- Entrenamiento: leyes (Cámara de Diputados, texto vigente) ---
+  - id: ley_lfpc
+    url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf"
+    domain: legal
+    split: train
+    notes: Ley Federal de Protección al Consumidor
+  - id: ley_lft_titulo3
+    url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf"
+    domain: legal
+    split: train
+    notes: Usar solo el Título Tercero (Condiciones de trabajo); el recorte se hace en la ingesta, el PDF se guarda completo.
+    # Ingesta: se conserva lo que hay entre estos dos encabezados (regex, sensibles a mayúsculas;
+    # el PDF escribe "TITULO TERCERO" sin tilde).
+    section:
+      start: '^T[ÍI]TULO\s+TERCERO\s*$'
+      end: '^T[ÍI]TULO\s+CUARTO\s*$'
+
+  # --- Entrenamiento: contratos y comercio (PROFECO, publicados en el DOF) ---
+  - id: profeco_contrato_empeno
+    url: "https://www.gob.mx/cms/uploads/attachment/file/315290/ACUERDO_por_el_que_la_Profeco_da_a_conocer_el_modelo_de_contrato_de_adhesion_de_mutuo_con_interes_y_garantia_prendaria__prestamo__para_casas_de_empe_o.pdf"
+    domain: commerce
+    split: train
+  - id: profeco_etica_ecommerce
+    url: "https://www.gob.mx/cms/uploads/attachment/file/621262/Acuerdo_por_el_que_se_emite_el_Codigo_de_Etica_en_materia_de_Comercio_Electronico.pdf"
+    domain: commerce
+    split: train
+  - id: profeco_distintivo_digital
+    url: "https://www.gob.mx/cms/uploads/attachment/file/621261/Acuerdo_por_el_que_se_dan_a_conocer_los_lineamientos_para_la_solicitud__uso_y_registro_del_Distintivo_Digital_Profeco.pdf"
+    domain: commerce
+    split: train
+  - id: profeco_acuerdo_nacional_consumidores
+    url: "https://www.gob.mx/cms/uploads/attachment/file/661703/039_Acuerdo_Nacional_para_la_Proteccio_n_de_los_Derechos_de_los_Consumidores_.pdf"
+    domain: commerce
+    split: train
+
+  # --- Entrenamiento: procedimientos administrativos ---
+  - id: se_tramites_pago
+    url: "https://economia.gob.mx/files/gobmx/dgrh/normasinternas/docs/SE-NIA-RRFF-0001.pdf"
+    domain: administrative
+    split: train
+  - id: se_ingreso_personal
+    url: "https://www.economia.gob.mx/files/gobmx/dgrh/normasinternas/docs/SE-NIA-NSA-RRHH-0002.pdf"
+    domain: administrative
+    split: train
+  - id: fonacot_recursos_materiales
+    url: "https://fonacot.gob.mx/SIPOT-I/MPP%20RECURSOS%20MATERIALES%20Y%20SERVICIOS%20GENERALES.pdf"
+    domain: administrative
+    split: train
+
+  # --- Prueba en dominio (y documento de la demo) ---
+  - id: tecnm_cap12_residencia
+    url: "https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%2012%20Residencia%20Profesional.pdf"
+    domain: academic
+    split: test_in
+
+  # --- Prueba fuera de dominio (logística y fiscal, SAT Carta Porte) ---
+  - id: sat_cartaporte_faq_maritimo
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/PreguntasFrecuentes_Maritimo.pdf"
+    domain: logistics_tax
+    split: test_out
+  - id: sat_cartaporte_faq_aereo
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/PreguntasFrecuentes_Aereo.pdf"
+    domain: logistics_tax
+    split: test_out
+  # Infografías: opcionales ("las que existan"); un 404 no es fallo.
+  - id: sat_cartaporte_infografia_1
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/01CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
+  - id: sat_cartaporte_infografia_2
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/02CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
+  - id: sat_cartaporte_infografia_3
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/03CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
+  - id: sat_cartaporte_infografia_4
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/04CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
+  - id: sat_cartaporte_infografia_5
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/05CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
+  - id: sat_cartaporte_infografia_6
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/06CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
+  - id: sat_cartaporte_infografia_7
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/07CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
+  - id: sat_cartaporte_infografia_8
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/08CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
+  - id: sat_cartaporte_infografia_9
+    url: "https://www.sat.gob.mx/minisitio/CartaPorte/documentos/09CartaPorte.pdf"
+    domain: logistics_tax
+    split: test_out
+    optional: true
