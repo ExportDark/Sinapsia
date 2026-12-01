@@ -1,0 +1,36 @@
+# Secrets
+.env
+*.env.local
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Data and storage (regenerable)
+backend/data/*
+!backend/data/sources.yaml
+backend/storage/
+*.db
+
+# Heavy models and caches (small MLP .pt files ARE versioned)
+backend/trained_models/**/*.safetensors
+backend/trained_models/**/*.bin
+backend/trained_models/**/hf_cache/
+.cache/
+
+# Reports are regenerable but small; keep them unless noisy
+# backend/reports/
+
+# Android
+android/.gradle/
+android/**/build/
+android/local.properties
+*.apk
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
