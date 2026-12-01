@@ -1,0 +1,63 @@
+# Roadmap (7 días)
+
+> Fuente: `DECISIONS.md` §13. Marca las casillas al cerrar cada tarea.
+
+## Día 1 — Base
+- [x] Docs: `ARCHITECTURE`, `DATA_MODEL`, `API_CONTRACT`, `ROADMAP`; huecos resueltos en DECISIONS §15
+- [x] `CLAUDE.md`
+- [x] Esqueleto del backend: FastAPI + `/health`, `core/config.py`, `requirements.txt`, `.env.example`, `.gitignore`, test de `/health`
+- [x] `backend/.env` con `GEMINI_API_KEY` (la pone el usuario)
+- [x] Descarga y verificación de fuentes (DECISIONS §9; si una URL falla, preguntar) — las 3 fuentes con 404 (`tecnm_cap14_titulacion`, `profeco_mp610`, `fonacot_supervision_operaciones`) se quitaron y se añadieron 2 (`tecnm_cap20_investigacion`, `profeco_acuerdo_nacional_consumidores`)
+- [x] Filtro de ruido `is_noise` (marca sin borrar), prefijo de artículo → `section_ref`, `section_title`, guiones con `wordfreq`, encabezados con prefijo repetido (DECISIONS §2)
+- [x] Ingesta: PyMuPDF con página, limpieza (encabezados/pies, nº de página, notas de reforma, guiones)
+- [x] Segmentación en oraciones (abreviaturas, listas, `section_ref`) y chunks (800–1,200 car., solape de 1 oración)
+- [x] SQLite: modelos SQLAlchemy y `create_all` (`documents`, `sentences`, `chunks`; el resto de tablas llega con su día)
+
+## Día 2 — Dataset
+- [ ] `LLMProvider` + `GeminiProvider` (salida JSON validada, backoff, RPM, caché en disco)
+- [ ] Etiquetado con Gemini en lotes de ~50 (tope ~800 por dominio)
+- [ ] Sintéticos (~1,500, 15 sectores, sin logística/fiscal; ≥ 300 por clase en train)
+- [ ] Selección de la prueba (todas las sin ruido de cap. 12 + 100 fuera de dominio) y CSV para revisión del usuario
+- [ ] El usuario revisa ~200 etiquetas
+- [ ] Embeddings e5 y ChromaDB (`chunks`, `nodes`)
+
+## Día 3 — Red neuronal
+- [ ] MLP (384→256→128→5) y baseline de regresión logística
+- [ ] Métricas por clase, F1 macro, matriz de confusión
+- [ ] Curva de aprendizaje (25/50/75/100 %)
+- [ ] En dominio vs. fuera de dominio
+- [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo)
+- [ ] Integración como filtro con umbral calibrado (inicial 0.6)
+- [ ] Reentrenamiento final con todo (guardar aparte)
+
+## Día 4 — Extracción y motor de conocimiento
+- [ ] Extracción estructurada por chunk con atributos
+- [ ] Verificación de evidencia (rapidfuzz ≥ 0.9)
+- [ ] Validación de tipos y fusión de nodos (coseno ≥ 0.92)
+- [ ] Segunda pasada entre chunks (coseno ≥ 0.80, top‑k, tope de pares)
+- [ ] Jobs asíncronos con estado y avance
+- [ ] `POST /documents`, `POST /documents/text`, `GET /jobs/{id}`
+
+## Día 5 — Consultas, cierre del backend, inicio de Android
+- [ ] RAG con referencias `[documento, p. N]`
+- [ ] Recorridos del grafo (`/nodes/{id}/impact`)
+- [ ] Endpoints `/graph`, `/nodes`, `/relations` (+ PATCH), `/documents`, `/ask`
+- [ ] API congelada en `API_CONTRACT.md`
+- [ ] Proyecto Android: Retrofit, navegación, URL configurable
+
+## Día 6 — App Android
+- [ ] Pantalla Documentos (subir PDF / pegar texto)
+- [ ] Pantalla Procesamiento (avance)
+- [ ] Pantalla Grafo (Cytoscape.js en WebView, asset local, puente JS → Kotlin)
+- [ ] Pantalla Detalle (evidencia, aceptar/rechazar)
+- [ ] Pantalla Preguntas (chat con referencias)
+
+## Día 7 — Integración
+- [ ] Pruebas en celular real
+- [ ] Ensayo de la demo (TecNM cap. 12)
+- [ ] Reporte de métricas en `reports/` (JSON + PNG)
+- [ ] `README.md`
+
+## Metas (DECISIONS §12)
+- F1 macro ≥ 0.75 en dominio; fuera de dominio no más de ~10 puntos abajo.
+- Toda respuesta con referencia.

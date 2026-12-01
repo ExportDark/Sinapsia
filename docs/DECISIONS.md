@@ -1,0 +1,282 @@
+# Sinapsia: decisiones del proyecto
+
+> **Este documento tiene prioridad sobre `PRODUCT_SPEC.md`** donde se contradigan.
+> Si una decisión cambia, se actualiza aquí primero.
+
+## 0. Contexto
+
+- Proyecto de 7 días, 1 persona + Claude Code. La prioridad es un flujo funcional de punta a punta.
+- Sinapsia debe **generalizar a cualquier dominio**: reglas de negocio, normativas, contratos, procedimientos. Lo académico es solo uno de los dominios de entrenamiento.
+- Código e identificadores en inglés. Documentación y textos de la app en español.
+- No crear módulos que el MVP no use.
+
+## 1. Flujo general
+
+```
+PDF o texto pegado → limpieza → segmentación (oraciones + fragmentos)
+→ embeddings (e5) → clasificador propio → filtro
+→ extracción con Gemini → motor de conocimiento → SQLite + ChromaDB
+→ API REST → app Android
+```
+
+- Los embeddings se generan **antes** de clasificar porque son la entrada de la red.
+- Procesar un documento es un **job asíncrono** (FastAPI BackgroundTasks) con estado `pending | processing | done | error` y porcentaje de avance. La app consulta el estado.
+
+## 2. Ingesta y segmentación
+
+- Entradas del MVP: **PDF con texto seleccionable** y **texto pegado**. Fuera del MVP: PDFs escaneados (OCR), tablas, .docx.
+- Extracción con PyMuPDF, conservando el número de página.
+- Limpieza:
+  - encabezados y pies repetidos (líneas que aparecen en ≥ 50 % de las páginas del documento);
+  - números de página;
+  - notas de reforma tipo `Párrafo reformado DOF 04-02-2004`, `Fracción adicionada DOF …`;
+  - guiones de corte de palabra al final de línea.
+- Segmentación en oraciones en español sin cortar en abreviaturas (`Art.`, `fracc.`, `No.`, `p. ej.`, `Lic.`, `Ing.`, etc.).
+- **Listas**: si una frase termina en `:` y le siguen incisos (`a)`, `b)`, `I.`, `II.`, `1.`, `-`), cada inciso se convierte en una unidad `frase introductoria + inciso`, para que no pierda contexto.
+- Numerales como `12.4.1.7` se quitan del texto y se guardan como metadato `section_ref`.
+- Fragmentos (chunks) para Gemini y RAG: oraciones consecutivas, ~800–1,200 caracteres, solapamiento de 1 oración.
+- **Prefijo de artículo:** `Artículo 61.-`, `Art. 61.`, `ARTÍCULO 61` (con `Bis`, `Ter`, `76 BIS 1`…) se quitan del texto y van a `section_ref` normalizado (`Art. 61`), para que la red no aprenda "Artículo" como pista de clase. En minúsculas/mixto se exige terminador (`.`, `.-`, `–`, `:`) para no comerse "Artículo 5 de la Ley establece…". Los párrafos sin prefijo propio no heredan el artículo anterior.
+- **Guiones de corte:** al final de línea se une solo si la palabra resultante aparece en otro lugar del documento o es una palabra española conocida (`wordfreq`, zipf ≥ 1.0); si no, se deja `A – B` (`Académico – siempre`).
+- **Encabezados y pies repetidos:** además de ≥ 50 % de las páginas, se quitan líneas de borde de página repetidas en ≥ 3 páginas y las de **prefijo repetido** aunque cambie el final (texto antes del primer `:`, p. ej. `Procedimiento: …`; o las 3 primeras palabras si la línea está en mayúsculas, p. ej. `MANUAL DE PROCEDIMIENTOS …`), siempre en la misma posición relativa de la página.
+- **Títulos:** los encabezados de título/capítulo/sección no son oraciones (no se etiquetan), pero **no se pierden**: se guardan como `section_title` (encabezados consecutivos unidos con ` / `) de las oraciones y fragmentos que les siguen, hasta el próximo grupo de encabezados. El `section_title` de un fragmento es el de su primera oración nueva (no la de solape).
+- **Filtro de ruido:** una sola función `is_noise(text, *, is_list_unit=False) -> (bool, motivo)` (`app/services/ingestion/noise.py`), la misma en la preparación del dataset y en la inferencia. **Marca sin borrar** (`sentences.is_noise`, `noise_reason`). Criterios, en orden: `too_short` (< 4 palabras; no aplica a unidades de lista unidas), `digits_symbols` (alta proporción de dígitos o símbolos), `table_row` (muchos tokens cortos o números sueltos) y `no_verb_no_closing` (sin cierre de oración y sin verbo conjugado aparente; la detección de verbo es generosa a propósito: ante la duda, no es ruido). Los fragmentos conservan el texto completo (§15.1).
+
+## 3. Clasificador (red neuronal propia)
+
+**Unidad:** oración (o unidad de lista). **Clases (una por oración):** `RULE`, `CONDITION`, `PROCESS`, `EXCEPTION`, `OTHER`.
+
+### Guía de etiquetado
+
+| Clase | Qué es | Pistas típicas |
+|---|---|---|
+| RULE | Obligación, prohibición o permiso independiente | "deberá", "debe", "no podrá", "queda prohibido", "podrá", "es obligatorio" |
+| CONDITION | Requisito o circunstancia que hace aplicable algo o que se exige para acceder a algo | "para … se requiere", "siempre que", "en caso de", "cuando", "debe contar con … para" |
+| PROCESS | Paso, actividad o trámite: quién hace qué | "el departamento recibe", "se envía", "registra", "elabora", "turna" |
+| EXCEPTION | Caso en que una regla no aplica o se modifica | "salvo", "excepto", "a menos que", "con excepción de", "no estará obligado cuando" |
+| OTHER | Títulos, propósito, alcance, definiciones, texto introductorio, referencias | "el presente capítulo", "tiene por objeto", "se entiende por" |
+
+**Desempate** (si una oración encaja en varias): `EXCEPTION > CONDITION > RULE > PROCESS > OTHER`.
+Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 % de los créditos" es `CONDITION` (requisito para acceder), aunque diga "debe".
+
+### Modelo
+
+- Entrada: embedding de `intfloat/multilingual-e5-small` (384 dims, congelado, normalizado, prefijo `passage: `).
+- MLP: `Linear(384→256) + ReLU + Dropout(0.3) → Linear(256→128) + ReLU + Dropout(0.3) → Linear(128→5)`.
+- Entrenamiento: CrossEntropy con pesos por clase, Adam (lr 1e-3), early stopping por F1 macro en validación, semilla fija.
+- **Baseline:** regresión logística (scikit-learn) sobre los mismos embeddings.
+- Configuración inicial; se puede ajustar con resultados.
+
+### Uso dentro del sistema
+
+- **Ruido (§2):** las oraciones con `is_noise` no pasan por la red: en inferencia se tratan como `OTHER` (`sent_to_llm = false`). No se etiquetan con Gemini ni entran a entrenamiento, validación o prueba.
+- **Filtro:** solo se omite una oración si la red dice `OTHER` con confianza ≥ umbral (inicial 0.6, calibrar en validación). Todo lo demás va a Gemini.
+- **Pista:** la clase predicha se incluye en el prompt de extracción.
+- Así, en un dominio desconocido el sistema solo pierde ahorro, nunca reglas.
+
+## 4. Dataset
+
+### Real (fuentes oficiales, ver §9)
+
+- Etiquetado por **destilación**: Gemini etiqueta en **lotes de ~50 oraciones por llamada** (no una llamada por oración) con la guía del §3, salida JSON.
+- Máximo **~800 oraciones por dominio** (muestreo estratificado por documento) para que ningún dominio domine.
+- Solo oraciones **sin ruido** (`is_noise = false`, §2): las marcadas no se etiquetan ni entran al dataset.
+
+### Sintético
+
+- ~1,500 oraciones generadas por Gemini en ~15 sectores: banca, seguros, salud, RR. HH., e-commerce, telecomunicaciones, TI y seguridad, manufactura y calidad, inmobiliario, educación, trámites de gobierno, restaurantes, energía, condominios, turismo y hotelería.
+- **Prohibido** generar sintéticos de logística, paquetería, transporte de carga o temas fiscales: es el dominio reservado para la prueba fuera de dominio.
+- Completar hasta **≥ 300 ejemplos por clase** en entrenamiento.
+- Marcar `label_source = synthetic`.
+
+### Prueba (revisada a mano por el usuario)
+
+- **En dominio (`test_in`)**: **todas** las oraciones sin ruido de TecNM cap. 12 Residencia Profesional (no se muestrea; el documento es corto).
+- **Fuera de dominio (`test_out`)**: **100** oraciones sin ruido de SAT Carta Porte, muestreo estratificado usando la etiqueta de Gemini: hasta ~20 por clase (completar con lo disponible).
+- Las oraciones con ruido nunca entran a la prueba.
+- El usuario corrige las etiquetas en un CSV (`text, gemini_label, human_label`).
+- Los documentos de prueba **nunca** entran al entrenamiento ni a los sintéticos.
+
+### Splits y formato
+
+- Validación: 15 % de las oraciones **reales** de entrenamiento (estratificado). Los sintéticos solo van a entrenamiento.
+- JSONL con: `id, text, label, label_source (gemini|human|synthetic), domain, doc_id, page, section_ref, split`.
+- **Modelo final:** después de reportar métricas, se reentrena con todo (incluidos los dominios de prueba) y se guarda aparte. Se reportan ambos.
+
+## 5. Modelo de lenguaje (Gemini)
+
+- Interfaz `LLMProvider`; implementación `GeminiProvider` con el SDK oficial `google-genai`.
+- Variables en `backend/.env`: `GEMINI_API_KEY`, `GEMINI_MODEL` (un modelo Flash con cuota gratuita). Nunca en código, logs ni en la app.
+- Salida estructurada con esquema JSON, validada con Pydantic. Reintentos con backoff ante 429 y errores transitorios.
+- Límite de peticiones por minuto configurable.
+- **Caché en disco** por hash de (modelo + prompt): reprocesar no gasta cuota.
+- Prompts neutrales al dominio, con ejemplos de varios sectores.
+- Tareas: `label_batch`, `generate_synthetic`, `extract_chunk`, `relate_pair`, `answer_question`.
+
+## 6. Ontología
+
+### Nodos
+
+`DOCUMENT`, `RULE`, `CONDITION`, `PROCESS`, `ENTITY` (actores, áreas, sistemas, conceptos), `EXCEPTION`.
+
+Cada elemento: `id, type, name, normalized_name, description, attributes, aliases, evidences`.
+`attributes` es un diccionario libre para datos concretos del dominio: montos, plazos, umbrales, unidades (p. ej. `{"plazo": "30 días hábiles"}`).
+
+### Relaciones (7)
+
+| Relación | Significado | Origen → Destino permitido |
+|---|---|---|
+| REQUIRES | A necesita B para ocurrir | PROCESS, RULE → CONDITION, PROCESS |
+| CONSTRAINS | Una regla limita algo | RULE → PROCESS, ENTITY, CONDITION |
+| TRIGGERS | Una condición o evento inicia un proceso | CONDITION, PROCESS → PROCESS |
+| EXCEPTION_TO | Una excepción modifica una regla o requisito | EXCEPTION → RULE, CONDITION |
+| INVOLVES | Algo involucra a un actor | PROCESS, RULE, EXCEPTION → ENTITY |
+| PART_OF | Un elemento forma parte de otro | PROCESS → PROCESS; ENTITY → ENTITY |
+| PRECEDES | Un paso va antes que otro | PROCESS → PROCESS |
+
+Cada relación guarda: `explanation`, `evidence` (cita textual, chunk_id, documento, página), `confidence`, `origin` (`chunk | cross_chunk`) y `status` (`PROPOSED | ACCEPTED | REJECTED`).
+
+La tabla de tipos permitidos es inicial; se ajusta si los datos lo piden.
+
+## 7. Motor de conocimiento
+
+- **Verificación de evidencia:** la cita debe existir en el fragmento (comparación normalizada: minúsculas, sin acentos, espacios colapsados; similitud difusa ≥ 0.9 con rapidfuzz). Si no, se descarta y se cuenta.
+- **Validación de tipos** con la tabla del §6.
+- **Fusión de nodos:** mismo tipo y (`normalized_name` igual o coseno ≥ 0.92 entre embeddings de nombre + descripción) → un solo nodo; se conservan alias y todas las evidencias. Umbral configurable.
+- **Segunda pasada entre fragmentos:** pares de nodos de fragmentos distintos con coseno ≥ 0.80 (top-k por nodo, tope total de pares); Gemini decide si hay relación y de qué tipo, con evidencia de ambos lados.
+- **La similitud nunca crea una relación por sí sola.**
+- Todo lo generado por IA entra como `PROPOSED`.
+
+## 8. Consultas
+
+- **RAG:** embedding de `query: <pregunta>` → top-k fragmentos de ChromaDB + nodos vinculados y sus vecinos a 1 salto → Gemini responde solo con ese contexto y cita `[documento, p. N]`. Si no hay evidencia, lo dice.
+- **Estructurales:** recorrido del grafo (BFS con profundidad configurable) para "qué depende de esto" y "qué se afecta si cambia esto".
+
+## 9. Fuentes de datos
+
+Todas públicas y oficiales. Si una URL falla, **no se buscan sustitutos sin preguntar**.
+
+### Entrenamiento: académico (TecNM, Manual de Lineamientos 2015)
+
+| id | URL |
+|---|---|
+| tecnm_cap05_evaluacion | https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%205%20Ev%20y%20Acr%20de%20Asignaturas.pdf |
+| tecnm_cap08_movilidad | https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%208%20Movilidad.pdf |
+| tecnm_cap16_distancia | https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%2016%20Educacion%20a%20Distancia.pdf |
+| tecnm_cap19_especialidades | https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%2019%20Especialidades.pdf |
+| tecnm_cap20_investigacion | https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%2020%20Investigacion%20Educativa.pdf |
+
+### Entrenamiento: leyes (Cámara de Diputados, texto vigente)
+
+| id | URL | Nota |
+|---|---|---|
+| ley_lfpc | https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf | Ley Federal de Protección al Consumidor |
+| ley_lft_titulo3 | https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf | Usar solo el Título Tercero (Condiciones de trabajo) |
+
+Si alguna URL de leyes no responde, el enlace "TEXTO VIGENTE" está en https://www.diputados.gob.mx/LeyesBiblio/index.htm (preguntar antes de usarlo).
+
+### Entrenamiento: contratos y comercio (PROFECO, publicados en el DOF)
+
+| id | URL |
+|---|---|
+| profeco_contrato_empeno | https://www.gob.mx/cms/uploads/attachment/file/315290/ACUERDO_por_el_que_la_Profeco_da_a_conocer_el_modelo_de_contrato_de_adhesion_de_mutuo_con_interes_y_garantia_prendaria__prestamo__para_casas_de_empe_o.pdf |
+| profeco_etica_ecommerce | https://www.gob.mx/cms/uploads/attachment/file/621262/Acuerdo_por_el_que_se_emite_el_Codigo_de_Etica_en_materia_de_Comercio_Electronico.pdf |
+| profeco_distintivo_digital | https://www.gob.mx/cms/uploads/attachment/file/621261/Acuerdo_por_el_que_se_dan_a_conocer_los_lineamientos_para_la_solicitud__uso_y_registro_del_Distintivo_Digital_Profeco.pdf |
+| profeco_acuerdo_nacional_consumidores | https://www.gob.mx/cms/uploads/attachment/file/661703/039_Acuerdo_Nacional_para_la_Proteccio_n_de_los_Derechos_de_los_Consumidores_.pdf |
+
+### Entrenamiento: procedimientos administrativos
+
+| id | URL |
+|---|---|
+| se_tramites_pago | https://economia.gob.mx/files/gobmx/dgrh/normasinternas/docs/SE-NIA-RRFF-0001.pdf |
+| se_ingreso_personal | https://www.economia.gob.mx/files/gobmx/dgrh/normasinternas/docs/SE-NIA-NSA-RRHH-0002.pdf |
+| fonacot_recursos_materiales | https://fonacot.gob.mx/SIPOT-I/MPP%20RECURSOS%20MATERIALES%20Y%20SERVICIOS%20GENERALES.pdf |
+
+### Prueba en dominio (y documento de la demo)
+
+| id | URL |
+|---|---|
+| tecnm_cap12_residencia | https://ocotlan.tecnm.mx/Navegacion/Calidad/Manual_de_Lineamientos/Manual_de_Lineamientos_TecNM%20Capitulo%2012%20Residencia%20Profesional.pdf |
+
+### Prueba fuera de dominio (logística y fiscal, SAT Carta Porte)
+
+| id | URL |
+|---|---|
+| sat_cartaporte_faq_maritimo | https://www.sat.gob.mx/minisitio/CartaPorte/documentos/PreguntasFrecuentes_Maritimo.pdf |
+| sat_cartaporte_faq_aereo | https://www.sat.gob.mx/minisitio/CartaPorte/documentos/PreguntasFrecuentes_Aereo.pdf |
+| sat_cartaporte_infografias | https://www.sat.gob.mx/minisitio/CartaPorte/documentos/0NCartaPorte.pdf con N de 1 a 9 (opcional; las que existan) |
+
+## 10. API (borrador)
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | /health | Estado del servicio |
+| POST | /documents | Subir PDF; crea job |
+| POST | /documents/text | Pegar texto; crea job |
+| GET | /documents | Lista de documentos |
+| GET | /documents/{id} | Detalle y estadísticas |
+| GET | /jobs/{id} | Estado y avance del procesamiento |
+| GET | /graph?document_id= | Nodos y aristas en formato Cytoscape |
+| GET | /nodes/{id} | Nodo con atributos, evidencias y relaciones |
+| GET | /nodes/{id}/impact | Recorrido de dependientes y afectados |
+| GET | /relations/{id} | Relación con evidencia |
+| PATCH | /relations/{id} | Cambiar estado (ACCEPTED / REJECTED) |
+| POST | /ask | Pregunta → respuesta con referencias |
+
+El contrato final vive en `docs/API_CONTRACT.md`.
+
+## 11. App Android
+
+- Kotlin + Jetpack Compose + Retrofit.
+- Pantallas: Documentos (subir PDF o pegar texto), Procesamiento (avance), Grafo, Detalle (evidencia y aceptar/rechazar), Preguntas (chat con referencias).
+- Grafo con **Cytoscape.js dentro de un WebView**, empaquetado como asset local (sin CDN). Un puente JS → Kotlin abre el detalle al tocar un nodo.
+- URL del backend configurable: `10.0.2.2` en emulador, IP de la red local en celular.
+
+## 12. Evaluación y criterios de éxito
+
+- Clasificador: accuracy, precision, recall y F1 por clase; F1 macro; matriz de confusión.
+- **En dominio vs. fuera de dominio.**
+- **MLP vs. regresión logística vs. Gemini** sobre el conjunto revisado: F1, tiempo por oración, costo.
+- **Curva de aprendizaje** con 25 / 50 / 75 / 100 % de los datos.
+- **Ahorro del filtro:** % de oraciones que no se enviaron a Gemini.
+- **Extracción:** % de relaciones descartadas por cita inexistente; revisión manual de una muestra.
+- Salidas en `reports/` (JSON + gráficas PNG).
+- Metas orientativas: F1 macro ≥ 0.75 en dominio; fuera de dominio no más de ~10 puntos abajo; toda respuesta con referencia.
+
+## 13. Roadmap (7 días)
+
+1. **Base:** docs, CLAUDE.md, esqueleto del backend, descarga y verificación de fuentes, ingesta y segmentación, SQLite.
+2. **Dataset:** etiquetado con Gemini, sintéticos, selección de la prueba (el usuario revisa ~200), embeddings y ChromaDB.
+3. **Red neuronal:** MLP y baseline, métricas, curva de aprendizaje, en/fuera de dominio, comparación con Gemini, integración como filtro con umbral.
+4. **Extracción y motor:** extracción estructurada con atributos, verificación de evidencia, fusión, validación de tipos, segunda pasada, jobs asíncronos.
+5. **Consultas y cierre del backend:** RAG con referencias, recorridos del grafo, endpoints de grafo y validación. API congelada. Inicio de la app Android.
+6. **App Android:** todas las pantallas.
+7. **Integración:** pruebas en celular, ensayo de la demo, reporte de métricas, README.
+
+## 14. Fuera de alcance
+
+PDFs escaneados, tablas, .docx, detección de contradicciones, actualización automática del grafo, entrenamiento continuo, multiusuario, integración con otros sistemas.
+
+## 15. Resoluciones de huecos (día 1)
+
+Huecos detectados al preparar la base y la decisión tomada. Si alguna se contradice con los resultados, se cambia aquí primero.
+
+1. **Filtro por oración vs. extracción por fragmento.** El fragmento que se envía a Gemini contiene solo las oraciones no filtradas, cada una con su clase predicha como pista. Si no queda ninguna, el fragmento se omite. La cita se verifica contra el texto realmente enviado. RAG usa el fragmento completo.
+2. **Nodo DOCUMENT.** Gemini no lo extrae. Es la fila de `documents`; el vínculo con los nodos va por las evidencias. `/graph` puede pintarlo como nodo raíz sintético.
+3. **Estado de validación.** En el MVP solo las relaciones tienen `status`; los nodos no.
+4. **Clases y relaciones.** Manda este documento sobre la spec: ENTITY es solo tipo de nodo (no clase del clasificador); CONCEPT se absorbe en ENTITY; las 8 relaciones de la spec se sustituyen por las 7 del §6.
+5. **Valores de `domain`.** Reales: `academic`, `legal`, `commerce`, `administrative`. Sintéticos: el nombre del sector (`banking`, `insurance`, …). Prueba fuera de dominio: `logistics_tax`. El tope de ~800 oraciones aplica a cada dominio real.
+6. **Evidencias.** Tabla `evidences` 1‑N, para nodos y relaciones; una relación `cross_chunk` guarda una evidencia por cada lado.
+7. **Rutas en disco** (relativas a `backend/`): `data/raw` (PDFs descargados), `data/uploads`, `data/cache/llm`, `storage/sqlite`, `storage/chroma`, `datasets/`, `trained_models/`, `reports/`.
+8. **Acceso a SQLite.** SQLAlchemy 2.x con `create_all`; sin Alembic.
+9. **ChromaDB.** Dos colecciones, `chunks` y `nodes`, espacio coseno, embeddings calculados por nosotros (no por Chroma).
+10. **API.** `POST /documents` y `POST /documents/text` devuelven `{document_id, job_id}`. Errores en el formato de FastAPI (`{"detail": ...}`). `document_id` es opcional en `/graph` (sin él, grafo completo). Tamaño máximo de PDF: 20 MB.
+11. **CSV de prueba.** Columnas `id, domain, text, gemini_label, human_label`, para poder unirlo de vuelta al JSONL.
+12. **Configuración.** `GEMINI_MODEL` lo elige el usuario en `.env` (ejemplo: `gemini-2.5-flash`); `GEMINI_RPM=10` por defecto.
+13. **Métricas vs. modelo final.** Las métricas reportadas salen siempre del modelo entrenado sin los dominios de prueba. El reentrenamiento con todo solo produce el modelo que se usa en la app.
+14. **Detalles de la ingesta (día 1).**
+    - Los PDFs se guardan en `data/raw/<split>/<domain>/<id>.pdf` con `split` ∈ `train | test_in | test_out` y `domain` según el punto 5; `data/sources.yaml` es la lista de fuentes y `data/raw/manifest.json` el registro de lo descargado.
+    - El recorte de documentos (LFT, Título Tercero) se declara en `sources.yaml` con `section: {start, end}` (regex entre encabezados); el PDF se guarda completo y el recorte ocurre al ingerir. Si el encabezado inicial no existe, la ingesta falla en voz alta.
+    - Los encabezados de capítulo/título/sección no son oraciones; su texto se conserva como `section_title` (§2). Un subtítulo de una línea pegado a un encabezado forma parte del mismo grupo.
+    - Cada oración guarda `is_list_unit` (frase introductoria + inciso) para poder auditar las listas; no alimenta al clasificador.
+    - Una oración conserva la página donde empieza su párrafo. `section_ref` guarda el numeral de varios niveles (`12.4.1.7`) o el artículo propio (`Art. 61`); el prefijo sale del texto (§2).
+    - Limitaciones conocidas del MVP: tablas y diagramas de flujo salen como oraciones cortas/ruidosas (las tablas están fuera de alcance) y el filtro de ruido solo las marca; un compuesto que justo se cortó en el guion (`teórico-` / `práctico`) queda como `teórico – práctico`.
