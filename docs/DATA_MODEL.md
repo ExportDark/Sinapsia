@@ -37,6 +37,7 @@
 | section_ref | TEXT NULL | numeral (`12.4.1.7`) o artículo propio (`Art. 61`) |
 | section_title | TEXT NULL | título/capítulo vigente, p. ej. `CAPITULO III / Habitaciones para los trabajadores` (DECISIONS §2) |
 | is_list_unit | BOOL | `true` si es frase introductoria + inciso (DECISIONS §15.14) |
+| list_intro | TEXT NULL | introducción recortada (última oración/cláusula, ≤ ~250 car.) de la unidad de lista; agrupa para el tope de 3 por introducción (DECISIONS §2, §4) |
 | is_noise | BOOL | `true` si `is_noise()` la marcó (tablas, filas, restos); no se borra (DECISIONS §2) |
 | noise_reason | TEXT NULL | `too_short` \| `digits_symbols` \| `table_row` \| `no_verb_no_closing` |
 | predicted_label | TEXT NULL | `RULE` \| `CONDITION` \| `PROCESS` \| `EXCEPTION` \| `OTHER`; las de ruido van directo a `OTHER` sin red |
@@ -122,6 +123,7 @@ Una línea por oración:
 Reglas:
 - Validación: 15 % de las oraciones **reales** de entrenamiento (estratificado, semilla fija). Los sintéticos solo van a `train`.
 - Solo oraciones con `is_noise = false`: las marcadas no se etiquetan ni entran a ningún split.
+- Máx. 3 unidades de lista por misma `list_intro` (por documento) en el muestreo de train y de prueba; el resto queda en SQLite pero fuera del dataset.
 - Máx. ~800 oraciones reales por dominio (muestreo estratificado por documento). ≥ 300 ejemplos por clase en entrenamiento.
 - Los documentos de prueba (`tecnm_cap12_residencia`, `sat_cartaporte_*`) nunca entran a entrenamiento ni a sintéticos.
 - Archivos: `datasets/train.jsonl`, `datasets/test_in.jsonl`, `datasets/test_out.jsonl` (con `human` en `label_source` tras la revisión).

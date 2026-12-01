@@ -133,6 +133,7 @@ def save_ingested(
             section_ref=u.section_ref,
             section_title=u.section_title,
             is_list_unit=u.is_list_unit,
+            list_intro=u.list_intro,
             is_noise=noisy,
             noise_reason=reason,
             sent_to_llm=not noisy,  # noise is treated as OTHER without going through the network

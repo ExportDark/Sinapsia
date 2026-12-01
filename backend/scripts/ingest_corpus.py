@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.database import create_db_engine, init_db  # noqa: E402
 from app.models import Document, Sentence  # noqa: E402
+from app.services.ingestion.sampling import MAX_LIST_UNITS_PER_INTRO, cap_list_units  # noqa: E402
 from app.services.ingestion.segmentation import SectionSlice  # noqa: E402
 from app.services.ingestion.service import ingest_pdf, save_ingested  # noqa: E402
 
@@ -37,6 +38,7 @@ NAMESPACE = uuid.NAMESPACE_URL
 NOISE_SAMPLE = 15
 ARTICLE_SAMPLE = 5
 TITLE_SAMPLE = 3
+INTRO_SAMPLE = 3
 
 
 def document_id(source_id: str) -> str:
@@ -131,6 +133,24 @@ def main() -> int:
         out += ["", f"## {TITLE_SAMPLE} ejemplos con section_title (de {len(titled)} oraciones con título)", ""]
         for r in sorted(rng.sample(titled, min(TITLE_SAMPLE, len(titled))), key=lambda r: (r.document_id, r.ordinal)):
             out.append(f"- `{by_doc[r.document_id]}` p. {r.page} **[{clip(r.section_title, 120)}]**: {clip(r.text, 160)}")
+
+        list_units = session.scalars(
+            select(Sentence).where(Sentence.is_list_unit, ~Sentence.is_noise).order_by(Sentence.document_id, Sentence.ordinal)
+        ).all()
+        eligible = cap_list_units(list_units, random.Random(settings.seed))
+        out += ["", f"## Unidades de lista elegibles para muestreo (máx. {MAX_LIST_UNITS_PER_INTRO} por introducción)", "",
+                "| documento | unidades de lista | introducciones distintas | elegibles |", "|---|---:|---:|---:|"]
+        for d in docs:
+            mine = [r for r in list_units if r.document_id == d.id]
+            if mine:
+                n_eligible = sum(r.document_id == d.id for r in eligible)
+                out.append(f"| {d.stats['source_id']} | {len(mine)} | {len({r.list_intro for r in mine})} | {n_eligible} |")
+
+        # A trimmed introduction starts mid-sentence (lowercase): it is the tail of a longer one.
+        long_intros = [r for r in list_units if r.list_intro and r.list_intro[0].islower() and len(r.list_intro) >= 100]
+        out += ["", f"## {INTRO_SAMPLE} ejemplos de unidades de lista con introducción recortada (de {len(long_intros)})", ""]
+        for r in sorted(rng.sample(long_intros, min(INTRO_SAMPLE, len(long_intros))), key=lambda r: (r.document_id, r.ordinal)):
+            out.append(f"- `{by_doc[r.document_id]}` p. {r.page} ({len(r.list_intro)} car. de introducción): {clip(r.text, 450)}")
 
         if failures:
             out += ["", "## Fallos", ""] + [f"- {f}" for f in failures]

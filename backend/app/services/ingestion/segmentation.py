@@ -15,6 +15,7 @@ from .cleaning import Page
 
 MIN_KNOWN_ZIPF = 1.0  # wordfreq zipf score from which a joined word counts as a real Spanish word
 MAX_TITLE_PARTS = 3  # consecutive headings kept in a section_title
+MAX_INTRO_CHARS = 250  # list items are joined with only the tail of a long introduction
 
 # ---------------------------------------------------------------- data
 
@@ -26,6 +27,7 @@ class Unit:
     section_ref: str | None = None  # "12.4.1.7" or "Art. 61"
     is_list_unit: bool = False
     section_title: str | None = None  # "CAPITULO III / Habitaciones para los trabajadores"
+    list_intro: str | None = None  # trimmed introductory phrase of a list unit (groups repetitive lists)
 
 
 @dataclass(frozen=True)
@@ -273,6 +275,37 @@ def split_sentences(text: str) -> list[str]:
     return out
 
 
+# ---------------------------------------------------------------- list introductions
+
+
+def _trim_intro(intro: str, limit: int = MAX_INTRO_CHARS) -> str:
+    """Keep the last sentence of an introduction and, if it is still long, its last clauses.
+
+    Clauses (split after "," or ";") are added from the end while they fit in `limit`. The result
+    is always a verbatim tail of the original, so it still ends with ":".
+    """
+    intro = " ".join(intro.split())
+    if len(intro) <= limit:
+        return intro
+    sentences = split_sentences(intro)
+    last = sentences[-1] if sentences else intro
+    if len(last) <= limit:
+        return last
+    kept: list[str] = []
+    total = 0
+    for clause in reversed(re.split(r"(?<=[,;])\s+", last)):
+        added = len(clause) + (1 if kept else 0)
+        if kept and total + added > limit:
+            break
+        kept.append(clause)
+        total += added
+    out = " ".join(reversed(kept))
+    if len(out) > limit:  # a single clause longer than the limit: keep its tail from a word start
+        out = out[-limit:]
+        out = out[out.find(" ") + 1:] if " " in out else out
+    return out
+
+
 # ---------------------------------------------------------------- headings and numerals
 
 
@@ -349,6 +382,7 @@ class _Carry:
     page: int
     section_ref: str | None
     kind: str | None  # marker kind of the item that produced it; None for a plain paragraph
+    intro: str | None = None  # list introduction of the item that produced it (list units only)
 
 
 def _build_units(paras: list[_Para]) -> list[Unit]:
@@ -365,15 +399,15 @@ def _build_units(paras: list[_Para]) -> list[Unit]:
             current_title = " / ".join(pending_titles[-MAX_TITLE_PARTS:])
             pending_titles = []
 
-    def emit(text: str, page: int, ref: str | None, is_list: bool = False) -> None:
+    def emit(text: str, page: int, ref: str | None, is_list: bool = False, intro: str | None = None) -> None:
         text = " ".join(text.split())
         if sum(c.isalpha() for c in text) >= 6:
-            units.append(Unit(text, page, ref, is_list, current_title))
+            units.append(Unit(text, page, ref, is_list, current_title, intro if is_list else None))
 
     def flush_carry() -> None:
         nonlocal carry
         if carry:
-            emit(carry.text, carry.page, carry.section_ref, carry.kind is not None)
+            emit(carry.text, carry.page, carry.section_ref, carry.kind is not None, carry.intro)
             carry = None
 
     def plain(text: str, page: int, ref: str | None) -> None:
@@ -403,10 +437,10 @@ def _build_units(paras: list[_Para]) -> list[Unit]:
             adopt_titles()
             if carry is not None:
                 if carry.kind is None:
-                    stack = [_Level(kind, carry.text, carry.section_ref)]
+                    stack = [_Level(kind, _trim_intro(carry.text), carry.section_ref)]
                     carry = None
                 elif kind != carry.kind:
-                    stack.append(_Level(kind, carry.text, carry.section_ref))
+                    stack.append(_Level(kind, _trim_intro(carry.text), carry.section_ref))
                     carry = None
                 else:
                     flush_carry()
@@ -420,9 +454,9 @@ def _build_units(paras: list[_Para]) -> list[Unit]:
             level = stack[-1]
             full = f"{level.intro} {body}"
             if body.rstrip().endswith(":"):
-                carry = _Carry(full, p.page, level.section_ref, kind)  # may introduce a sub-list
+                carry = _Carry(full, p.page, level.section_ref, kind, level.intro)  # may introduce a sub-list
             else:
-                emit(full, p.page, level.section_ref, True)
+                emit(full, p.page, level.section_ref, True, level.intro)
             continue
 
         flush_carry()

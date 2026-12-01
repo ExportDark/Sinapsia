@@ -49,6 +49,7 @@ class Sentence(Base):
     section_ref: Mapped[str | None] = mapped_column(String, nullable=True)  # "12.4.1.7" or "Art. 61"
     section_title: Mapped[str | None] = mapped_column(Text, nullable=True)  # "CAPITULO III / Habitaciones…"
     is_list_unit: Mapped[bool] = mapped_column(Boolean, default=False)  # introductory phrase + item
+    list_intro: Mapped[str | None] = mapped_column(Text, nullable=True)  # trimmed intro (groups repetitive lists)
     # Flagged by `is_noise` (DECISIONS §2); never deleted. Noise is not labeled or trained on.
     is_noise: Mapped[bool] = mapped_column(Boolean, default=False)
     noise_reason: Mapped[str | None] = mapped_column(String, nullable=True)

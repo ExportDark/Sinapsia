@@ -107,6 +107,34 @@ def test_list_continues_across_a_page_break() -> None:
     ]
 
 
+def test_long_introduction_is_trimmed_to_its_last_clauses() -> None:
+    clauses = [f"con fundamento en la atribución número {n} de la ley" for n in range(1, 12)]
+    long_intro = "Para tal efecto, " + ", ".join(clauses) + ", la autoridad inició la celebración de acuerdos con:"
+    assert len(long_intro) > 400
+    pages = [[f"Primero se explica el contexto general del acuerdo. {long_intro} \na) Empresa Uno; \nb) Empresa Dos. \n"]]
+    got = units_of(pages)
+    assert [u.text for u in got if not u.is_list_unit] == ["Primero se explica el contexto general del acuerdo."]
+    items = [u for u in got if u.is_list_unit]
+    assert len(items) == 2
+    intro = items[0].list_intro
+    assert intro is not None and len(intro) <= 250 and items[1].list_intro == intro
+    assert intro.endswith("la autoridad inició la celebración de acuerdos con:")
+    assert long_intro.endswith(intro) and long_intro[-len(intro) - 2:-len(intro)] == ", "  # starts at a clause
+    assert [u.text for u in items] == [f"{intro} Empresa Uno;", f"{intro} Empresa Dos."]
+
+
+def test_short_introduction_is_kept_whole_and_plain_sentences_have_no_list_intro() -> None:
+    got = units_of([["Se requiere: \nI. Presentar documentos; \nII. Pagar la cuota. \n", "Este trámite aplica a todos los alumnos. \n"]])
+    assert [(u.list_intro, u.is_list_unit) for u in got] == [("Se requiere:", True), ("Se requiere:", True), (None, False)]
+
+
+def test_one_very_long_clause_keeps_its_tail_on_a_word_boundary() -> None:
+    clause = " ".join(f"palabra{n}" for n in range(80)) + " con:"
+    got = units_of([[f"{clause} \na) Uno; \nb) Dos. \n"]])
+    intro = got[0].list_intro
+    assert intro is not None and len(intro) <= 250 and clause.endswith(intro) and intro.startswith("palabra")
+
+
 def test_inline_items_in_pasted_text_are_split() -> None:
     result = ingest_text("El alumno debe entregar: a) el informe; b) la bitácora; c) la carta de término.")
     assert [u.text for u in result.units] == [

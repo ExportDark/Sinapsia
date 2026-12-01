@@ -10,7 +10,9 @@ from app.services.ingestion.noise import is_noise
     [
         ("RFC remitente Domicilio", "too_short"),
         ("Descentralizados.", "too_short"),
-        ("Realiza correcciones.", "too_short"),
+        ("Es aceptado", "too_short"),  # short, has a verb but no closing mark
+        ("Fin del procedimiento.", "too_short"),  # short, closed, but no verb
+        ("Clave unidad", "too_short"),
         ("1 2 3 4 5 6 7", "digits_symbols"),
         ("x y z a b c d e", "table_row"),
         ("Total Distancia Recorrida Ubicación (Origen)", "no_verb_no_closing"),
@@ -27,6 +29,9 @@ def test_table_remnants_are_flagged(text: str, reason: str) -> None:
     [
         "El estudiante deberá cursar la asignatura en modalidad presencial.",
         "Autoriza en el MAPE la solicitud de modificación al flujo de efectivo",  # step without period
+        "No procede.",  # two words but a complete rule
+        "Queda prohibido fumar.",
+        "Realiza correcciones.",
         "Elabora propuesta de oficio",  # PROCESS step, verb first, no determiner
         "Turna oficio al área responsable",  # "turna" is a PROCESS cue in DECISIONS §3
         "Para tal efecto, con fundamento en el artículo 24, fracciones XI y XII, la PROFECO inició el "
@@ -42,8 +47,8 @@ def test_real_rules_are_not_flagged(text: str) -> None:
 
 
 def test_joined_list_units_are_not_flagged_just_for_being_short() -> None:
-    assert is_noise("Se requiere: CURP.", is_list_unit=True) == (False, None)
-    assert is_noise("Se requiere: CURP.") == (True, "too_short")
+    assert is_noise("Requiere: CURP", is_list_unit=True) == (False, None)  # no closing mark, but a joined item
+    assert is_noise("Requiere: CURP") == (True, "too_short")
 
 
 def test_list_unit_that_is_really_a_table_row_is_still_flagged() -> None:

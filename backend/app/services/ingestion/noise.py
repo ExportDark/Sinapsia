@@ -11,7 +11,8 @@ import re
 
 from wordfreq import zipf_frequency
 
-MIN_WORDS = 4
+MIN_SENTENCE_WORDS = 2  # a single word is never a sentence
+MIN_WORDS = 4  # below this, a verb and a closing mark are required
 MAX_DIGIT_SYMBOL_SHARE = 0.35
 MIN_TABLE_TOKENS = 5
 MAX_CELL_LIKE_SHARE = 0.50  # a row, not a sentence citing a few numbers
@@ -100,12 +101,22 @@ def has_apparent_verb(text: str) -> bool:
     return False
 
 
+def _too_short(text: str, tokens: list[str]) -> bool:
+    """One word, or fewer than MIN_WORDS words that lack a conjugated verb or a closing mark.
+
+    "No procede." and "Queda prohibido fumar." are short but complete rules, so they pass.
+    """
+    if len(tokens) < MIN_SENTENCE_WORDS:
+        return True
+    return len(tokens) < MIN_WORDS and (not has_apparent_verb(text) or not _CLOSING.search(text))
+
+
 def is_noise(text: str, *, is_list_unit: bool = False) -> tuple[bool, str | None]:
     """Return (flag, reason). `is_list_unit` exempts joined list units from the length rule only."""
     text = " ".join(text.split())
     tokens = _tokens(text)
 
-    if not is_list_unit and len(tokens) < MIN_WORDS:
+    if not is_list_unit and _too_short(text, tokens):
         return True, "too_short"
     if _digit_symbol_share(text) > MAX_DIGIT_SYMBOL_SHARE:
         return True, "digits_symbols"
