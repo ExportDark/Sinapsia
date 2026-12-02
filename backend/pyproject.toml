@@ -1,0 +1,20 @@
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["data", "storage", "trained_models"]
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I isort, B bugbear, UP pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
+ignore = [
+    "E501",  # long lines are prompt strings and test data; `ruff format` already wraps the code
+    "B008",  # FastAPI's Depends() in argument defaults is the framework idiom
+    "B905",  # zip(strict=) would change behavior of working code
+    "UP042",  # Label(str, Enum) keeps str() semantics; StrEnum would change it
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.format]
+quote-style = "double"

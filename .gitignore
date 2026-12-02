@@ -1,27 +1,47 @@
-# Secrets
+# Secrets (the API key lives only in backend/.env)
 .env
+.env.*
+!.env.example
 *.env.local
 
 # Python
 .venv/
+venv/
+env/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
 
-# Data and storage (regenerable)
+# Data (regenerable): PDFs, uploads, databases. Versioned on purpose:
+#   sources.yaml, data/raw/manifest.json, data/pilot/ (labeled JSONL/JSON) and data/cache/ (LLM cache).
+# Keep data/cache under ~20 MB so teammates can reproduce without spending quota.
 backend/data/*
 !backend/data/sources.yaml
+!backend/data/pilot/
+!backend/data/cache/
+!backend/data/raw/
+backend/data/raw/*
+!backend/data/raw/manifest.json
+
+# Databases: SQLite and ChromaDB
 backend/storage/
 *.db
+*.sqlite
+*.sqlite3
+chroma/
 
-# Heavy models and caches (small MLP .pt files ARE versioned)
-backend/trained_models/**/*.safetensors
-backend/trained_models/**/*.bin
-backend/trained_models/**/hf_cache/
+# Hugging Face models and caches (small MLP .pt files ARE versioned, < 20 MB)
+huggingface/
+hf_cache/
 .cache/
-
-# Reports are regenerable but small; keep them unless noisy
-# backend/reports/
+models--*/
+*.safetensors
+*.bin
+*.onnx
 
 # Android
 android/.gradle/
@@ -29,8 +49,10 @@ android/**/build/
 android/local.properties
 *.apk
 
-# OS / editor
+# OS / IDE
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+*.swp
+*.iml
