@@ -1,0 +1,17 @@
+{
+  "sentences": [
+    "Queda prohibido operar cualquier maquinaria pesada sin equipo de protección, excepto cuando se trate de labores de inspección visual supervisadas por el jefe de planta.",
+    "Salvo en situaciones de emergencia declaradas por el comité de seguridad, ningún técnico podrá intervenir los tableros eléctricos principales.",
+    "El departamento de mantenimiento preventivo ejecutará la lubricación de los motores cada dos semanas, a menos que el manual del fabricante indique un intervalo distinto.",
+    "Todas las piezas defectuosas detectadas en la línea de producción deben ser segregadas inmediatamente, con excepción de aquellas con daños menores que admitan reproceso.",
+    "El personal operativo no estará obligado a detener la maquinaria cuando se realicen ajustes de calibración menor, siempre que cuente con la certificación vigente.",
+    "A menos que exista una orden firmada por la gerencia de calidad, las tolerancias dimensionales no podrán modificarse durante el turno nocturno.",
+    "Los operadores registrarán cada paro de máquina en el sistema digital, salvo cuando ocurran fallas generales en la red eléctrica que impidan el acceso.",
+    "Las herramientas neumáticas deberán ser calibradas al inicio de cada jornada, excepto las unidades destinadas a trabajos de ensamblaje ligero que se revisarán semanalmente.",
+    "Ningún colaborador podrá realizar trabajos en alturas superiores a dos metros, salvo que cuente con el arnés de seguridad certificado y un asistente en tierra.",
+    "Salvo por autorización expresa del ingeniero residente, queda prohibido utilizar refacciones de marcas distintas a las especificadas en la orden de compra original.",
+    "El protocolo de arranque en frío aplica para todos los tornos CNC, a menos que se trate del equipo modelo diecinueve por su diseño de calentamiento automático.",
+    "Las bitácoras de mantenimiento correctivo serán firmadas por el supervisor de turno al finalizar la jornada, con excepción de los días inhábiles oficiales.",
+    "El sistema de paro de emergencia se probará diariamente antes de iniciar operaciones, salvo que la línea se encuentre bajo un programa de mantenimiento mayor."
+  ]
+}

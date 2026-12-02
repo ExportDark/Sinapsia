@@ -82,4 +82,4 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 6. Marca en `ROADMAP.md` lo terminado al cerrar cada día.
 
 ## Estado
-Día 2 de 7 (ver `docs/ROADMAP.md`): ingesta lista, `LLMProvider`/`GeminiProvider` y piloto de etiquetado hechos; sigue afinar la guía de etiquetado y etiquetar el corpus.
+Día 2 de 7 (ver `docs/ROADMAP.md`): dataset armado (train 3,505 / test_in 80 / test_out 100, etiquetado por Claude); faltan la revisión humana a ciegas de la prueba y la referencia de Flash; sigue embeddings e5 y ChromaDB.

@@ -1,0 +1,12 @@
+{
+  "sentences": [
+    "Para activar el cifrado de los respaldos incrementales, el administrador del sistema debe contar con un certificado digital vigente.",
+    "En caso de que el almacenamiento secundario presente fallas de conectividad, se requiere desviar el flujo hacia el servidor de respaldo en la nube.",
+    "Siempre que se ejecute una restauración completa de la base de datos, el operador debe registrar la justificación en el sistema.",
+    "Para solicitar la ampliación de la cuota de almacenamiento histórico, el área solicitante requiere la autorización previa del director de seguridad de la información.",
+    "El expediente digital se considera íntegro siempre y cuando la suma de verificación coincida exactamente con el registro original.",
+    "Cuando la ventana de mantenimiento nocturno exceda el tiempo programado, el sistema interrumpe automáticamente la sincronización de archivos.",
+    "Para acceder al repositorio de respaldos fuera de horario laboral, el personal técnico debe contar con autenticación de doble factor.",
+    "Tratándose de bases de datos críticas, se requiere una prueba de restauración mensual para garantizar la continuidad operativa."
+  ]
+}

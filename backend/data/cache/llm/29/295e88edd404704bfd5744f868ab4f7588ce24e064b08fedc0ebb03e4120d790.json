@@ -1,0 +1,14 @@
+{
+  "sentences": [
+    "El analista de seguridad recibe la alerta del sistema y registra los datos iniciales en la bitácora.",
+    "Corresponde al administrador de redes autorizar el aislamiento temporal de los equipos comprometidos.",
+    "Se aísla el servidor afectado de la red corporativa para evitar la propagación del código malicioso.",
+    "El equipo de respuesta a incidentes recopila las evidencias digitales siguiendo la cadena de custodia.",
+    "El especialista en informática forense analiza los registros de actividad previa aprobación del comité de seguridad.",
+    "La gerencia de tecnologías de la información es responsable de resguardar los respaldos de la base de datos afectada.",
+    "Se notifica al jefe de operaciones sobre el estado de la vulnerabilidad detectada mediante el sistema interno.",
+    "El operador documenta las acciones correctivas aplicadas durante la contención del fallo de seguridad.",
+    "El director del área autoriza la restauración del servicio tras verificar la integridad de los sistemas.",
+    "Se remite el expediente técnico con el reporte final al departamento de auditoría interna para su revisión."
+  ]
+}

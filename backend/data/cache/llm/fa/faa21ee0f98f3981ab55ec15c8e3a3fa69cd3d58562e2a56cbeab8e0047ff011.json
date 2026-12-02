@@ -1,0 +1,17 @@
+{
+  "sentences": [
+    "Queda prohibido el almacenamiento local de copias de seguridad, excepto en las estaciones de trabajo autorizadas por el área de ciberseguridad.",
+    "El administrador del sistema ejecutará la clonación de bases de datos todos los días a medianoche, a menos que se encuentre en curso una actualización crítica.",
+    "Salvo por el servidor principal de dominio, todos los nodos periféricos realizarán respaldo incremental cada seis horas.",
+    "Ningún usuario podrá descargar archivos de respaldo a dispositivos personales, con excepción de los directores de proyecto debidamente acreditados.",
+    "La empresa conservará los respaldos históricos por un periodo de cinco años, no siendo aplicable esta retención para los registros temporales de caché.",
+    "A menos que exista una orden judicial de preservación, los respaldos antiguos serán depurados automáticamente al cumplirse el ciclo de vida establecido.",
+    "Todos los servidores críticos deben replicar su información en la nube secundaria, salvo aquellos que procesen datos clasificados como ultrasecretos.",
+    "Salvo autorización expresa del comité de riesgos, ningún operador modificará la frecuencia establecida para las instantáneas del sistema.",
+    "El cifrado de los respaldos es obligatorio para la totalidad de las bases de datos, excepto cuando el impacto en el rendimiento degrade el servicio principal.",
+    "Se prohíbe el uso de medios extraíbles para la extracción de respaldos, a menos que el director de tecnologías de la información lo autorice por escrito.",
+    "Los respaldos diarios se verificarán de forma automatizada, salvo que el servidor experimente una caída de energía imprevista.",
+    "Ningún proceso de respaldo externo interrumpirá las transacciones en curso, con excepción de la ventana de mantenimiento programada los domingos.",
+    "La política de respaldos aplica para todos los departamentos operativos, excepto para el laboratorio de desarrollo que opera bajo esquemas de prueba."
+  ]
+}

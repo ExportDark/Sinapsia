@@ -1,0 +1,29 @@
+{
+  "sentences": [
+    "En caso de que el sistema registre accesos no autorizados, el analista debe contar con el reporte de bitácoras actualizado para iniciar la investigación.",
+    "Para solicitar la revocación de credenciales administrativas, el responsable del área requiere adjuntar la justificación técnica correspondiente.",
+    "Siempre que se detecte una vulnerabilidad crítica, el equipo de respuesta debe validar la existencia del parche antes de aplicarlo.",
+    "La autenticación multifactor es requerida para todos los usuarios que operen en el entorno de producción.",
+    "Para acceder al repositorio de código fuente, el desarrollador debe contar con una llave SSH registrada en el sistema de control.",
+    "Si el servidor principal deja de responder, el sistema de respaldo se activa de manera automática siempre que la red permanezca estable.",
+    "Se requiere la aprobación previa del comité de seguridad para la ejecución de pruebas de penetración en la infraestructura.",
+    "Para que la mesa de ayuda proceda con el reseteo de contraseñas, el usuario debe validar su identidad mediante el segundo factor.",
+    "En el supuesto de una falla eléctrica en el centro de datos, los generadores auxiliares deben arrancar de forma inmediata.",
+    "Para la integración de nuevas aplicaciones al dominio corporativo, se requiere dictamen favorable de arquitectura de software.",
+    "Siempre y cuando el incidente no comprometa datos sensibles, el operador puede cerrar el ticket tras notificar al usuario.",
+    "Para habilitar el acceso remoto mediante VPN, el colaborador debe firmar la carta responsiva de uso de equipos.",
+    "En caso de pérdida del dispositivo móvil institucional, el empleado debe reportarlo en menos de dos horas para el borrado remoto.",
+    "El cifrado de disco es obligatorio para cualquier computadora portátil que almacene información clasificada.",
+    "Para solicitar la ampliación de privilegios en la base de datos, el administrador requiere el visto bueno del jefe de seguridad.",
+    "Si ocurre una interrupción en el servicio de nube, el proveedor debe notificar al cliente dentro de los primeros treinta minutos.",
+    "Para el restablecimiento de una cuenta bloqueada por intentos fallidos, se requiere una solicitud firmada por el gerente.",
+    "Siempre que se realicen modificaciones en las reglas del firewall, el cambio debe registrarse en la bitácora de operaciones.",
+    "Para consultar los registros de auditoría, el auditor debe contar con la certificación vigente de seguridad de la información.",
+    "En caso de sospecha de malware, el usuario debe desconectar el equipo de la red local para evitar la propagación.",
+    "La configuración de respaldos automáticos es indispensable para cualquier base de datos que albergue información financiera.",
+    "Para participar en el programa de pruebas beta, el analista debe completar el curso de inducción en seguridad informática.",
+    "Si el análisis forense arroja evidencia de exfiltración de datos, el departamento legal debe ser notificado de inmediato.",
+    "Para la baja definitiva de un servidor en desuso, el área de sistemas requiere la constancia de borrado seguro.",
+    "Siempre y cuando el certificado SSL permanezca vigente, la pasarela de pagos aceptará las transacciones en línea."
+  ]
+}

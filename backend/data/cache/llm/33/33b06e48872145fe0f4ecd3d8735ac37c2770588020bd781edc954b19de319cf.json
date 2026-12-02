@@ -1,0 +1,29 @@
+{
+  "sentences": [
+    "Salvo que se trate de un incidente de severidad crítica, la notificación formal se realizará dentro de las veinticuatro horas posteriores.",
+    "El cifrado de extremo a extremo será obligatorio para toda la información corporativa, excepto cuando exista una incompatibilidad técnica debidamente justificada.",
+    "A menos que el director de seguridad autorice lo contrario, queda prohibida la instalación de software no validado en las estaciones de trabajo.",
+    "Los registros de actividad del servidor se conservarán durante doce meses, con excepción de los datos vinculados a investigaciones en curso.",
+    "Ningún usuario podrá compartir sus credenciales de acceso, salvo que medie una solicitud expresa del administrador de sistemas por motivos de mantenimiento.",
+    "El acceso remoto a la red interna requiere autenticación multifactor, no siendo aplicable esta medida cuando se utilicen terminales ubicadas en la oficina matriz.",
+    "Las actualizaciones de seguridad se aplicarán de forma automática en todos los equipos, a menos que el sistema operativo se encuentre en fase de soporte extendido.",
+    "Con excepción de los servidores de respaldo ubicados en la nube regional, todos los respaldos locales deberán almacenarse en medios físicos cifrados.",
+    "El administrador de la red bloqueará cualquier dirección IP sospechosa, salvo que pertenezca a un proveedor externo previamente autorizado.",
+    "El personal técnico no estará obligado a reportar incidentes menores cuando se realicen pruebas programadas en el entorno de desarrollo.",
+    "Todas las contraseñas deben renovarse cada noventa días, excepto aquellas correspondientes a cuentas de servicio automatizadas de bajo riesgo.",
+    "Salvo por orden judicial expresa, el equipo de ciberseguridad no podrá extraer información personal de los dispositivos móviles de los empleados.",
+    "La empresa revocará los privilegios de administrador de inmediato, a menos que el colaborador cuente con una dispensa firmada por la dirección general.",
+    "Queda prohibido el uso de discos extraíbles en las computadoras portátiles, salvo en aquellos casos donde el departamento de soporte técnico lo autorice por escrito.",
+    "El servicio de monitoreo funcionará de manera ininterrumpida, con excepción de los periodos de mantenimiento preventivo previamente notificados a los usuarios.",
+    "Cualquier vulnerabilidad detectada debe ser mitigada en un plazo máximo de cinco días hábiles, a menos que su complejidad técnica requiera un análisis prolongado.",
+    "Los analistas de seguridad revisarán los registros de auditoría semanalmente, salvo los días declarados como inhábiles por la legislación laboral mexicana.",
+    "No se permite la conexión de dispositivos personales a la red corporativa inalámbrica, excepto cuando se trate de la red para invitados habilitada para tal efecto.",
+    "El ingeniero de soporte no modificará las reglas del cortafuegos principal, a menos que reciba instrucciones directas del jefe de seguridad de la información.",
+    "Se prohíbe el envío de correos electrónicos con archivos adjuntos superiores a veinticinco megabytes, salvo que se utilicen las herramientas institucionales de transferencia segura.",
+    "La autenticación biométrica será requerida para ingresar al centro de datos, excepto para el personal de limpieza que esté acompañado por un oficial de guardia.",
+    "A menos que el contrato de nivel de servicio establezca un plazo distinto, el tiempo de respuesta ante alertas de intrusión no excederá los quince minutos.",
+    "Los registros del sistema operativo se eliminarán automáticamente tras transcurrir seis meses, con excepción de aquellos que contengan evidencia de delitos informáticos.",
+    "El uso de redes privadas virtuales es obligatorio para conectarse desde el exterior, salvo cuando se acceda a portales públicos que no manejen datos sensibles.",
+    "Ningún empleado podrá desactivar el software antivirus instalado en su equipo, a menos que el departamento técnico lo requiera para realizar una desinstalación controlada."
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "sentences": [
+    "Cuando el sistema detecte un acceso no autorizado, el administrador de seguridad deberá bloquear la cuenta afectada de inmediato.",
+    "El analista de guardia atenderá las alertas críticas de la red en un plazo máximo de treinta minutos tras su recepción.",
+    "Todo colaborador podrá solicitar el restablecimiento temporal de sus credenciales mediante el portal corporativo.",
+    "Las áreas operativas se comprometen a reportar cualquier anomalía en los servidores dentro de los quince minutos posteriores al hallazgo.",
+    "La Dirección de Tecnología actualizará cada semestre los protocolos de cifrado basándose en las nuevas amenazas del mercado.",
+    "El proveedor del servicio de nube entregará los reportes de vulnerabilidades a más tardar el último día hábil de cada mes.",
+    "Los usuarios con privilegios avanzados no podrán compartir sus llaves de autenticación multifactor con personal externo.",
+    "El centro de datos deberá conservar los registros de auditoría por un periodo mínimo de doce meses.",
+    "Tratándose de una contingencia de nivel crítico, el operador registrará cada acción correctiva en la bitácora electrónica.",
+    "Las solicitudes de acceso temporal a la base de datos central serán evaluadas por el comité de riesgos tecnológicos."
+  ]
+}
