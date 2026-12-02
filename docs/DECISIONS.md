@@ -85,6 +85,9 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
    - `RULE`: "Los socios podrán solicitar la devolución de sus aportaciones." · "Las partes se comprometen a mantener la confidencialidad de la información."
 10. **Fragmentos cortados o que solo dicen una cifra** son `OTHER`.
     - `OTHER`: "equivalente a $3,200.00 mensuales." · "de conformidad con lo establecido en el."
+11. **"Siempre que / siempre y cuando X, [efecto]".** Si la condición va al inicio y lo principal es un efecto o consecuencia (se aplicará, procederá, retendrá, se otorgará…), es `RULE` (aclaración 1). Es `CONDITION` cuando la condición cierra la oración como requisito para acceder a algo, o cuando lo principal es el requisito mismo. *Nota:* se formuló al etiquetar sintéticos y minadas; el set real se etiquetó con la guía `g6c9712d8` (sin esta aclaración explícita pero con el mismo criterio de la aclaración 1).
+    - `RULE`: "Siempre que el producto presente defectos de fábrica, el proveedor sustituirá el artículo." · "Siempre y cuando el pago se realice en los primeros cinco días, se aplicará una bonificación."
+    - `CONDITION`: "El reembolso procede siempre que el producto se devuelva sin uso." · "El soporte se prestará siempre y cuando el cliente tenga contrato vigente."
 
 **Texto basura (`garbled`).** Además de la clase, `label_batch` devuelve un booleano `garbled`: `true` si no se entiende la oración por estar cortada, incoherente o ser restos de tabla, formulario o diagrama. Las oraciones con `garbled = true` no entran a entrenamiento, validación ni prueba (se cuentan por documento); en su lugar llevan `OTHER`. Un texto truncado pero comprensible no es `garbled`.
 
