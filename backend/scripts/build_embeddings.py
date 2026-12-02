@@ -137,7 +137,13 @@ def build_chunks(embedder: E5Embedder, peak: list[float]) -> dict:
             documents=[r["text"] for r in batch],
             metadatas=[r["meta"] for r in batch],
         )
-    return {"rows": len(records), "seconds": seconds, "too_long": too_long, "max_tokens": limit, "stored": collection.count()}
+    return {
+        "rows": len(records),
+        "seconds": seconds,
+        "too_long": too_long,
+        "max_tokens": limit,
+        "stored": collection.count(),
+    }
 
 
 def write_report(sentences: dict | None, chunks: dict | None, total_seconds: float, peak_mb: float) -> None:
