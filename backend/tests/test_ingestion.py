@@ -119,7 +119,7 @@ def test_long_introduction_is_trimmed_to_its_last_clauses() -> None:
     intro = items[0].list_intro
     assert intro is not None and len(intro) <= 250 and items[1].list_intro == intro
     assert intro.endswith("la autoridad inició la celebración de acuerdos con:")
-    assert long_intro.endswith(intro) and long_intro[-len(intro) - 2:-len(intro)] == ", "  # starts at a clause
+    assert _starts_at_a_clause(long_intro, intro)
     assert [u.text for u in items] == [f"{intro} Empresa Uno;", f"{intro} Empresa Dos."]
 
 
@@ -128,11 +128,35 @@ def test_short_introduction_is_kept_whole_and_plain_sentences_have_no_list_intro
     assert [(u.list_intro, u.is_list_unit) for u in got] == [("Se requiere:", True), ("Se requiere:", True), (None, False)]
 
 
-def test_one_very_long_clause_keeps_its_tail_on_a_word_boundary() -> None:
+def _starts_at_a_clause(original: str, tail: str) -> bool:
+    """`tail` is the end of `original` and begins right after ',' ';' ':' (or at its start)."""
+    assert original.endswith(tail)
+    cut = len(original) - len(tail)
+    return cut == 0 or (original[cut - 1] == " " and original[cut - 2] in ",;:")
+
+
+@pytest.mark.parametrize("separator", [", ", "; ", ": "])
+def test_long_introduction_always_starts_at_the_beginning_of_a_clause(separator: str) -> None:
+    clauses = [f"respecto de la obligación número {n} del reglamento interno" for n in range(1, 10)]
+    original = separator.join(clauses) + ", se deberán cumplir los siguientes requisitos:"
+    assert len(original) > 400
+    got = units_of([[f"{original} \na) Primero; \nb) Segundo. \n"]])
+    intro = got[0].list_intro
+    assert intro is not None and len(intro) <= 250
+    assert intro.endswith("se deberán cumplir los siguientes requisitos:")
+    assert _starts_at_a_clause(original, intro)
+    assert len(original) - len(intro) > 0  # something was actually cut
+
+
+def test_a_single_clause_longer_than_the_limit_is_kept_whole_not_cut_by_characters() -> None:
     clause = " ".join(f"palabra{n}" for n in range(80)) + " con:"
     got = units_of([[f"{clause} \na) Uno; \nb) Dos. \n"]])
-    intro = got[0].list_intro
-    assert intro is not None and len(intro) <= 250 and clause.endswith(intro) and intro.startswith("palabra")
+    assert len(clause) > 250 and got[0].list_intro == clause
+
+
+def test_only_the_last_sentence_of_an_introduction_is_used() -> None:
+    got = units_of([["Esta sección describe el alcance general del manual. Los alumnos deberán presentar: \na) Acta; \nb) CURP. \n"]])
+    assert [u.list_intro for u in got if u.is_list_unit] == ["Los alumnos deberán presentar:"] * 2
 
 
 def test_inline_items_in_pasted_text_are_split() -> None:

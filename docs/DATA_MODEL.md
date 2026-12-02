@@ -39,7 +39,7 @@
 | is_list_unit | BOOL | `true` si es frase introductoria + inciso (DECISIONS §15.14) |
 | list_intro | TEXT NULL | introducción recortada (última oración/cláusula, ≤ ~250 car.) de la unidad de lista; agrupa para el tope de 3 por introducción (DECISIONS §2, §4) |
 | is_noise | BOOL | `true` si `is_noise()` la marcó (tablas, filas, restos); no se borra (DECISIONS §2) |
-| noise_reason | TEXT NULL | `too_short` \| `digits_symbols` \| `table_row` \| `no_verb_no_closing` |
+| noise_reason | TEXT NULL | `too_short` \| `digits_symbols` \| `table_row` \| `no_verb_no_closing` \| `proper_names` (solo unidades de lista) |
 | predicted_label | TEXT NULL | `RULE` \| `CONDITION` \| `PROCESS` \| `EXCEPTION` \| `OTHER`; las de ruido van directo a `OTHER` sin red |
 | confidence | REAL NULL | |
 | sent_to_llm | BOOL | `false` si el filtro la omitió o es ruido |

@@ -279,31 +279,26 @@ def split_sentences(text: str) -> list[str]:
 
 
 def _trim_intro(intro: str, limit: int = MAX_INTRO_CHARS) -> str:
-    """Keep the last sentence of an introduction and, if it is still long, its last clauses.
+    """The last sentence of an introduction; if it exceeds `limit`, cut at a clause boundary.
 
-    Clauses (split after "," or ";") are added from the end while they fit in `limit`. The result
-    is always a verbatim tail of the original, so it still ends with ":".
+    Clauses end with "," ";" or ":". They are taken from the end while the tail still fits in
+    `limit`, so the result starts at the beginning of a clause (never mid-word, never cut by a
+    character count) and still ends with ":". A last clause longer than `limit` is kept whole.
     """
     intro = " ".join(intro.split())
-    if len(intro) <= limit:
-        return intro
     sentences = split_sentences(intro)
     last = sentences[-1] if sentences else intro
     if len(last) <= limit:
         return last
     kept: list[str] = []
     total = 0
-    for clause in reversed(re.split(r"(?<=[,;])\s+", last)):
+    for clause in reversed(re.split(r"(?<=[,;:])\s+", last)):
         added = len(clause) + (1 if kept else 0)
         if kept and total + added > limit:
             break
         kept.append(clause)
         total += added
-    out = " ".join(reversed(kept))
-    if len(out) > limit:  # a single clause longer than the limit: keep its tail from a word start
-        out = out[-limit:]
-        out = out[out.find(" ") + 1:] if " " in out else out
-    return out
+    return " ".join(reversed(kept))
 
 
 # ---------------------------------------------------------------- headings and numerals

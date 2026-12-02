@@ -16,6 +16,7 @@ MIN_WORDS = 4  # below this, a verb and a closing mark are required
 MAX_DIGIT_SYMBOL_SHARE = 0.35
 MIN_TABLE_TOKENS = 5
 MAX_CELL_LIKE_SHARE = 0.50  # a row, not a sentence citing a few numbers
+MIN_CAPITAL_SHARE = 0.80  # list of proper names: share of capitalized words (plus an entity marker)
 # "Elabora" -> "elaborar", "Turna" -> "turnar": the first word is a verb if its infinitive is known.
 # Deliberately low: a noun that slips through is harmless, a lost procedure step is not.
 MIN_INFINITIVE_ZIPF = 1.5
@@ -41,9 +42,14 @@ _VERBS = {
 }
 # Unambiguous verbal endings (future, preterite, imperfect, conditional).
 _VERB_SUFFIX = re.compile(
-    r"(?:ar[áa]n?|er[áa]n?|ir[áa]n?|aron|ieron|ía|ían|aba|aban|aría|arían|ería|erían|iría|irían|ó)$"
+    r"(?:ará|erá|irá|arán|erán|irán|aron|ieron|ía|ían|aba|aban|aría|arían|ería|erían|iría|irían|ó)$"
 )
 _FIRST_WORD = re.compile(r"[^\W\d_]+")
+_CUE_START = re.compile(
+    r"^(?:cuando|si|siempre que|en caso de|salvo|excepto|a menos que|con excepci[óo]n de|"
+    r"una vez|previo|mientras|para|quien|quienes)\b",
+    re.IGNORECASE,
+)
 _CLOSING = re.compile(r"[.;:?!…][\"'”’»)\]]*\s*$")
 _WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*", re.UNICODE)
 _NUMBER = re.compile(r"^[\d.,/:%$-]+$")
@@ -91,12 +97,18 @@ def _first_word_is_verb(text: str) -> bool:
     return any(zipf_frequency(stem + end, "es") >= MIN_INFINITIVE_ZIPF for end in endings)
 
 
-def has_apparent_verb(text: str) -> bool:
-    """Generous check for a conjugated verb; used only together with 'no closing punctuation'."""
+def has_apparent_verb(text: str, *, strict: bool = False) -> bool:
+    """Generous check for a conjugated verb; used only together with 'no closing punctuation'.
+
+    `strict` drops the suffix rule (nouns like "tecnología" end in "-ía"); it is used when the
+    verdict would be "noise", so that only clear verbs veto a list of names.
+    """
     if _first_word_is_verb(text):
         return True
+    if not strict and _CUE_START.match(text.strip()):
+        return True  # condition/exception openers of DECISIONS §3: the verb is a subjunctive we may not see
     for w in _WORD.findall(text.lower()):
-        if w in _VERBS or (len(w) > 4 and _VERB_SUFFIX.search(w)):
+        if w in _VERBS or (not strict and len(w) > 4 and _VERB_SUFFIX.search(w)):
             return True
     return False
 
@@ -111,12 +123,56 @@ def _too_short(text: str, tokens: list[str]) -> bool:
     return len(tokens) < MIN_WORDS and (not has_apparent_verb(text) or not _CLOSING.search(text))
 
 
-def is_noise(text: str, *, is_list_unit: bool = False) -> tuple[bool, str | None]:
-    """Return (flag, reason). `is_list_unit` exempts joined list units from the length rule only."""
-    text = " ".join(text.split())
-    tokens = _tokens(text)
+# Marks of an organization name: legal suffix, "&", or an acronym/code in parentheses.
+_ENTITY_MARKER = re.compile(
+    r"\b(?:S\.\s?A\.?|A\.\s?C\.?|C\.\s?V\.?|S\.\s?C\.?|S\.\s?de\s?R\.\s?L\.?)(?=\W|$)"
+    r"|&|\([A-ZÁÉÍÓÚÑ]{2,}[^()]{0,40}\)"  # "(IPN)", "(SE-PR-A-700-002)", "(CANACO-SERVYTUR Colima)"
+)
 
-    if not is_list_unit and _too_short(text, tokens):
+
+def _looks_like_names(body: str) -> bool:
+    """A list of proper names (companies, institutions): an entity marker, no clear verb and mostly
+    capitalized words. Title-cased requirements ("Acta de Nacimiento") or acronym definitions
+    ("IPSP: Instrucciones de Pago…") carry no marker, so they are kept."""
+    if not _ENTITY_MARKER.search(body) or has_apparent_verb(body, strict=True):
+        return False
+    words = [w for w in _WORD.findall(body) if len(w) > 3 and w.lower() not in _FUNCTION_WORDS]
+    if not words:
+        return False
+    return sum(w[0].isupper() for w in words) / len(words) >= MIN_CAPITAL_SHARE
+
+
+def _item_body(text: str, list_intro: str | None) -> str:
+    """The item of a joined list unit (the unit is `list_intro + " " + item`)."""
+    if list_intro and text.startswith(list_intro):
+        return text[len(list_intro):].strip()
+    return text
+
+
+def is_noise(
+    text: str, *, is_list_unit: bool = False, list_intro: str | None = None
+) -> tuple[bool, str | None]:
+    """Return (flag, reason).
+
+    A joined list unit is judged by its item only (`list_intro` tells where the item starts) and
+    only as noise when the item is digits/symbols, a table row or a list of proper names. A
+    requirement, document or step without verb or closing mark ("Requisitos: Acta de nacimiento")
+    is not noise.
+    """
+    text = " ".join(text.split())
+    if is_list_unit:
+        body = _item_body(text, " ".join(list_intro.split()) if list_intro else None)
+        tokens = _tokens(body)
+        if _digit_symbol_share(body) > MAX_DIGIT_SYMBOL_SHARE:
+            return True, "digits_symbols"
+        if len(tokens) >= MIN_TABLE_TOKENS and _cell_like_share(tokens) >= MAX_CELL_LIKE_SHARE:
+            return True, "table_row"
+        if _looks_like_names(body):
+            return True, "proper_names"
+        return False, None
+
+    tokens = _tokens(text)
+    if _too_short(text, tokens):
         return True, "too_short"
     if _digit_symbol_share(text) > MAX_DIGIT_SYMBOL_SHARE:
         return True, "digits_symbols"

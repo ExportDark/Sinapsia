@@ -56,7 +56,7 @@ def _process(
 
 
 def noise_flags(units: list[Unit]) -> list[tuple[bool, str | None]]:
-    return [is_noise(u.text, is_list_unit=u.is_list_unit) for u in units]
+    return [is_noise(u.text, is_list_unit=u.is_list_unit, list_intro=u.list_intro) for u in units]
 
 
 def _stats(units: list[Unit], chunks: list[ChunkSpec]) -> dict:
