@@ -272,7 +272,7 @@ Huecos detectados al preparar la base y la decisión tomada. Si alguna se contra
 9. **ChromaDB.** Dos colecciones, `chunks` y `nodes`, espacio coseno, embeddings calculados por nosotros (no por Chroma).
 10. **API.** `POST /documents` y `POST /documents/text` devuelven `{document_id, job_id}`. Errores en el formato de FastAPI (`{"detail": ...}`). `document_id` es opcional en `/graph` (sin él, grafo completo). Tamaño máximo de PDF: 20 MB.
 11. **CSV de prueba.** Columnas `id, domain, text, gemini_label, human_label`, para poder unirlo de vuelta al JSONL.
-12. **Configuración.** `GEMINI_MODEL` lo elige el usuario en `.env` (ejemplo: `gemini-2.5-flash`); `GEMINI_RPM=10` por defecto.
+12. **Configuración.** `GEMINI_MODEL` lo elige el usuario en `.env` (ejemplo: `gemini-3.5-flash-lite`; `gemini-2.5-flash` ya no está disponible para cuentas nuevas); `GEMINI_RPM=10` por defecto.
 13. **Métricas vs. modelo final.** Las métricas reportadas salen siempre del modelo entrenado sin los dominios de prueba. El reentrenamiento con todo solo produce el modelo que se usa en la app.
 14. **Detalles de la ingesta (día 1).**
     - Los PDFs se guardan en `data/raw/<split>/<domain>/<id>.pdf` con `split` ∈ `train | test_in | test_out` y `domain` según el punto 5; `data/sources.yaml` es la lista de fuentes y `data/raw/manifest.json` el registro de lo descargado.
