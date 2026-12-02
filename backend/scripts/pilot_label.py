@@ -1,11 +1,13 @@
-"""Labeling pilot (ROADMAP day 2, step A): 100 train sentences, Gemini vs. a second annotator.
+"""Labeling pilot and guide validation (ROADMAP day 2): Gemini vs. a second annotator.
 
 Usage (from backend/):
-    python scripts/pilot_label.py sample    # writes data/pilot/pilot_sample.jsonl
-    python scripts/pilot_label.py gemini    # labels the sample with Gemini -> gemini_labels.json
-    python scripts/pilot_label.py compare   # reads claude_labels.json -> comparison.{json,md}
+    python scripts/pilot_label.py [--stage S] sample    # writes data/<S>/<S>_sample.jsonl
+    python scripts/pilot_label.py [--stage S] gemini [--model M]   # labels the sample -> gemini_labels.json
+    python scripts/pilot_label.py [--stage S] compare   # reads claude_labels.json -> comparison.{json,md}
 
-claude_labels.json is {pilot_id: {"label": "RULE", "reason": "..."}}, written by the second
+Stages: `pilot` (100 train sentences, ids p001..) and `validation` (50 new train sentences, ids v001..,
+never in the pilot, deduplicated against the test documents).
+claude_labels.json is {sample_id: {"label": "RULE", "reason": "..."}}, written by the second
 annotator without seeing gemini_labels.json.
 """
 
@@ -33,15 +35,17 @@ from app.models import Document, Sentence  # noqa: E402
 from app.schemas.labeling import Label  # noqa: E402
 from app.services.ai.llm.gemini import GeminiProvider  # noqa: E402
 from app.services.ai.llm.labeling import MAX_BATCH, label_batch  # noqa: E402
+from app.services.ingestion.dedup import dedup, normalize_text  # noqa: E402
 from app.services.ingestion.sampling import cap_list_units  # noqa: E402
 
-PILOT_SIZE = 100
+STAGES = {"pilot": ("p", 100), "validation": ("v", 50)}  # name -> (id prefix, sample size)
+STAGE = "pilot"
 CLASSES = [label.value for label in Label]
 DISAGREEMENTS_SHOWN = 15
 
 
 def pilot_dir() -> Path:
-    path = get_settings().data_dir / "pilot"
+    path = get_settings().data_dir / STAGE
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -58,32 +62,42 @@ def write_json(path: Path, data) -> None:
 
 
 def cmd_sample() -> None:
+    prefix, size = STAGES[STAGE]
     settings = get_settings()
     rng = random.Random(settings.seed)
     with Session(create_db_engine()) as session:
         docs = {d.id: d for d in session.scalars(select(Document))}
-        train_ids = [i for i, d in docs.items() if d.stats.get("split") == "train"]
-        pool = session.scalars(
-            select(Sentence)
-            .where(Sentence.document_id.in_(train_ids), ~Sentence.is_noise)
-            .order_by(Sentence.document_id, Sentence.ordinal)
-        ).all()
+        source = lambda s: docs[s.document_id].stats["source_id"]  # noqa: E731
+        everything = session.scalars(select(Sentence).where(~Sentence.is_noise)).all()
+        everything.sort(key=lambda s: (source(s), s.ordinal))
+        unique, _ = dedup(  # before any sampling (DECISIONS §4); test copies win over train
+            everything,
+            key=lambda s: s.text,
+            split_of=lambda s: docs[s.document_id].stats["split"],
+            document_of=source,
+        )
+        pool = [s for s in unique if docs[s.document_id].stats["split"] == "train"]
+        if STAGE != "pilot":  # new sentences only: nothing the pilot already used
+            used = {r["sentence_id"] for r in load_sample("pilot")}
+            used_texts = {normalize_text(s.text) for s in pool if s.id in used}
+            pool = [s for s in pool if s.id not in used and normalize_text(s.text) not in used_texts]
         eligible = cap_list_units(pool, rng)  # at most 3 list units per introduction
         by_domain: dict[str, list[Sentence]] = defaultdict(list)
         for s in eligible:
             by_domain[docs[s.document_id].stats["domain"]].append(s)
 
-        per_domain = PILOT_SIZE // len(by_domain)
+        base, extra = divmod(size, len(by_domain))
         picked: list[Sentence] = []
-        for domain in sorted(by_domain):
-            picked += rng.sample(by_domain[domain], min(per_domain, len(by_domain[domain])))
+        for n, domain in enumerate(sorted(by_domain)):
+            want = base + (1 if n < extra else 0)
+            picked += rng.sample(by_domain[domain], min(want, len(by_domain[domain])))
         rng.shuffle(picked)
         records = [
             {
-                "pilot_id": f"p{n:03d}",
+                "pilot_id": f"{prefix}{n:03d}",
                 "sentence_id": s.id,
                 "domain": docs[s.document_id].stats["domain"],
-                "document": docs[s.document_id].stats["source_id"],
+                "document": source(s),
                 "page": s.page,
                 "section_ref": s.section_ref,
                 "is_list_unit": s.is_list_unit,
@@ -91,7 +105,7 @@ def cmd_sample() -> None:
             }
             for n, s in enumerate(picked, start=1)
         ]
-    out = pilot_dir() / "pilot_sample.jsonl"
+    out = pilot_dir() / f"{STAGE}_sample.jsonl"
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
     print(f"{len(records)} oraciones -> {out}")
     print(
@@ -103,17 +117,19 @@ def cmd_sample() -> None:
     print("elegibles por dominio (tras cap_list_units):", {d: len(v) for d, v in sorted(by_domain.items())})
 
 
-def load_sample() -> list[dict]:
-    path = pilot_dir() / "pilot_sample.jsonl"
+def load_sample(stage: str | None = None) -> list[dict]:
+    path = get_settings().data_dir / (stage or STAGE) / f"{stage or STAGE}_sample.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 # ------------------------------------------------------------------ gemini
 
 
-def cmd_gemini() -> None:
+def cmd_gemini(model: str | None = None) -> None:
     sample = load_sample()
     provider = GeminiProvider.from_settings(get_settings())
+    if model:
+        provider.model = model
     labels: dict[str, str] = {}
     started = time.time()
     batches = 0
@@ -122,7 +138,8 @@ def cmd_gemini() -> None:
         for item in label_batch(provider, [(r["pilot_id"], r["text"]) for r in chunk]):
             labels[item.id] = item.label.value
         batches += 1
-    write_json(pilot_dir() / "gemini_labels.json", labels)
+    suffix = f"_{model}" if model else ""
+    write_json(pilot_dir() / f"gemini_labels{suffix}.json", labels)
     run = {
         "model": provider.model,
         "sentences": len(sample),
@@ -130,7 +147,7 @@ def cmd_gemini() -> None:
         "seconds": round(time.time() - started, 1),
         "stats": provider.stats.as_dict(),
     }
-    write_json(pilot_dir() / "gemini_run.json", run)
+    write_json(pilot_dir() / f"gemini_run{suffix}.json", run)
     print(json.dumps(run, indent=2))
 
 
@@ -205,7 +222,7 @@ def cmd_compare() -> None:
 
     shown = pick_disagreements(rows, DISAGREEMENTS_SHOWN, random.Random(get_settings().seed))
     md = [
-        "# Piloto de etiquetado: Gemini vs. Claude",
+        f"# Etiquetado ({STAGE}): Gemini vs. Claude",
         "",
         f"- Acuerdo: **{agree}/{len(ids)} = {100 * agree / len(ids):.0f} %**; kappa de Cohen: **{result['cohen_kappa']:.3f}**",
         f"- Acuerdo por dominio: {result['agreement_by_domain']}",
@@ -237,5 +254,12 @@ def cmd_compare() -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--stage", choices=list(STAGES), default="pilot")
+    parser.add_argument("--model", help="Gemini model for the `gemini` command (default: GEMINI_MODEL)")
     parser.add_argument("command", choices=["sample", "gemini", "compare"])
-    {"sample": cmd_sample, "gemini": cmd_gemini, "compare": cmd_compare}[parser.parse_args().command]()
+    args = parser.parse_args()
+    STAGE = args.stage
+    if args.command == "gemini":
+        cmd_gemini(args.model)
+    else:
+        {"sample": cmd_sample, "compare": cmd_compare}[args.command]()

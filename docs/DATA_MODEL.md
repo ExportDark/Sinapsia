@@ -123,6 +123,7 @@ Una línea por oración:
 Reglas:
 - Validación: 15 % de las oraciones **reales** de entrenamiento (estratificado, semilla fija). Los sintéticos solo van a `train`.
 - Solo oraciones con `is_noise = false`: las marcadas no se etiquetan ni entran a ningún split.
+- Deduplicación por texto normalizado antes de muestrear; los textos presentes en la prueba se quitan de train (DECISIONS §4).
 - Máx. 3 unidades de lista por misma `list_intro` (por documento) en el muestreo de train y de prueba; el resto queda en SQLite pero fuera del dataset.
 - Máx. ~800 oraciones reales por dominio (muestreo estratificado por documento). ≥ 300 ejemplos por clase en entrenamiento.
 - Los documentos de prueba (`tecnm_cap12_residencia`, `sat_cartaporte_*`) nunca entran a entrenamiento ni a sintéticos.

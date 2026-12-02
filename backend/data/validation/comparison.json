@@ -1,0 +1,147 @@
+{
+  "n": 50,
+  "agreement": 0.82,
+  "cohen_kappa": 0.7389791183294663,
+  "distribution": {
+    "gemini": {
+      "RULE": 18,
+      "CONDITION": 4,
+      "PROCESS": 9,
+      "EXCEPTION": 0,
+      "OTHER": 19
+    },
+    "claude": {
+      "RULE": 19,
+      "CONDITION": 5,
+      "PROCESS": 8,
+      "EXCEPTION": 0,
+      "OTHER": 18
+    }
+  },
+  "confusion_rows_gemini_cols_claude": {
+    "RULE": {
+      "RULE": 15,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 3
+    },
+    "CONDITION": {
+      "RULE": 0,
+      "CONDITION": 4,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "PROCESS": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 8,
+      "EXCEPTION": 0,
+      "OTHER": 1
+    },
+    "EXCEPTION": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "OTHER": {
+      "RULE": 4,
+      "CONDITION": 1,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 14
+    }
+  },
+  "agreement_by_domain": {
+    "academic": 0.846,
+    "administrative": 0.846,
+    "commerce": 1.0,
+    "legal": 0.583
+  },
+  "disagreements": [
+    {
+      "pilot_id": "v010",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "TERCERO.- Los juicios y procedimientos judiciales y administrativos actualmente en trámite, así como los que se inicien antes del 19 de abril de 1999 derivados de contratos de arrendamiento de inmuebles para habitación y sus prórrogas, que no se encuentren en los supuestos establecidos en el transitorio anterior, se regirán hasta su conclusión, por las disposiciones del Código de Procedimientos Civiles para el Distrito Federal y de la Ley Federal de Protección al Consumidor, vigentes con anterioridad al 19 de octubre de 1993.",
+      "gemini": "RULE",
+      "claude": "OTHER",
+      "reason": "transitorio"
+    },
+    {
+      "pilot_id": "v014",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "La aplicación de lo dispuesto en el presente Decreto entrará en vigor en cada una de las entidades federativas al mismo tiempo que la Declaratoria de aplicación gradual que expidan los Congresos Locales para efecto de la entrada en vigor del Código Nacional de Procedimientos Civiles y Familiares, de conformidad con el Artículo Segundo Transitorio del Decreto publicado en el Diario Oficial de la Federación el 7 de junio de 2023.",
+      "gemini": "RULE",
+      "claude": "OTHER",
+      "reason": "vigencia"
+    },
+    {
+      "pilot_id": "v019",
+      "domain": "administrative",
+      "document": "se_ingreso_personal",
+      "text": "Los datos no son correctos y no cumple con las especificaciones señaladas",
+      "gemini": "OTHER",
+      "claude": "CONDITION",
+      "reason": "rama de decisión: circunstancia"
+    },
+    {
+      "pilot_id": "v023",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "Se entiende por visita de verificación la que se practique en los lugares a que se refiere el artículo 96 de acuerdo con lo dispuesto en esta ley, debiéndose: Llevar a cabo las demás acciones tendientes a verificar el cumplimiento de la ley.",
+      "gemini": "OTHER",
+      "claude": "RULE",
+      "reason": "lista: debiéndose llevar a cabo acciones (ante la duda no OTHER)"
+    },
+    {
+      "pilot_id": "v024",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "Son principios básicos en las relaciones de consumo: La educación y divulgación sobre el consumo adecuado de los productos y servicios, que garanticen la libertad para escoger y la equidad en las contrataciones;",
+      "gemini": "OTHER",
+      "claude": "RULE",
+      "reason": "principios básicos (ante la duda no OTHER)"
+    },
+    {
+      "pilot_id": "v033",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "actualiza para quedar en la cantidad de $672,112.10.",
+      "gemini": "RULE",
+      "claude": "OTHER",
+      "reason": "fragmento que solo enuncia una cifra"
+    },
+    {
+      "pilot_id": "v038",
+      "domain": "academic",
+      "document": "tecnm_cap05_evaluacion",
+      "text": "Tiene una evaluación de primera oportunidad para la acreditación de cada competencia en el curso.",
+      "gemini": "OTHER",
+      "claude": "RULE",
+      "reason": "establece una evaluación (ante la duda no OTHER)"
+    },
+    {
+      "pilot_id": "v040",
+      "domain": "academic",
+      "document": "tecnm_cap05_evaluacion",
+      "text": "En un solo curso se pueden inscribir indistintamente estudiantes en ordinario, repetición y especial.",
+      "gemini": "OTHER",
+      "claude": "RULE",
+      "reason": "permiso: se pueden inscribir"
+    },
+    {
+      "pilot_id": "v050",
+      "domain": "administrative",
+      "document": "se_ingreso_personal",
+      "text": "Regresa actividad 6.",
+      "gemini": "PROCESS",
+      "claude": "OTHER",
+      "reason": "referencia de flujo"
+    }
+  ]
+}

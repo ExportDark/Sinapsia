@@ -1,0 +1,13 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "sentences": 50,
+  "batches": 1,
+  "seconds": 5.1,
+  "stats": {
+    "requests": 1,
+    "api_calls": 1,
+    "cache_hits": 0,
+    "retries": 0,
+    "validation_failures": 0
+  }
+}

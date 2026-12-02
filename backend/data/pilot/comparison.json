@@ -1,14 +1,14 @@
 {
   "n": 100,
-  "agreement": 0.8,
-  "cohen_kappa": 0.7259147594902016,
+  "agreement": 0.83,
+  "cohen_kappa": 0.7618380498739142,
   "distribution": {
     "gemini": {
-      "RULE": 31,
-      "CONDITION": 9,
+      "RULE": 34,
+      "CONDITION": 6,
       "PROCESS": 22,
-      "EXCEPTION": 5,
-      "OTHER": 33
+      "EXCEPTION": 2,
+      "OTHER": 36
     },
     "claude": {
       "RULE": 24,
@@ -20,57 +20,48 @@
   },
   "confusion_rows_gemini_cols_claude": {
     "RULE": {
-      "RULE": 22,
-      "CONDITION": 1,
+      "RULE": 23,
+      "CONDITION": 6,
       "PROCESS": 4,
       "EXCEPTION": 0,
-      "OTHER": 4
+      "OTHER": 1
     },
     "CONDITION": {
-      "RULE": 0,
-      "CONDITION": 7,
-      "PROCESS": 2,
+      "RULE": 1,
+      "CONDITION": 4,
+      "PROCESS": 1,
       "EXCEPTION": 0,
       "OTHER": 0
     },
     "PROCESS": {
       "RULE": 0,
       "CONDITION": 0,
-      "PROCESS": 17,
+      "PROCESS": 18,
       "EXCEPTION": 0,
-      "OTHER": 5
+      "OTHER": 4
     },
     "EXCEPTION": {
-      "RULE": 1,
-      "CONDITION": 2,
+      "RULE": 0,
+      "CONDITION": 0,
       "PROCESS": 0,
       "EXCEPTION": 2,
       "OTHER": 0
     },
     "OTHER": {
-      "RULE": 1,
+      "RULE": 0,
       "CONDITION": 0,
       "PROCESS": 0,
       "EXCEPTION": 0,
-      "OTHER": 32
+      "OTHER": 36
     }
   },
   "agreement_by_domain": {
-    "academic": 0.72,
-    "administrative": 0.88,
+    "academic": 0.76,
+    "administrative": 0.96,
     "commerce": 0.92,
     "legal": 0.68
   },
   "disagreements": [
-    {
-      "pilot_id": "p018",
-      "domain": "academic",
-      "document": "tecnm_cap16_distancia",
-      "text": "El tiempo, el espacio y el medio que se empleará, es acordado previamente entre los estudiantes y el asesor para realizar esta interacción, previa aprobación del responsable de educación a distancia.",
-      "gemini": "CONDITION",
-      "claude": "PROCESS",
-      "reason": "mecánica acordada entre estudiante y asesor"
-    },
     {
       "pilot_id": "p020",
       "domain": "academic",
@@ -90,22 +81,31 @@
       "reason": "trámite: se analizan y presentan"
     },
     {
+      "pilot_id": "p031",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "En el caso de reposición del bien deberá renovarse el plazo de la garantía.",
+      "gemini": "RULE",
+      "claude": "CONDITION",
+      "reason": "en el caso de reposición... (desempate: CONDITION > RULE)"
+    },
+    {
       "pilot_id": "p034",
       "domain": "legal",
       "document": "ley_lfpc",
       "text": "Si ésta se niega a recibirla, dicha circunstancia se asentará en el acta respectiva, sin que ello afecte la validez del acto.",
-      "gemini": "EXCEPTION",
+      "gemini": "RULE",
       "claude": "CONDITION",
       "reason": "si se niega a recibirla"
     },
     {
-      "pilot_id": "p049",
-      "domain": "administrative",
-      "document": "se_ingreso_personal",
-      "text": "El apoyo económico únicamente se realizará durante los seis primeros meses aún y cuando el prestador de servicio social continúe prestando su servicio a solicitud de la institución educativa",
-      "gemini": "EXCEPTION",
-      "claude": "RULE",
-      "reason": "restricción: únicamente seis meses"
+      "pilot_id": "p039",
+      "domain": "legal",
+      "document": "ley_lft_titulo3",
+      "text": "Para determinar la participación de cada trabajador se observarán las normas siguientes: Si los representantes de los trabajadores y del patrón no se ponen de acuerdo, decidirá el Inspector del Trabajo;",
+      "gemini": "RULE",
+      "claude": "CONDITION",
+      "reason": "si no se ponen de acuerdo, decide el inspector"
     },
     {
       "pilot_id": "p057",
@@ -126,15 +126,6 @@
       "reason": "recomendación/objetivo"
     },
     {
-      "pilot_id": "p065",
-      "domain": "legal",
-      "document": "ley_lfpc",
-      "text": "Cuarto.- En tanto se expide el Reglamento correspondiente, seguirán aplicándose los capítulos I a IV y VII del Título II del Reglamento del Registro Público de Comercio, publicado en el Diario Oficial de la Federación el 22 de enero de 1979, en lo que no se opongan a lo dispuesto en el presente Decreto.",
-      "gemini": "RULE",
-      "claude": "OTHER",
-      "reason": "disposición transitoria"
-    },
-    {
       "pilot_id": "p068",
       "domain": "administrative",
       "document": "se_ingreso_personal",
@@ -142,15 +133,6 @@
       "gemini": "PROCESS",
       "claude": "OTHER",
       "reason": "objetivo del procedimiento"
-    },
-    {
-      "pilot_id": "p069",
-      "domain": "administrative",
-      "document": "se_tramites_pago",
-      "text": "Continúa en la actividad 24.Los archivos se encuentran en el GEOC y corresponden al trámite",
-      "gemini": "PROCESS",
-      "claude": "OTHER",
-      "reason": "fragmento de flujo sin acción"
     },
     {
       "pilot_id": "p076",
@@ -171,22 +153,13 @@
       "reason": "tratándose de salario por unidad de tiempo"
     },
     {
-      "pilot_id": "p082",
+      "pilot_id": "p080",
       "domain": "legal",
       "document": "ley_lfpc",
-      "text": "TERCERO.- El monto de la multa a que se refiere la fracción III del artículo 25 de la Ley Federal de Protección al Consumidor, se actualiza para quedar en $7,955.08.",
+      "text": "Cuando con motivo de una visita de verificación se requiera efectuar toma de muestras para verificar el cumplimiento de esta ley, en el acta se deberá indicar el número y tipo de muestras que se obtengan.",
       "gemini": "RULE",
-      "claude": "OTHER",
-      "reason": "actualización de monto"
-    },
-    {
-      "pilot_id": "p085",
-      "domain": "commerce",
-      "document": "profeco_contrato_empeno",
-      "text": "PRIMERO.- El presente Acuerdo entrará en vigor al día siguiente de su publicación en el Diario Oficial de la Federación.",
-      "gemini": "RULE",
-      "claude": "OTHER",
-      "reason": "entrada en vigor"
+      "claude": "CONDITION",
+      "reason": "cuando se requiera toma de muestras"
     },
     {
       "pilot_id": "p086",
@@ -202,7 +175,7 @@
       "domain": "legal",
       "document": "ley_lfpc",
       "text": "De ser el caso, los mecanismos para la modificación o renegociación de las opciones de pago, las condiciones bajo las cuales se realizaría y las implicaciones económicas, tanto para el proveedor como para el consumidor;",
-      "gemini": "OTHER",
+      "gemini": "CONDITION",
       "claude": "RULE",
       "reason": "elemento obligatorio de lista"
     },
@@ -234,13 +207,13 @@
       "reason": "actividad: crea y actualiza el padrón"
     },
     {
-      "pilot_id": "p100",
-      "domain": "legal",
-      "document": "ley_lfpc",
-      "text": "podrá autorizar la salida voluntaria de los sistemas de ahorro para el retiro de las instituciones de crédito que por ministerio de ley participen en los sistemas de ahorro para el retiro, siempre y cuando se cumplan los siguientes requisitos: Que a juicio de la Junta de Gobierno de la Comisión existan circunstancias económicas, jurídicas, técnicas u operativas que justifiquen la salida de los sistemas de ahorro para el retiro de la institución de crédito de que se trate; y",
-      "gemini": "EXCEPTION",
+      "pilot_id": "p099",
+      "domain": "commerce",
+      "document": "profeco_distintivo_digital",
+      "text": "En caso de que detecte alguna contravención a la Ley, podrá iniciar los procedimientos administrativos establecidos en la Ley.",
+      "gemini": "RULE",
       "claude": "CONDITION",
-      "reason": "siempre y cuando se cumplan requisitos"
+      "reason": "en caso de que detecte contravención"
     }
   ]
 }

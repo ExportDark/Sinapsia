@@ -1,0 +1,202 @@
+{
+  "v001": {
+    "label": "RULE",
+    "reason": "actualización de monto (regla 5)"
+  },
+  "v002": {
+    "label": "OTHER",
+    "reason": "código y título de formato"
+  },
+  "v003": {
+    "label": "OTHER",
+    "reason": "considerando / preámbulo"
+  },
+  "v004": {
+    "label": "RULE",
+    "reason": "obligación de restituir el monto"
+  },
+  "v005": {
+    "label": "RULE",
+    "reason": "futuro normativo: procurarán"
+  },
+  "v006": {
+    "label": "OTHER",
+    "reason": "nombre de unidad"
+  },
+  "v007": {
+    "label": "RULE",
+    "reason": "prohibición: no podrá negarlos"
+  },
+  "v008": {
+    "label": "OTHER",
+    "reason": "descripción sin deber ni paso"
+  },
+  "v009": {
+    "label": "CONDITION",
+    "reason": "circunstancia que activa un trato (fragmento \"si…\")"
+  },
+  "v010": {
+    "label": "OTHER",
+    "reason": "transitorio"
+  },
+  "v011": {
+    "label": "OTHER",
+    "reason": "texto de diagrama sin sentido"
+  },
+  "v012": {
+    "label": "OTHER",
+    "reason": "glosario / referencia"
+  },
+  "v013": {
+    "label": "PROCESS",
+    "reason": "descriptor de competencia (regla 5, ante la duda)"
+  },
+  "v014": {
+    "label": "OTHER",
+    "reason": "vigencia"
+  },
+  "v015": {
+    "label": "PROCESS",
+    "reason": "paso en presente: coordina acciones"
+  },
+  "v016": {
+    "label": "OTHER",
+    "reason": "fragmento de formato"
+  },
+  "v017": {
+    "label": "RULE",
+    "reason": "actualización de monto (regla 5)"
+  },
+  "v018": {
+    "label": "PROCESS",
+    "reason": "diagrama de flujo con pasos (recibe, envía, verifica); texto revuelto"
+  },
+  "v019": {
+    "label": "CONDITION",
+    "reason": "rama de decisión: circunstancia"
+  },
+  "v020": {
+    "label": "RULE",
+    "reason": "permiso: podrá iniciar y sancionar"
+  },
+  "v021": {
+    "label": "OTHER",
+    "reason": "definición"
+  },
+  "v022": {
+    "label": "RULE",
+    "reason": "futuro normativo: será puesto a disposición / notificará"
+  },
+  "v023": {
+    "label": "RULE",
+    "reason": "lista: debiéndose llevar a cabo acciones (ante la duda no OTHER)"
+  },
+  "v024": {
+    "label": "RULE",
+    "reason": "principios básicos (ante la duda no OTHER)"
+  },
+  "v025": {
+    "label": "OTHER",
+    "reason": "título"
+  },
+  "v026": {
+    "label": "RULE",
+    "reason": "permiso: podrá aplicar medidas de apremio"
+  },
+  "v027": {
+    "label": "OTHER",
+    "reason": "fragmento ilegible"
+  },
+  "v028": {
+    "label": "RULE",
+    "reason": "futuro normativo: se otorgará la licencia"
+  },
+  "v029": {
+    "label": "PROCESS",
+    "reason": "paso en presente: recibe las actas"
+  },
+  "v030": {
+    "label": "OTHER",
+    "reason": "disposición de anuncio / transitorio"
+  },
+  "v031": {
+    "label": "PROCESS",
+    "reason": "paso en presente: recibe la constancia"
+  },
+  "v032": {
+    "label": "PROCESS",
+    "reason": "atribución en infinitivo: registrar y organizar"
+  },
+  "v033": {
+    "label": "OTHER",
+    "reason": "fragmento que solo enuncia una cifra"
+  },
+  "v034": {
+    "label": "RULE",
+    "reason": "obligaciones de las partes"
+  },
+  "v035": {
+    "label": "OTHER",
+    "reason": "glosario"
+  },
+  "v036": {
+    "label": "CONDITION",
+    "reason": "requisito indispensable para acreditar"
+  },
+  "v037": {
+    "label": "RULE",
+    "reason": "futuro normativo: causarán el pago"
+  },
+  "v038": {
+    "label": "RULE",
+    "reason": "establece una evaluación (ante la duda no OTHER)"
+  },
+  "v039": {
+    "label": "OTHER",
+    "reason": "fragmento descriptivo"
+  },
+  "v040": {
+    "label": "RULE",
+    "reason": "permiso: se pueden inscribir"
+  },
+  "v041": {
+    "label": "CONDITION",
+    "reason": "requisito de lista"
+  },
+  "v042": {
+    "label": "RULE",
+    "reason": "futuro normativo: determinará las sanciones"
+  },
+  "v043": {
+    "label": "OTHER",
+    "reason": "antecedente / alineación de programa"
+  },
+  "v044": {
+    "label": "CONDITION",
+    "reason": "podrá + siempre y cuando (regla 2)"
+  },
+  "v045": {
+    "label": "RULE",
+    "reason": "futuro normativo: afectará solo la cláusula"
+  },
+  "v046": {
+    "label": "RULE",
+    "reason": "compromiso del estudiante"
+  },
+  "v047": {
+    "label": "PROCESS",
+    "reason": "función en infinitivo: revisar, dictaminar, registrar"
+  },
+  "v048": {
+    "label": "RULE",
+    "reason": "futuro normativo: determinará las sanciones"
+  },
+  "v049": {
+    "label": "PROCESS",
+    "reason": "responsabilidad (regla 5)"
+  },
+  "v050": {
+    "label": "OTHER",
+    "reason": "referencia de flujo"
+  }
+}

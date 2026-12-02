@@ -1,0 +1,204 @@
+{
+  "labels": [
+    {
+      "id": 1,
+      "label": "RULE"
+    },
+    {
+      "id": 2,
+      "label": "OTHER"
+    },
+    {
+      "id": 3,
+      "label": "OTHER"
+    },
+    {
+      "id": 4,
+      "label": "RULE"
+    },
+    {
+      "id": 5,
+      "label": "RULE"
+    },
+    {
+      "id": 6,
+      "label": "OTHER"
+    },
+    {
+      "id": 7,
+      "label": "RULE"
+    },
+    {
+      "id": 8,
+      "label": "OTHER"
+    },
+    {
+      "id": 9,
+      "label": "CONDITION"
+    },
+    {
+      "id": 10,
+      "label": "RULE"
+    },
+    {
+      "id": 11,
+      "label": "OTHER"
+    },
+    {
+      "id": 12,
+      "label": "OTHER"
+    },
+    {
+      "id": 13,
+      "label": "PROCESS"
+    },
+    {
+      "id": 14,
+      "label": "RULE"
+    },
+    {
+      "id": 15,
+      "label": "PROCESS"
+    },
+    {
+      "id": 16,
+      "label": "OTHER"
+    },
+    {
+      "id": 17,
+      "label": "RULE"
+    },
+    {
+      "id": 18,
+      "label": "PROCESS"
+    },
+    {
+      "id": 19,
+      "label": "OTHER"
+    },
+    {
+      "id": 20,
+      "label": "RULE"
+    },
+    {
+      "id": 21,
+      "label": "OTHER"
+    },
+    {
+      "id": 22,
+      "label": "RULE"
+    },
+    {
+      "id": 23,
+      "label": "OTHER"
+    },
+    {
+      "id": 24,
+      "label": "OTHER"
+    },
+    {
+      "id": 25,
+      "label": "OTHER"
+    },
+    {
+      "id": 26,
+      "label": "RULE"
+    },
+    {
+      "id": 27,
+      "label": "OTHER"
+    },
+    {
+      "id": 28,
+      "label": "RULE"
+    },
+    {
+      "id": 29,
+      "label": "PROCESS"
+    },
+    {
+      "id": 30,
+      "label": "OTHER"
+    },
+    {
+      "id": 31,
+      "label": "PROCESS"
+    },
+    {
+      "id": 32,
+      "label": "PROCESS"
+    },
+    {
+      "id": 33,
+      "label": "RULE"
+    },
+    {
+      "id": 34,
+      "label": "RULE"
+    },
+    {
+      "id": 35,
+      "label": "OTHER"
+    },
+    {
+      "id": 36,
+      "label": "CONDITION"
+    },
+    {
+      "id": 37,
+      "label": "RULE"
+    },
+    {
+      "id": 38,
+      "label": "OTHER"
+    },
+    {
+      "id": 39,
+      "label": "OTHER"
+    },
+    {
+      "id": 40,
+      "label": "OTHER"
+    },
+    {
+      "id": 41,
+      "label": "CONDITION"
+    },
+    {
+      "id": 42,
+      "label": "RULE"
+    },
+    {
+      "id": 43,
+      "label": "OTHER"
+    },
+    {
+      "id": 44,
+      "label": "CONDITION"
+    },
+    {
+      "id": 45,
+      "label": "RULE"
+    },
+    {
+      "id": 46,
+      "label": "RULE"
+    },
+    {
+      "id": 47,
+      "label": "PROCESS"
+    },
+    {
+      "id": 48,
+      "label": "RULE"
+    },
+    {
+      "id": 49,
+      "label": "PROCESS"
+    },
+    {
+      "id": 50,
+      "label": "PROCESS"
+    }
+  ]
+}

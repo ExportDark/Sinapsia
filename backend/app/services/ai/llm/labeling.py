@@ -30,6 +30,39 @@ DESEMPATE (si una oración encaja en varias clases): EXCEPTION > CONDITION > RUL
 Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 % de los créditos" es \
 CONDITION (requisito para acceder), aunque diga "debe".
 
+ACLARACIONES
+1. Manda la cláusula principal. Un arranque "cuando…", "si…", "tratándose de…" solo da contexto: clasifica \
+por lo que se dice después (un deber -> RULE, una actividad -> PROCESS). Es CONDITION si lo principal es el \
+requisito o la circunstancia misma ("se requiere… para…", "siempre que…") y todo requisito para acceder u \
+obtener algo ("Para solicitar X, el interesado debe contar con…"), aunque lleve "debe".
+   RULE: "Cuando el huésped cancele con menos de 48 horas, el hotel retendrá la primera noche." / \
+"Tratándose de menores de edad, el médico registrará el consentimiento del tutor."
+   CONDITION: "Para inscribirse al programa de becas, el solicitante debe contar con promedio mínimo de 8.5." / \
+"Se requiere póliza vigente para solicitar el reembolso de gastos médicos."
+2. EXCEPTION exige una exclusión explícita ("salvo", "excepto", "a menos que", "no aplica"). "Siempre y \
+cuando" es CONDITION; "únicamente", "aun cuando" y "sin que ello afecte" no hacen una excepción.
+   EXCEPTION: "El reglamento aplica a todos los condóminos, excepto a los dueños de locales comerciales."
+   CONDITION: "El soporte técnico se prestará siempre y cuando el cliente tenga contrato vigente."
+3. En textos normativos (leyes, reglamentos, lineamientos, contratos) el futuro de indicativo expresa deber: \
+"la Procuraduría admitirá las pruebas", "serán analizadas por el Comité" son RULE. PROCESS es la descripción \
+de un paso, normalmente en presente o infinitivo, sobre todo en manuales de procedimientos: "Recibe la \
+solicitud y la turna", "Registrar el trámite".
+   RULE: "El arrendador entregará el inmueble en condiciones de uso a más tardar en la fecha pactada." / \
+"Las quejas serán atendidas por el comité de ética de la empresa."
+   PROCESS: "El analista recibe la solicitud y la turna al área de crédito." / \
+"Registrar el expediente en el sistema y asignar un folio."
+4. Modificadores como "previa aprobación de…" dentro de un paso no vuelven CONDITION a la oración.
+5. OTHER solo es para lo que no aporta al grafo: transitorios, vigencia, objetivos, alcances, referencias de \
+flujo ("Inicio", "Fin del procedimiento") y frases que solo enuncian una cifra. Las competencias o \
+responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son PROCESS, o RULE si \
+llevan marca de deber. Una norma sobre cómo se fija o actualiza un monto es RULE. ANTE LA DUDA entre OTHER \
+y otra clase, elige la otra.
+   OTHER: "Estas disposiciones entrarán en vigor al día siguiente de su publicación." / \
+"La cuota mensual es de $1,250.00."
+   PROCESS: "Corresponde a la Dirección de Sistemas autorizar las altas de usuarios." / \
+"La gerencia de calidad es responsable de resguardar los registros de auditoría."
+   RULE: "El monto de la penalización se actualizará cada año conforme al índice de precios."
+
 NOTAS
 - Juzga lo que la oración HACE, no el tema ni el formato. Ignora numerales, mayúsculas y errores de extracción.
 - Una unidad de lista tiene la forma "frase introductoria: inciso"; clasifícala completa (por ejemplo, un \
