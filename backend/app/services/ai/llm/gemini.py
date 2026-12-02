@@ -121,6 +121,8 @@ class GeminiProvider(LLMProvider):
                 response = self._client.models.generate_content(model=self.model, contents=prompt, config=config)
                 return response.text
             except errors.APIError as exc:
+                if exc.code == 429 and "per day" in str(exc.message).lower():
+                    raise QuotaExhaustedError(next_quota_reset()) from None  # daily limit: retrying is useless
                 transient = exc.code == 429 or exc.code >= 500
                 if not transient:
                     raise LLMError(f"Gemini rechazó la petición (HTTP {exc.code})") from None

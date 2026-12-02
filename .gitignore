@@ -61,3 +61,6 @@ Thumbs.db
 .vscode/
 *.swp
 *.iml
+
+# Console logs of long runs (the checkpoints and run_log.jsonl are versioned)
+backend/data/labels/*.log

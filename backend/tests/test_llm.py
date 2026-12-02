@@ -247,3 +247,11 @@ def test_checkpoint_resumes_and_keeps_every_record(tmp_path) -> None:
     ckpt.append([{"key": "a", "label": "RULE"}, {"key": "b", "label": "OTHER"}])
     ckpt.append([{"key": "c", "label": "PROCESS"}])
     assert list(JsonlCheckpoint(tmp_path / "sub" / "labels.jsonl").load()) == ["a", "b", "c"]
+
+
+def test_daily_429_stops_at_once_without_retrying(tmp_path) -> None:
+    body = {"error": {"message": "Generate content requests per day limit exceeded on Free Tier."}}
+    provider, client, _ = _provider(tmp_path, [errors.ClientError(429, body)] * 10, rpm=600)
+    with pytest.raises(QuotaExhaustedError):
+        provider.generate("p", LabelBatchResponse)
+    assert client.calls == 1
