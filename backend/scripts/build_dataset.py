@@ -1,13 +1,17 @@
 """Dataset builder (ROADMAP day 2, step B; DECISIONS §3, §4 and §5).
 
-Usage (from backend/):
-    python scripts/build_dataset.py label       # real sentences (train, test_in, test_out) with GEMINI_MODEL_LABEL
-    python scripts/build_dataset.py synthetic   # generate (GEMINI_MODEL_GENERATE), label (LABEL), keep consistent ones
-    python scripts/build_dataset.py build       # datasets/*.jsonl, review CSV and guide, reports/dataset_report.md
+Claude is the teacher (DECISIONS §4): real and synthetic sentences are labeled with
+`scripts/claude_label.py` (data/labels/claude_*_labels.jsonl). Gemini is only used here to generate
+synthetic sentences (Lite) and, when the free quota allows, to label the test as a reference.
 
-`label` and `synthetic` save their progress after every batch (data/labels/*.jsonl). If the daily
-quota runs out (persistent 429) they stop, say when it resets, and the next run continues where it
-stopped. Add `--max-batches N` to cap the calls of one run.
+Usage (from backend/):
+    python scripts/build_dataset.py synthetic [--round N]  # generate candidates with GEMINI_MODEL_GENERATE
+    python scripts/build_dataset.py flash-test             # Flash reference labels for the test (batches of 100)
+    python scripts/build_dataset.py build                  # datasets/*.jsonl, review CSV and guide, report
+
+`synthetic` and `flash-test` save their progress after every call (data/labels/*.jsonl). If the daily
+quota runs out they stop, say when it resets, and the next run continues where it stopped. Add
+`--max-batches N` to cap the calls of one run.
 """
 
 from __future__ import annotations
@@ -40,7 +44,7 @@ from app.schemas.synthetic import SyntheticBatch  # noqa: E402
 from app.services.ai.llm.base import LLMError, QuotaExhaustedError  # noqa: E402
 from app.services.ai.llm.checkpoint import JsonlCheckpoint  # noqa: E402
 from app.services.ai.llm.gemini import GeminiProvider  # noqa: E402
-from app.services.ai.llm.labeling import GUIDE, MAX_BATCH, MissingLabelsError, label_batch  # noqa: E402
+from app.services.ai.llm.labeling import GUIDE, MissingLabelsError, label_batch  # noqa: E402
 from app.services.ingestion.dedup import DedupReport, dedup, normalize_text  # noqa: E402
 from app.services.ingestion.sampling import cap_list_units  # noqa: E402
 
@@ -54,7 +58,7 @@ SYNTHETIC_TARGET = 1500
 SYNTHETIC_MIN_PER_CLASS = 150  # every class gets some synthetic variety
 KEEP_RATE = 0.75  # expected share of synthetic sentences that survive the consistency filter
 CELL_MAX = 25  # sentences asked per call
-MAX_ROUNDS = 3
+FLASH_BATCH = 100  # sentences per Flash call (reference labels of the test)
 EXAMPLES_PER_CLASS = 3
 
 # Reserved for the out-of-domain test (CLAUDE.md): never generated, and dropped if it slips in.
@@ -116,10 +120,10 @@ CLASS_BRIEF = {
 }
 
 REVIEW_GUIDE = """\
-# Guía de revisión de etiquetas (prueba)
+# Guía de revisión de etiquetas (prueba, a ciegas)
 
-Abre `test_review.csv` y llena **`human_label`** solo donde **no** estés de acuerdo con `gemini_label` (si
-estás de acuerdo, déjala vacía). Usa una de estas cinco clases y anota dudas en `notes`.
+Abre `test_review.csv` y llena **`human_label`** en **todas** las filas con una de estas cinco clases
+(no hay etiquetas de modelo a la vista; así tu criterio es independiente). Anota dudas en `notes`.
 
 | Clase | Qué es | Ejemplo |
 |---|---|---|
@@ -140,7 +144,7 @@ estás de acuerdo, déjala vacía). Usa una de estas cinco clases y anota dudas 
 6. Vigencia, entrada en vigor, derogaciones y publicación: OTHER. Principios abstractos y definiciones: OTHER (pero una lista bajo "Son obligaciones del proveedor:" es RULE en cada inciso).
 7. Permisos ("podrá") y compromisos ("se comprometen a…") son RULE. Fragmentos cortados o que solo dicen una cifra: OTHER.
 
-Las filas de `test_out` son de un dominio distinto al del entrenamiento; las de `test_in` son todas las oraciones del capítulo 12.
+Las filas `test_out` son de un dominio distinto al del entrenamiento; las `test_in` son todas las oraciones del capítulo 12.
 """
 
 
@@ -230,14 +234,14 @@ def plan_real(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str]
 def label_items(
     provider: GeminiProvider, items: list[tuple[str, str]], ckpt: JsonlCheckpoint, max_batches: int | None
 ) -> None:
-    """Label in batches of ~50, saving after each one. Quota/transient failures propagate (progress is kept)."""
-    for n, start in enumerate(range(0, len(items), MAX_BATCH), start=1):
+    """Label in batches of FLASH_BATCH, saving after each one. Quota/transient failures propagate (progress is kept)."""
+    for n, start in enumerate(range(0, len(items), FLASH_BATCH), start=1):
         if max_batches is not None and n > max_batches:
             print(f"--max-batches {max_batches}: me detengo; vuelve a correr para seguir")
             return
-        chunk = items[start : start + MAX_BATCH]
+        chunk = items[start : start + FLASH_BATCH]
         try:
-            done = label_batch(provider, chunk)
+            done = label_batch(provider, chunk, max_batch=FLASH_BATCH)
         except MissingLabelsError as exc:  # keep what came back; the rest is asked again next run
             done = exc.partial
         ckpt.append({"key": d.id, "label": d.label.value, "garbled": d.garbled, "model": provider.model} for d in done)
@@ -304,24 +308,30 @@ def run_with_quota_guard(command: str, make_providers, job) -> int:
     return 0
 
 
-# ---------------------------------------------------------------------------- label
+# ---------------------------------------------------------------------------- flash-test (reference only)
 
 
-def cmd_label(max_batches: int | None) -> int:
+def cmd_flash_test(max_batches: int | None) -> int:
+    """Flash labels for the test sentences, in batches of 100: the reference of the MLP-vs-Gemini comparison."""
     settings = get_settings()
-    with Session(create_db_engine()) as session:
-        units, report, _ = plan_real(session)
-    ckpt = JsonlCheckpoint(labels_dir() / "flash_real_labels.jsonl")
-    done = ckpt.load()
-    pending = [(u.id, u.text) for u in units if u.id not in done]
+    units, labels = load_real_labels()
+    if any(u.id not in labels for u in units):
+        print(
+            "Faltan etiquetas de Claude: termina `claude_label.py real` primero (la prueba se estratifica con ellas)."
+        )
+        return 1
+    parts = assemble_real(units, labels, random.Random(settings.seed))
+    items = [(r["uid"], r["text"]) for r in parts["test_in"] + parts["test_out"]]
+    ckpt = JsonlCheckpoint(labels_dir() / "flash_test_labels.jsonl")
+    done = {**JsonlCheckpoint(labels_dir() / "flash_real_labels.jsonl").load(), **ckpt.load()}
+    pending = [it for it in items if it[0] not in done]
     print(
-        f"{len(units)} oraciones reales planeadas ({Counter(u.split for u in units)}); "
-        f"duplicados quitados: {report.removed}; {len(done)} ya etiquetadas, {len(pending)} pendientes"
+        f"{len(items)} oraciones de prueba; {len(items) - len(pending)} ya tienen etiqueta de Flash, {len(pending)} pendientes"
     )
     if not pending:
         return 0
     return run_with_quota_guard(
-        "label",
+        "flash-test",
         lambda: (GeminiProvider.from_settings(settings, settings.gemini_model_label),),
         lambda provider: label_items(provider, pending, ckpt, max_batches),
     )
@@ -370,7 +380,7 @@ def synthetic_targets(real_train_counts: Counter) -> dict[str, int]:
 def load_real_labels() -> tuple[list[Unit], dict[str, dict]]:
     with Session(create_db_engine()) as session:
         units, _, _ = plan_real(session)
-    return units, JsonlCheckpoint(labels_dir() / "flash_real_labels.jsonl").load()
+    return units, JsonlCheckpoint(labels_dir() / "claude_real_labels.jsonl").load()
 
 
 def real_train_counts(units: list[Unit], labels: dict[str, dict]) -> Counter:
@@ -405,82 +415,83 @@ def all_real_texts(session: Session) -> set[str]:
     return {normalize_text(t) for t in session.scalars(select(Sentence.text))}
 
 
-def cmd_synthetic(max_batches: int | None) -> int:
+def kept_by_class(cands: list[dict], syn_labels: dict[str, dict]) -> Counter:
+    """Candidates that Claude labeled with the requested class and not as garbled (the consistency filter)."""
+    kept: Counter = Counter()
+    for c in cands:
+        lab = syn_labels.get(c["id"])
+        if lab and lab["label"] == c["cls"] and not lab["garbled"]:
+            kept[c["cls"]] += 1
+    return kept
+
+
+def cmd_synthetic(round_no: int, max_batches: int | None) -> int:
+    """Generate the candidates of one round with the Lite model; Claude labels them afterwards (claude_label.py)."""
     settings = get_settings()
-    units, real_labels = load_real_labels()
-    missing = [u.id for u in units if u.id not in real_labels]
-    if missing:
-        print(
-            f"Faltan {len(missing)} etiquetas reales: corre `label` primero (los sintéticos dependen de los conteos)."
-        )
+    units, real_labels_ = load_real_labels()
+    if any(u.id not in real_labels_ for u in units):
+        print("Faltan etiquetas reales de Claude: los sintéticos dependen de los conteos por clase.")
         return 1
     gen_ckpt = JsonlCheckpoint(labels_dir() / "synthetic_generated.jsonl")
-    lab_ckpt = JsonlCheckpoint(labels_dir() / "synthetic_labels.jsonl")
+    syn_ckpt = JsonlCheckpoint(labels_dir() / "claude_synthetic_labels.jsonl")
     with Session(create_db_engine()) as session:
         real_texts = all_real_texts(session)
-
-    def job(generator: GeminiProvider, labeler: GeminiProvider) -> None:
-        real = real_train_counts(units, real_labels)
-        print("reales en train por clase:", dict(real))
+    real = real_train_counts(units, real_labels_)
+    print("reales en train por clase (sin basura):", dict(real))
+    if round_no == 1:
         want = synthetic_targets(real)
+    else:  # later rounds only ask for what the consistency filter lost
+        cands, _ = synthetic_candidates(gen_ckpt.load(), real_texts)
+        syn_labels = syn_ckpt.load()
+        pending = [c for c in cands if c["id"] not in syn_labels]
+        if pending:
+            print(
+                f"Faltan {len(pending)} sintéticos por etiquetar con `claude_label.py synthetic` antes de la ronda {round_no}."
+            )
+            return 1
+        have = kept_by_class(cands, syn_labels)
+        want = {
+            cls: max(0, math.ceil((MIN_PER_CLASS - round(real[cls] * (1 - VAL_SHARE)) - have[cls]) / KEEP_RATE))
+            for cls in CLASSES
+        }
+        if not any(want.values()):
+            print(f"Todas las clases llegan a {MIN_PER_CLASS} en train; no hace falta otra ronda.")
+            return 0
+    print(f"ronda {round_no}: sintéticos pedidos por clase {want}")
+
+    def job(generator: GeminiProvider) -> None:
+        generated = gen_ckpt.load()
         calls = 0
-        for rnd in range(1, MAX_ROUNDS + 1):
-            generated = gen_ckpt.load()
-            if rnd > 1:  # round 1 asks for `want`; later rounds only for what the consistency filter lost
-                have = Counter()
-                cands, _ = synthetic_candidates(generated, real_texts)
-                labels = lab_ckpt.load()
-                for c in cands:
-                    lab = labels.get(c["id"])
-                    if lab and lab["label"] == c["cls"] and not lab["garbled"]:
-                        have[c["cls"]] += 1
-                want = {
-                    cls: max(0, math.ceil((MIN_PER_CLASS - round(real[cls] * (1 - VAL_SHARE)) - have[cls]) / KEEP_RATE))
-                    for cls in CLASSES
-                }
-                if not any(want.values()):
-                    print(f"ronda {rnd}: todas las clases llegan a {MIN_PER_CLASS} en train")
-                    break
-            print(f"ronda {rnd}: sintéticos pedidos por clase {want}")
-            for cls in CLASSES:
-                per_sector = math.ceil(want[cls] / len(SECTORS))
-                for sector in SECTORS:
-                    for part in range(math.ceil(per_sector / CELL_MAX)) if per_sector else []:
-                        n = min(CELL_MAX, per_sector - part * CELL_MAX)
-                        key = f"{rnd}|{sector}|{cls}|{part}"
-                        if key in generated:
-                            continue
-                        if max_batches is not None and calls >= max_batches:
-                            print(f"--max-batches {max_batches}: me detengo; vuelve a correr para seguir")
-                            return
-                        answer = generator.generate(generation_prompt(sector, cls, n, part + rnd), SyntheticBatch)
-                        calls += 1
-                        rec = {
-                            "key": key,
-                            "round": rnd,
-                            "sector": sector,
-                            "cls": cls,
-                            "part": part,
-                            "sentences": answer.sentences,
-                        }
-                        gen_ckpt.append([rec])
-                        generator.runlog.write("batch")
-                        generated[key] = rec
-            cands, _ = synthetic_candidates(gen_ckpt.load(), real_texts)
-            labels = lab_ckpt.load()
-            todo = [(c["id"], c["text"]) for c in cands if c["id"] not in labels]
-            print(f"ronda {rnd}: {len(cands)} candidatas, {len(todo)} por etiquetar con {labeler.model}")
-            label_items(labeler, todo, lab_ckpt, max_batches)
-            if max_batches is not None:
-                return
+        for cls in CLASSES:
+            per_sector = math.ceil(want[cls] / len(SECTORS))
+            for sector in SECTORS:
+                for part in range(math.ceil(per_sector / CELL_MAX)) if per_sector else []:
+                    n = min(CELL_MAX, per_sector - part * CELL_MAX)
+                    key = f"{round_no}|{sector}|{cls}|{part}"
+                    if key in generated:
+                        continue
+                    if max_batches is not None and calls >= max_batches:
+                        print(f"--max-batches {max_batches}: me detengo; vuelve a correr para seguir")
+                        return
+                    answer = generator.generate(generation_prompt(sector, cls, n, part + round_no), SyntheticBatch)
+                    calls += 1
+                    rec = {
+                        "key": key,
+                        "round": round_no,
+                        "sector": sector,
+                        "cls": cls,
+                        "part": part,
+                        "sentences": answer.sentences,
+                    }
+                    gen_ckpt.append([rec])
+                    generator.runlog.write("batch")
+                    generated[key] = rec
+        cands, dropped = synthetic_candidates(gen_ckpt.load(), real_texts)
+        print(f"ronda {round_no} lista: {len(cands)} candidatas (descartadas antes de etiquetar: {dict(dropped)})")
+        print("Siguiente: `python scripts/claude_label.py synthetic show` y `save` en lotes de 100.")
 
     return run_with_quota_guard(
-        "synthetic",
-        lambda: (
-            GeminiProvider.from_settings(settings, settings.gemini_model_generate),
-            GeminiProvider.from_settings(settings, settings.gemini_model_label),
-        ),
-        job,
+        "synthetic", lambda: (GeminiProvider.from_settings(settings, settings.gemini_model_generate),), job
     )
 
 
@@ -493,7 +504,7 @@ def write_jsonl(path: Path, rows: list[dict]) -> None:
 
 
 def pick_test_out(rows: list[dict], rng: random.Random) -> list[dict]:
-    """About TEST_OUT_PER_CLASS per class by Gemini's label; fill up to TEST_OUT_SIZE with what is left."""
+    """About TEST_OUT_PER_CLASS per class by Claude's label; fill up to TEST_OUT_SIZE with what is left."""
     by_label: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         by_label[r["label"]].append(r)
@@ -518,36 +529,22 @@ def split_validation(rows: list[dict], rng: random.Random) -> None:
             r["split"] = "val"
 
 
-def table(header: list[str], rows: list[list]) -> list[str]:
-    out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
-    return out + ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
-
-
-def cmd_build() -> int:
-    settings = get_settings()
-    rng = random.Random(settings.seed)
-    units, labels = load_real_labels()
-    missing = [u.id for u in units if u.id not in labels]
-    if missing:
-        print(f"Faltan {len(missing)} etiquetas reales: corre `label` hasta terminar.")
-        return 1
-    with Session(create_db_engine()) as session:
-        _, dup_report, source_names = plan_real(session)
-        real_texts = all_real_texts(session)
-
+def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random) -> dict:
+    """Real rows by split with Claude's labels: garbled ones are dropped, test_out is stratified, val is split off."""
     garbled_by_doc: Counter = Counter()
-    real_rows: dict[str, list[dict]] = defaultdict(list)
+    rows: dict[str, list[dict]] = defaultdict(list)
     for u in units:
         lab = labels[u.id]
         if lab["garbled"]:
             garbled_by_doc[u.doc_id] += 1
             continue
-        real_rows[u.split].append(
+        rows[u.split].append(
             {
+                "uid": u.id,
                 "id": f"{u.doc_id}-{u.ordinal:04d}",
                 "text": u.text,
                 "label": lab["label"],
-                "label_source": "gemini",
+                "label_source": "claude",
                 "domain": u.domain,
                 "doc_id": u.doc_id,
                 "page": u.page,
@@ -556,13 +553,75 @@ def cmd_build() -> int:
                 "ordinal": u.ordinal,
             }  # fmt: skip
         )
-    train_real, test_in = real_rows["train"], real_rows["test_in"]
-    test_out = pick_test_out(real_rows["test_out"], rng)
-    split_validation(train_real, rng)
+    test_out = pick_test_out(rows["test_out"], rng)
+    train = rows["train"]
+    split_validation(train, rng)
+    return {
+        "train": train,
+        "test_in": rows["test_in"],
+        "test_out": test_out,
+        "test_out_pool": len(rows["test_out"]),
+        "garbled_by_doc": garbled_by_doc,
+    }
 
-    # synthetic: keep only what Gemini (label model) labels with the class that was asked
+
+def table(header: list[str], rows: list[list]) -> list[str]:
+    out = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    return out + ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+
+
+def kappa(a: list[str], b: list[str]) -> float:
+    n = len(a)
+    observed = sum(x == y for x, y in zip(a, b, strict=True)) / n
+    ca, cb = Counter(a), Counter(b)
+    expected = sum(ca[k] * cb[k] for k in set(ca) | set(cb)) / (n * n)
+    return 1.0 if expected == 1 else (observed - expected) / (1 - expected)
+
+
+def confusion(pairs: list[tuple[str, str]], row_name: str, col_name: str) -> list[str]:
+    """Rows = first element of each pair, columns = second."""
+    counts = Counter(pairs)
+    return table([f"{row_name} \\ {col_name}", *CLASSES], [[r, *[counts[(r, c)] for c in CLASSES]] for r in CLASSES])
+
+
+def validation_summary() -> list[str]:
+    """Claude (fresh labels) vs. Flash on the 70 validation sentences (50 new + 20 exception cases)."""
+    settings = get_settings()
+    mine = JsonlCheckpoint(labels_dir() / "claude_validation_labels.jsonl").load()
+    flash: dict[str, str] = {}
+    for stage in ("validation2", "exceptions"):
+        flash.update(json.loads((settings.data_dir / stage / "gemini_labels.json").read_text(encoding="utf-8")))
+    ids = sorted(mine)
+    groups = {
+        "50 nuevas": [i for i in ids if i.startswith("w")],
+        "20 de excepción": [i for i in ids if i.startswith("x")],
+        "las 70": ids,
+    }
+    rows = []
+    for name, group in groups.items():
+        a, b = [mine[i]["label"] for i in group], [flash[i] for i in group]
+        agree = sum(x == y for x, y in zip(a, b, strict=True))
+        rows.append([name, len(group), agree, f"{100 * agree / len(group):.1f} %", f"{kappa(a, b):.3f}"])
+    return table(["conjunto", "oraciones", "acuerdos", "acuerdo Claude vs. Flash", "kappa"], rows)
+
+
+def cmd_build() -> int:
+    settings = get_settings()
+    rng = random.Random(settings.seed)
+    units, labels = load_real_labels()
+    missing = [u.id for u in units if u.id not in labels]
+    if missing:
+        print(f"Faltan {len(missing)} etiquetas reales de Claude: termina `claude_label.py real`.")
+        return 1
+    with Session(create_db_engine()) as session:
+        _, dup_report, source_names = plan_real(session)
+        real_texts = all_real_texts(session)
+    parts = assemble_real(units, labels, rng)
+    train_real, test_in, test_out = parts["train"], parts["test_in"], parts["test_out"]
+
+    # synthetic: keep only what Claude labels with the class that was asked (and not as garbled)
     generated = JsonlCheckpoint(labels_dir() / "synthetic_generated.jsonl").load()
-    syn_labels = JsonlCheckpoint(labels_dir() / "synthetic_labels.jsonl").load()
+    syn_labels = JsonlCheckpoint(labels_dir() / "claude_synthetic_labels.jsonl").load()
     cands, dropped_pre = synthetic_candidates(generated, real_texts)
     kept_syn, discarded = [], Counter()
     for c in cands:
@@ -600,11 +659,9 @@ def cmd_build() -> int:
     review_dir.mkdir(parents=True, exist_ok=True)
     with (review_dir / "test_review.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["id", "split", "domain", "page", "text", "gemini_label", "human_label", "notes"])
+        writer.writerow(["id", "split", "domain", "page", "text", "human_label", "notes"])  # no model label: blind
         for r in test_in + test_out:
-            writer.writerow(
-                [r["id"], r["split"], r["domain"], r["page"], " ".join(r["text"].split()), r["label"], "", ""]
-            )
+            writer.writerow([r["id"], r["split"], r["domain"], r["page"], " ".join(r["text"].split()), "", ""])
     (review_dir / "REVIEW_GUIDE.md").write_text(REVIEW_GUIDE, encoding="utf-8", newline="\n")
 
     # ------------------------------------------------------------ report
@@ -621,7 +678,21 @@ def cmd_build() -> int:
         k = (r["command"], r["model"])
         totals[k].update(r["stats"])
         seconds[k] += r["seconds"]
-    md = ["# Reporte del dataset (paso B)", ""]
+    flash_real = JsonlCheckpoint(labels_dir() / "flash_real_labels.jsonl").load()
+    flash_test = JsonlCheckpoint(labels_dir() / "flash_test_labels.jsonl").load()
+    flash_all = {**flash_real, **flash_test}
+
+    md = ["# Reporte del dataset (paso B, maestro: Claude)", ""]
+    md += ["## Validación de la guía (Claude vs. Flash, criterio ≥ 90 %)", ""] + validation_summary() + [""]
+    both = [u for u in units if u.id in flash_real and not labels[u.id]["garbled"]]
+    agree = sum(1 for u in both if flash_real[u.id]["label"] == labels[u.id]["label"])
+    md += [
+        "## Claude vs. Flash en las 350 oraciones que Flash etiquetó antes del cambio de plan",
+        "",
+        f"Acuerdo: {agree}/{len(both)} = {100 * agree / max(1, len(both)):.1f} % (filas = Flash, columnas = Claude; solo se reporta, no se usa para entrenar).",
+        "",
+    ]
+    md += confusion([(flash_real[u.id]["label"], labels[u.id]["label"]) for u in both], "Flash", "Claude") + [""]
     md += ["## Duplicados quitados antes de muestrear", ""]
     md += [
         f"- Textos repetidos: {dup_report.groups}; copias quitadas: {dup_report.removed}; de train por estar en la prueba: {dup_report.removed_from_train_by_test}",
@@ -629,36 +700,51 @@ def cmd_build() -> int:
     ]
     md += table(["documento conservado", "documento de la copia quitada", "copias"],
                 [[a, b, n] for (a, b), n in sorted(dup_report.by_documents.items(), key=lambda kv: -kv[1])[:12]])  # fmt: skip
-    md += ["", "## Garbled (excluidas) por documento", ""]
+    garbled_by_doc = parts["garbled_by_doc"]
+    md += ["", "## Basura (garbled, excluida de train y prueba) por documento", ""]
     md += table(["documento", "garbled"], [[source_names.get(d, d), n] for d, n in sorted(garbled_by_doc.items())]) if garbled_by_doc else ["Ninguna."]  # fmt: skip
     md += ["", "## Train: oraciones por clase y origen (split `train`; la validación va aparte)", ""]
-    md += table(["clase", "gemini (real)", "synthetic", "total", "val (real)"],
-                [[c, sum(1 for r in train_only if r["label"] == c and r["label_source"] == "gemini"),
+    md += table(["clase", "claude (real)", "synthetic", "total train", "val (real)"],
+                [[c, sum(1 for r in train_only if r["label"] == c and r["label_source"] == "claude"),
                   sum(1 for r in train_only if r["label"] == c and r["label_source"] == "synthetic"),
                   sum(1 for r in train_only if r["label"] == c),
                   sum(1 for r in train_all if r["split"] == "val" and r["label"] == c)] for c in CLASSES])  # fmt: skip
     md += ["", "Por dominio (reales):", ""]
     md += table(["dominio", "train", "val"], [[d, sum(1 for r in train_real if r["domain"] == d and r["split"] == "train"), sum(1 for r in train_real if r["domain"] == d and r["split"] == "val")] for d in sorted({r["domain"] for r in train_real})])  # fmt: skip
-    md += ["", "## Sintéticos: filtro de consistencia", ""]
+    md += ["", "Por clase y dominio (train real + val):", ""]
+    domains = sorted({r["domain"] for r in train_real})
+    md += table(["clase", *domains], [[c, *[sum(1 for r in train_real if r["domain"] == d and r["label"] == c) for d in domains]] for c in CLASSES])  # fmt: skip
+    md += ["", "## Sintéticos: filtro de consistencia (lo aplica Claude)", ""]
     md += [
-        f"- Descartados antes de etiquetar: {dict(dropped_pre)}",
-        f"- Candidatas etiquetadas: {len(cands)}; conservadas: {len(kept_syn)}",
+        f"- Descartados antes de etiquetar (longitud, tema prohibido, duplicado): {dict(dropped_pre)}",
+        f"- Candidatas etiquetadas por Claude: {sum(1 for x in cands if x['id'] in syn_labels)} de {len(cands)}; conservadas: {len(kept_syn)}",
         "",
     ]
-    md += table(["clase pedida", "pedidas", "conservadas", "descartadas", "motivos"],
+    md += table(["clase pedida", "candidatas", "conservadas", "descartadas", "motivos"],
                 [[c, sum(1 for x in cands if x["cls"] == c), sum(1 for r in kept_syn if r["label"] == c),
                   sum(n for (cc, _), n in discarded.items() if cc == c),
                   {m: n for (cc, m), n in discarded.items() if cc == c}] for c in CLASSES])  # fmt: skip
-    md += ["", "## Prueba", ""]
+    md += ["", "## Prueba (etiquetas de Claude; la revisión humana a ciegas las contrastará)", ""]
     md += table(["split", *CLASSES, "total"],
                 [[name, *[sum(1 for r in rows if r["label"] == c) for c in CLASSES], len(rows)]
                  for name, rows in (("test_in", test_in), ("test_out", test_out))])  # fmt: skip
     md += [
         "",
-        f"`test_out` sale de {len(real_rows['test_out'])} oraciones etiquetadas; test_in: todas las sin ruido y sin basura de residencia profesional.",
+        f"`test_out` sale de {parts['test_out_pool']} oraciones sin ruido ni basura del documento SAT, estratificadas con las etiquetas de Claude (hasta {TEST_OUT_PER_CLASS} por clase; CONDITION y PROCESS tienen pocas, así que el resto se completa al azar hasta {TEST_OUT_SIZE}). `test_in` son todas las oraciones sin ruido ni basura del capítulo 12.",
         "",
     ]
-    md += ["## Llamadas a Gemini (suma de todas las corridas)", ""]
+    test_uids = [r["uid"] for r in test_in + test_out]
+    ref = [uid for uid in test_uids if uid in flash_all]
+    md += ["### Referencia de Flash en la prueba", ""]
+    if ref:
+        agree_t = sum(1 for uid in ref if flash_all[uid]["label"] == labels[uid]["label"])
+        md += [
+            f"Flash etiquetó {len(ref)} de {len(test_uids)} oraciones de la prueba; acuerdo con Claude: {agree_t}/{len(ref)} = {100 * agree_t / len(ref):.1f} %.",
+            "",
+        ]
+    else:
+        md += ["Pendiente: aún no hay cuota de Flash (`python scripts/build_dataset.py flash-test`).", ""]
+    md += ["## Llamadas a Gemini (suma de todas las corridas; Claude etiqueta sin API)", ""]
     md += table(["comando", "modelo", "solicitudes", "llamadas reales", "aciertos de caché", "reintentos", "segundos"],
                 [[k[0], k[1], t["requests"], t["api_calls"], t["cache_hits"], t["retries"], round(seconds[k])] for k, t in sorted(totals.items())])  # fmt: skip
     md += ["", "## Ejemplos sintéticos (3 por clase, al azar con semilla fija)", ""]
@@ -679,11 +765,12 @@ def cmd_build() -> int:
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # the log file and the console both get UTF-8
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["label", "synthetic", "build"])
+    parser.add_argument("command", choices=["synthetic", "flash-test", "build"])
     parser.add_argument("--max-batches", type=int, default=None)
+    parser.add_argument("--round", type=int, default=1)
     args = parser.parse_args()
-    if args.command == "label":
-        sys.exit(cmd_label(args.max_batches))
+    if args.command == "flash-test":
+        sys.exit(cmd_flash_test(args.max_batches))
     elif args.command == "synthetic":
-        sys.exit(cmd_synthetic(args.max_batches))
+        sys.exit(cmd_synthetic(args.round, args.max_batches))
     sys.exit(cmd_build())

@@ -117,15 +117,15 @@ def build_prompt(numbered: Sequence[tuple[int, str]]) -> str:
     return f"{GUIDE}\nORACIONES A CLASIFICAR\n" + "\n".join(lines) + "\n"
 
 
-def label_batch(provider: LLMProvider, items: Sequence[tuple[str, str]]) -> list[LabelItem]:
-    """Label up to 50 `(id, text)` pairs; returns `[LabelItem(id, label)]` in the input order.
+def label_batch(provider: LLMProvider, items: Sequence[tuple[str, str]], max_batch: int = MAX_BATCH) -> list[LabelItem]:
+    """Label up to `max_batch` (50 by default) `(id, text)` pairs; returns `[LabelItem(id, label)]` in input order.
 
     The model sees short numbers (1..N), not the caller's ids, so ids cannot be mistyped. Answers
     are validated; ids the model skipped are asked again (up to MAX_ROUNDS requests in total).
     Unknown or repeated ids in an answer are ignored.
     """
-    if not 0 < len(items) <= MAX_BATCH:
-        raise ValueError(f"label_batch takes 1 to {MAX_BATCH} sentences, got {len(items)}")
+    if not 0 < len(items) <= max_batch:
+        raise ValueError(f"label_batch takes 1 to {max_batch} sentences, got {len(items)}")
     ids = [i for i, _ in items]
     if len(set(ids)) != len(ids):
         raise ValueError("sentence ids must be unique")
