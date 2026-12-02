@@ -5,7 +5,9 @@
 
 ## 0. Contexto
 
-- Proyecto de 7 días, 1 persona + Claude Code. La prioridad es un flujo funcional de punta a punta.
+- Proyecto de 7 días, con Claude Code. La prioridad es un flujo funcional de punta a punta.
+- **Colaboradores.** El repo es público (https://github.com/ExportDark/Sinapsia) y ahora trabajan compañeros. ExportDark trabaja directo en `main`; los demás usan ramas `feature/...` y pull requests que ExportDark revisa (ver `CONTRIBUTING.md`). Todo cambio de decisión se propone en un PR que actualice este documento.
+- **API key de Gemini.** El proyecto usa la cuenta de Gemini de ExportDark: cada colaborador recibe por mensaje privado una key personal y la guarda solo en su `backend/.env`. Nunca en el repo, chats de grupo ni capturas; si se expone, se revoca.
 - Sinapsia debe **generalizar a cualquier dominio**: reglas de negocio, normativas, contratos, procedimientos. Lo académico es solo uno de los dominios de entrenamiento.
 - Código e identificadores en inglés. Documentación y textos de la app en español.
 - No crear módulos que el MVP no use.

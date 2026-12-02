@@ -1,0 +1,115 @@
+# Sinapsia
+
+Sinapsia convierte documentos (PDF con texto o texto pegado) en un **grafo de conocimiento explorable**: reglas, condiciones, procesos, excepciones y entidades, con sus relaciones y la evidencia textual de cada una.
+
+- Una **red neuronal propia** (MLP en PyTorch sobre embeddings e5) clasifica oraciones y filtra lo irrelevante.
+- **Gemini** extrae nodos y relaciones.
+- Un backend **FastAPI** guarda todo en SQLite + ChromaDB.
+- Una app **Android** (Kotlin + Compose) muestra el grafo.
+
+Está pensado para **cualquier dominio** (normativo, contratos, procedimientos, políticas), no solo el académico. Todo lo que genera la IA entra como propuesta (`PROPOSED`) y cada relación guarda su cita, documento y página.
+
+## Estado actual
+
+Proyecto de 7 días; vamos en el **día 2** (detalle en [`docs/ROADMAP.md`](docs/ROADMAP.md)).
+
+| Listo | Pendiente |
+|---|---|
+| API base con `/health` | Dataset etiquetado completo y sintéticos |
+| Descarga de fuentes oficiales y manifiesto | Embeddings e5 y ChromaDB |
+| Ingesta: PDF → limpieza → oraciones → chunks → SQLite, con filtro de ruido | Red neuronal y baseline (día 3) |
+| `LLMProvider` + `GeminiProvider` (caché en disco, límite de RPM, reintentos, salida validada) | Extracción y motor de conocimiento (día 4) |
+| Piloto de etiquetado Gemini vs. segundo anotador (80 % de acuerdo) | RAG, endpoints y app Android (días 5-7) |
+
+Las decisiones del proyecto viven en [`docs/DECISIONS.md`](docs/DECISIONS.md) y **mandan** sobre `docs/PRODUCT_SPEC.md`.
+
+## Requisitos
+
+- **Python 3.11 o 3.12** (el 3.14 puede no tener ruedas de PyTorch). CI usa 3.11.
+- Git.
+- Una **API key de Gemini** que te comparte ExportDark por mensaje privado (ver [`CONTRIBUTING.md`](CONTRIBUTING.md)). Sin ella funcionan la API, la ingesta y todos los tests; solo no podrás llamar a Gemini.
+- Android Studio, solo para la app (a partir del día 5).
+
+## Instalación
+
+Los comandos son para PowerShell en Windows; en Linux/macOS usa `python3 -m venv .venv` y `source .venv/bin/activate`.
+
+```powershell
+git clone https://github.com/ExportDark/Sinapsia.git
+cd Sinapsia\backend
+
+# 1. Entorno virtual y dependencias
+py -3.12 -m venv .venv          # o: py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2. Configuración: copia el ejemplo y pega tu key
+Copy-Item .env.example .env
+notepad .env                    # rellena GEMINI_API_KEY=<la key que te compartieron>
+
+# 3. Descargar las fuentes (PDFs de data/sources.yaml a data/raw/, idempotente)
+python scripts/download_sources.py
+
+# 4. Ingestar el corpus a SQLite (escribe reports/ingest_report.md)
+python scripts/ingest_corpus.py
+```
+
+> `backend/.env` está en `.gitignore`. **Nunca lo subas** ni pegues la key en chats, issues o capturas.
+> Si una URL de `sources.yaml` falla, avisa en vez de buscar un sustituto.
+
+## Correr la API
+
+Desde `backend/` con el entorno activo:
+
+```powershell
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+- API: http://localhost:8000 · documentación interactiva: http://localhost:8000/docs · salud: http://localhost:8000/health
+- Desde el emulador Android: `http://10.0.2.2:8000`. Desde un celular: la IP local de tu PC.
+
+## Tests y calidad
+
+```powershell
+pytest                       # todos los tests: sin API key ni internet (Gemini va con fakes)
+pytest tests/test_llm.py -q  # un archivo
+pytest -m integration        # llama a Gemini de verdad (necesita tu key); se salta por defecto
+ruff check .                 # lint
+ruff format .                # formato
+pre-commit install           # una vez: corre ruff y otros hooks antes de cada commit
+```
+
+GitHub Actions corre `ruff` y `pytest` (Python 3.11) en cada push y pull request.
+
+## Estructura del repo
+
+```
+README.md, CONTRIBUTING.md, CLAUDE.md
+.github/workflows/ci.yml        CI: ruff + pytest
+docs/                           PRODUCT_SPEC, DECISIONS (manda), ARCHITECTURE, DATA_MODEL, API_CONTRACT, ROADMAP
+backend/
+  app/
+    main.py                     FastAPI
+    api/                        routers
+    core/                       configuración (lee backend/.env) y base de datos
+    models/                     tablas SQLAlchemy
+    schemas/                    esquemas Pydantic (API y salidas del LLM)
+    services/
+      ingestion/                PDF, limpieza, segmentación, chunks, ruido
+      ai/llm/                   LLMProvider, GeminiProvider, caché, etiquetado
+      ai/neural_network/        MLP y entrenamiento (día 3)
+      ai/embeddings/            e5-small
+      ai/knowledge/             verificación, fusión, validación
+      ai/rag/                   recuperación y respuesta
+  data/
+    sources.yaml                fuentes oficiales (versionado)
+    raw/manifest.json           hashes de los PDFs descargados (versionado)
+    pilot/                      piloto de etiquetado (versionado)
+    cache/llm/                  caché de respuestas de Gemini (versionada, < 20 MB)
+  scripts/                      descarga, ingesta, piloto de etiquetado
+  tests/                        pytest
+  reports/  datasets/  trained_models/
+android/Sinapsia/               app (a partir del día 5)
+```
+
+**No se versionan** (se regeneran o son pesados): `backend/.env`, PDFs en `data/raw/`, `data/uploads/`, la base SQLite y ChromaDB (`storage/`), modelos de Hugging Face, entornos virtuales y archivos del IDE.

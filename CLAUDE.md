@@ -3,14 +3,17 @@
 ## Propósito
 Sinapsia convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable: reglas, condiciones, procesos, excepciones y entidades, con sus relaciones y evidencias. Una red neuronal propia (MLP en PyTorch sobre embeddings e5) clasifica oraciones y filtra lo irrelevante; Gemini extrae nodos y relaciones; el backend FastAPI guarda en SQLite + ChromaDB y una app Android (Kotlin + Compose) lo muestra. Debe **generalizar a cualquier dominio**, no solo al académico.
 
-Proyecto de 7 días, una persona + Claude Code. Prioridad: flujo funcional de punta a punta.
+Proyecto de 7 días. Prioridad: flujo funcional de punta a punta.
+
+**Colaboradores:** el repo es público (https://github.com/ExportDark/Sinapsia). ExportDark (dueño) trabaja directo en `main`; los compañeros usan ramas `feature/...` y pull requests que él revisa. Ver `CONTRIBUTING.md`.
 
 ## Regla de oro
 **`docs/DECISIONS.md` manda sobre `docs/PRODUCT_SPEC.md`** donde se contradigan. Lee DECISIONS.md antes de tocar algo no trivial. Si algo no está decidido, no inventes: propón y pregunta.
 
 ## Estructura del repo
 ```
-CLAUDE.md
+CLAUDE.md, README.md, CONTRIBUTING.md
+.github/workflows/ci.yml   CI (ruff + pytest, Python 3.11)
 docs/            PRODUCT_SPEC, DECISIONS (manda), ARCHITECTURE, DATA_MODEL, API_CONTRACT, ROADMAP
 backend/
   app/
@@ -41,6 +44,9 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000   # API en http://localhost:8000 (docs en /docs)
 pytest                                  # todos los tests
 pytest tests/test_health.py -q          # un archivo
+pytest -m integration                   # llama a Gemini de verdad (necesita la key); se salta por defecto
+ruff check . ; ruff format .            # lint y formato (config en backend/pyproject.toml)
+pre-commit install                      # una vez: corre ruff y otros hooks en cada commit
 python scripts/download_sources.py      # baja los PDFs de data/sources.yaml a data/raw/ (idempotente; escribe manifest.json)
 python scripts/ingest_corpus.py         # ingesta data/raw/ a SQLite y escribe reports/ingest_report.md
 ```
@@ -62,8 +68,10 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 - Las llamadas a Gemini pasan por la caché en disco y el límite de RPM; etiquetado en lotes de ~50 oraciones.
 - Prompts neutrales al dominio. **Prohibido** generar sintéticos de logística, paquetería, transporte de carga o fiscal (es el dominio de prueba fuera de dominio). Los documentos de prueba nunca entran al entrenamiento.
 - Si una URL de fuente falla, **no busques sustitutos sin preguntar**.
-- Tests con `pytest`; los que tocan Gemini usan un `LLMProvider` falso, nunca la red.
-- No hagas commits ni `git push` salvo que el usuario lo pida.
+- Tests con `pytest`; los que tocan Gemini usan un `LLMProvider` falso, nunca la red. Los únicos que llaman a la API real llevan `@pytest.mark.integration` y se saltan por defecto. CI (Python 3.11) corre ruff y pytest sin key ni red.
+- Commits en formato Conventional Commits. No hagas commits salvo que el usuario lo pida.
+- **Después de cada commit, haz push a origin (nunca force push).**
+- `docs/PRODUCT_SPEC.md` no se toca (los hooks de pre-commit lo excluyen).
 
 ## Cómo actualizar los docs cuando cambia una decisión
 1. Edita primero **`docs/DECISIONS.md`** (la sección correspondiente; los huecos resueltos viven en §15).
@@ -74,4 +82,4 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 6. Marca en `ROADMAP.md` lo terminado al cerrar cada día.
 
 ## Estado
-Día 1 de 7 (ver `docs/ROADMAP.md`).
+Día 2 de 7 (ver `docs/ROADMAP.md`): ingesta lista, `LLMProvider`/`GeminiProvider` y piloto de etiquetado hechos; sigue afinar la guía de etiquetado y etiquetar el corpus.
