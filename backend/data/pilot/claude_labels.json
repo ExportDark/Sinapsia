@@ -1,0 +1,402 @@
+{
+  "p001": {
+    "label": "PROCESS",
+    "reason": "paso: verifica, revisa, solicita"
+  },
+  "p002": {
+    "label": "RULE",
+    "reason": "deberá indicar"
+  },
+  "p003": {
+    "label": "OTHER",
+    "reason": "título de campo"
+  },
+  "p004": {
+    "label": "PROCESS",
+    "reason": "pasos de flujo"
+  },
+  "p005": {
+    "label": "OTHER",
+    "reason": "glosario"
+  },
+  "p006": {
+    "label": "RULE",
+    "reason": "deberá implementar"
+  },
+  "p007": {
+    "label": "RULE",
+    "reason": "deberán acreditar"
+  },
+  "p008": {
+    "label": "OTHER",
+    "reason": "descripción de acciones realizadas"
+  },
+  "p009": {
+    "label": "OTHER",
+    "reason": "definición/descripción de norma"
+  },
+  "p010": {
+    "label": "OTHER",
+    "reason": "campo de formulario"
+  },
+  "p011": {
+    "label": "PROCESS",
+    "reason": "paso: verifica"
+  },
+  "p012": {
+    "label": "RULE",
+    "reason": "cláusula contractual: cobrará el monto"
+  },
+  "p013": {
+    "label": "CONDITION",
+    "reason": "sólo podrá iniciarse cuando esté registrado"
+  },
+  "p014": {
+    "label": "OTHER",
+    "reason": "entrada en vigor"
+  },
+  "p015": {
+    "label": "PROCESS",
+    "reason": "actividad del asesor"
+  },
+  "p016": {
+    "label": "RULE",
+    "reason": "deberá proporcionar"
+  },
+  "p017": {
+    "label": "PROCESS",
+    "reason": "pasos: guarda y registra"
+  },
+  "p018": {
+    "label": "PROCESS",
+    "reason": "mecánica acordada entre estudiante y asesor"
+  },
+  "p019": {
+    "label": "PROCESS",
+    "reason": "paso: ingresa y ejecuta"
+  },
+  "p020": {
+    "label": "PROCESS",
+    "reason": "paso: se solicitan documentos"
+  },
+  "p021": {
+    "label": "RULE",
+    "reason": "permiso: puede solicitar"
+  },
+  "p022": {
+    "label": "RULE",
+    "reason": "deberá poner a disposición"
+  },
+  "p023": {
+    "label": "RULE",
+    "reason": "deberá poner a disposición"
+  },
+  "p024": {
+    "label": "OTHER",
+    "reason": "objetivo"
+  },
+  "p025": {
+    "label": "PROCESS",
+    "reason": "trámite: se analizan y presentan"
+  },
+  "p026": {
+    "label": "OTHER",
+    "reason": "descripción de la especialidad"
+  },
+  "p027": {
+    "label": "RULE",
+    "reason": "deberá atender"
+  },
+  "p028": {
+    "label": "OTHER",
+    "reason": "descripción de opciones de evaluación"
+  },
+  "p029": {
+    "label": "OTHER",
+    "reason": "cita de ley y vigencia"
+  },
+  "p030": {
+    "label": "PROCESS",
+    "reason": "flujo de pasos"
+  },
+  "p031": {
+    "label": "CONDITION",
+    "reason": "en el caso de reposición... (desempate: CONDITION > RULE)"
+  },
+  "p032": {
+    "label": "OTHER",
+    "reason": "leyenda de registro"
+  },
+  "p033": {
+    "label": "OTHER",
+    "reason": "fecha"
+  },
+  "p034": {
+    "label": "CONDITION",
+    "reason": "si se niega a recibirla"
+  },
+  "p035": {
+    "label": "OTHER",
+    "reason": "definición"
+  },
+  "p036": {
+    "label": "PROCESS",
+    "reason": "paso: determina montos"
+  },
+  "p037": {
+    "label": "OTHER",
+    "reason": "fragmento de formulario"
+  },
+  "p038": {
+    "label": "RULE",
+    "reason": "debe apegarse"
+  },
+  "p039": {
+    "label": "CONDITION",
+    "reason": "si no se ponen de acuerdo, decide el inspector"
+  },
+  "p040": {
+    "label": "OTHER",
+    "reason": "declaración con campos en blanco"
+  },
+  "p041": {
+    "label": "OTHER",
+    "reason": "glosario"
+  },
+  "p042": {
+    "label": "OTHER",
+    "reason": "nombre de área"
+  },
+  "p043": {
+    "label": "PROCESS",
+    "reason": "paso: recibe y difunde"
+  },
+  "p044": {
+    "label": "RULE",
+    "reason": "deberá estar identificada y destinarse"
+  },
+  "p045": {
+    "label": "CONDITION",
+    "reason": "siempre y cuando cumpla requisitos"
+  },
+  "p046": {
+    "label": "PROCESS",
+    "reason": "actividad: transfieren información"
+  },
+  "p047": {
+    "label": "OTHER",
+    "reason": "definición"
+  },
+  "p048": {
+    "label": "CONDITION",
+    "reason": "derecho en los siguientes casos: cuando..."
+  },
+  "p049": {
+    "label": "RULE",
+    "reason": "restricción: únicamente seis meses"
+  },
+  "p050": {
+    "label": "OTHER",
+    "reason": "definición"
+  },
+  "p051": {
+    "label": "RULE",
+    "reason": "el derecho es irrenunciable"
+  },
+  "p052": {
+    "label": "OTHER",
+    "reason": "firma y fecha"
+  },
+  "p053": {
+    "label": "RULE",
+    "reason": "derecho/permiso con plazo"
+  },
+  "p054": {
+    "label": "PROCESS",
+    "reason": "paso: ingresa al SICOP"
+  },
+  "p055": {
+    "label": "OTHER",
+    "reason": "régimen jurídico aplicable"
+  },
+  "p056": {
+    "label": "RULE",
+    "reason": "deberán llenar el formato"
+  },
+  "p057": {
+    "label": "OTHER",
+    "reason": "efecto jurídico descriptivo"
+  },
+  "p058": {
+    "label": "OTHER",
+    "reason": "recomendación/objetivo"
+  },
+  "p059": {
+    "label": "RULE",
+    "reason": "deberán cumplir"
+  },
+  "p060": {
+    "label": "OTHER",
+    "reason": "descripción de acciones"
+  },
+  "p061": {
+    "label": "RULE",
+    "reason": "se debe constituir"
+  },
+  "p062": {
+    "label": "OTHER",
+    "reason": "objetivo"
+  },
+  "p063": {
+    "label": "OTHER",
+    "reason": "texto introductorio"
+  },
+  "p064": {
+    "label": "OTHER",
+    "reason": "(Se deroga)"
+  },
+  "p065": {
+    "label": "OTHER",
+    "reason": "disposición transitoria"
+  },
+  "p066": {
+    "label": "PROCESS",
+    "reason": "función: supervisar y coordinar procesos"
+  },
+  "p067": {
+    "label": "OTHER",
+    "reason": "listado informativo"
+  },
+  "p068": {
+    "label": "OTHER",
+    "reason": "objetivo del procedimiento"
+  },
+  "p069": {
+    "label": "OTHER",
+    "reason": "fragmento de flujo sin acción"
+  },
+  "p070": {
+    "label": "EXCEPTION",
+    "reason": "salvo pacto en contrario"
+  },
+  "p071": {
+    "label": "RULE",
+    "reason": "deberá realizarse en los domicilios"
+  },
+  "p072": {
+    "label": "OTHER",
+    "reason": "referencia"
+  },
+  "p073": {
+    "label": "OTHER",
+    "reason": "descripción de la institución"
+  },
+  "p074": {
+    "label": "PROCESS",
+    "reason": "paso: redacta formato"
+  },
+  "p075": {
+    "label": "PROCESS",
+    "reason": "flujo de pasos"
+  },
+  "p076": {
+    "label": "OTHER",
+    "reason": "descripción de competencia"
+  },
+  "p077": {
+    "label": "EXCEPTION",
+    "reason": "no será aplicable a..."
+  },
+  "p078": {
+    "label": "RULE",
+    "reason": "responsabilidad: elaborar, actualizar y aplicar"
+  },
+  "p079": {
+    "label": "CONDITION",
+    "reason": "tratándose de salario por unidad de tiempo"
+  },
+  "p080": {
+    "label": "CONDITION",
+    "reason": "cuando se requiera toma de muestras"
+  },
+  "p081": {
+    "label": "OTHER",
+    "reason": "texto de reforma"
+  },
+  "p082": {
+    "label": "OTHER",
+    "reason": "actualización de monto"
+  },
+  "p083": {
+    "label": "OTHER",
+    "reason": "referencia a artículos"
+  },
+  "p084": {
+    "label": "PROCESS",
+    "reason": "fragmento de tabla de procedimiento"
+  },
+  "p085": {
+    "label": "OTHER",
+    "reason": "entrada en vigor"
+  },
+  "p086": {
+    "label": "PROCESS",
+    "reason": "trámite: admite pruebas y desahoga"
+  },
+  "p087": {
+    "label": "RULE",
+    "reason": "debe cursar capacitación"
+  },
+  "p088": {
+    "label": "RULE",
+    "reason": "es responsable y debe promover"
+  },
+  "p089": {
+    "label": "RULE",
+    "reason": "elemento obligatorio de lista"
+  },
+  "p090": {
+    "label": "OTHER",
+    "reason": "definición"
+  },
+  "p091": {
+    "label": "RULE",
+    "reason": "debe notificar"
+  },
+  "p092": {
+    "label": "PROCESS",
+    "reason": "paso: comunicado a áreas"
+  },
+  "p093": {
+    "label": "PROCESS",
+    "reason": "trámite: se analizan y presentan"
+  },
+  "p094": {
+    "label": "OTHER",
+    "reason": "descripción de competencia"
+  },
+  "p095": {
+    "label": "PROCESS",
+    "reason": "paso: recaba firmas y turna"
+  },
+  "p096": {
+    "label": "OTHER",
+    "reason": "alcance"
+  },
+  "p097": {
+    "label": "RULE",
+    "reason": "no podrán ser socios"
+  },
+  "p098": {
+    "label": "PROCESS",
+    "reason": "actividad: crea y actualiza el padrón"
+  },
+  "p099": {
+    "label": "CONDITION",
+    "reason": "en caso de que detecte contravención"
+  },
+  "p100": {
+    "label": "CONDITION",
+    "reason": "siempre y cuando se cumplan requisitos"
+  }
+}

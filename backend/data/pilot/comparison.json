@@ -1,0 +1,246 @@
+{
+  "n": 100,
+  "agreement": 0.8,
+  "cohen_kappa": 0.7259147594902016,
+  "distribution": {
+    "gemini": {
+      "RULE": 31,
+      "CONDITION": 9,
+      "PROCESS": 22,
+      "EXCEPTION": 5,
+      "OTHER": 33
+    },
+    "claude": {
+      "RULE": 24,
+      "CONDITION": 10,
+      "PROCESS": 23,
+      "EXCEPTION": 2,
+      "OTHER": 41
+    }
+  },
+  "confusion_rows_gemini_cols_claude": {
+    "RULE": {
+      "RULE": 22,
+      "CONDITION": 1,
+      "PROCESS": 4,
+      "EXCEPTION": 0,
+      "OTHER": 4
+    },
+    "CONDITION": {
+      "RULE": 0,
+      "CONDITION": 7,
+      "PROCESS": 2,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "PROCESS": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 17,
+      "EXCEPTION": 0,
+      "OTHER": 5
+    },
+    "EXCEPTION": {
+      "RULE": 1,
+      "CONDITION": 2,
+      "PROCESS": 0,
+      "EXCEPTION": 2,
+      "OTHER": 0
+    },
+    "OTHER": {
+      "RULE": 1,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 32
+    }
+  },
+  "agreement_by_domain": {
+    "academic": 0.72,
+    "administrative": 0.88,
+    "commerce": 0.92,
+    "legal": 0.68
+  },
+  "disagreements": [
+    {
+      "pilot_id": "p018",
+      "domain": "academic",
+      "document": "tecnm_cap16_distancia",
+      "text": "El tiempo, el espacio y el medio que se empleará, es acordado previamente entre los estudiantes y el asesor para realizar esta interacción, previa aprobación del responsable de educación a distancia.",
+      "gemini": "CONDITION",
+      "claude": "PROCESS",
+      "reason": "mecánica acordada entre estudiante y asesor"
+    },
+    {
+      "pilot_id": "p020",
+      "domain": "academic",
+      "document": "tecnm_cap08_movilidad",
+      "text": "Cuando un Instituto adscrito al TecNM, recibe una solicitud de un estudiante extranjero en movilidad, se le solicita en su idioma de origen y traducidos al español en caso necesario, los siguientes documentos:",
+      "gemini": "CONDITION",
+      "claude": "PROCESS",
+      "reason": "paso: se solicitan documentos"
+    },
+    {
+      "pilot_id": "p025",
+      "domain": "academic",
+      "document": "tecnm_cap20_investigacion",
+      "text": "Las situaciones no previstas en el presente Lineamiento serán analizadas por el Comité Académico del Instituto y presentadas como recomendaciones al (a la) Director(a) del Instituto para su dictamen.",
+      "gemini": "RULE",
+      "claude": "PROCESS",
+      "reason": "trámite: se analizan y presentan"
+    },
+    {
+      "pilot_id": "p034",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "Si ésta se niega a recibirla, dicha circunstancia se asentará en el acta respectiva, sin que ello afecte la validez del acto.",
+      "gemini": "EXCEPTION",
+      "claude": "CONDITION",
+      "reason": "si se niega a recibirla"
+    },
+    {
+      "pilot_id": "p049",
+      "domain": "administrative",
+      "document": "se_ingreso_personal",
+      "text": "El apoyo económico únicamente se realizará durante los seis primeros meses aún y cuando el prestador de servicio social continúe prestando su servicio a solicitud de la institución educativa",
+      "gemini": "EXCEPTION",
+      "claude": "RULE",
+      "reason": "restricción: únicamente seis meses"
+    },
+    {
+      "pilot_id": "p057",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "Los convenios aprobados y los laudos emitidos por la Procuraduría tienen fuerza de cosa juzgada y traen aparejada ejecución, lo que podrá promoverse ante los tribunales competentes en la vía de apremio o en juicio ejecutivo, a elección del interesado.",
+      "gemini": "RULE",
+      "claude": "OTHER",
+      "reason": "efecto jurídico descriptivo"
+    },
+    {
+      "pilot_id": "p058",
+      "domain": "academic",
+      "document": "tecnm_cap05_evaluacion",
+      "text": "Incluir más variables en dichos casos de estudio.",
+      "gemini": "PROCESS",
+      "claude": "OTHER",
+      "reason": "recomendación/objetivo"
+    },
+    {
+      "pilot_id": "p065",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "Cuarto.- En tanto se expide el Reglamento correspondiente, seguirán aplicándose los capítulos I a IV y VII del Título II del Reglamento del Registro Público de Comercio, publicado en el Diario Oficial de la Federación el 22 de enero de 1979, en lo que no se opongan a lo dispuesto en el presente Decreto.",
+      "gemini": "RULE",
+      "claude": "OTHER",
+      "reason": "disposición transitoria"
+    },
+    {
+      "pilot_id": "p068",
+      "domain": "administrative",
+      "document": "se_ingreso_personal",
+      "text": "Integrar, actualizar, controlar y resguardar los documentos que componen los expedientes de los empleados de la Secretaría de Economía, con la finalidad de contar con documentación actualizada de la historia laboral de los trabajadores para su consulta de las áreas que por sus funciones lo requieran.",
+      "gemini": "PROCESS",
+      "claude": "OTHER",
+      "reason": "objetivo del procedimiento"
+    },
+    {
+      "pilot_id": "p069",
+      "domain": "administrative",
+      "document": "se_tramites_pago",
+      "text": "Continúa en la actividad 24.Los archivos se encuentran en el GEOC y corresponden al trámite",
+      "gemini": "PROCESS",
+      "claude": "OTHER",
+      "reason": "fragmento de flujo sin acción"
+    },
+    {
+      "pilot_id": "p076",
+      "domain": "academic",
+      "document": "tecnm_cap05_evaluacion",
+      "text": "Se apoya en foros, autores, bibliografía, documentales, etc. para sustentar su punto de vista.",
+      "gemini": "PROCESS",
+      "claude": "OTHER",
+      "reason": "descripción de competencia"
+    },
+    {
+      "pilot_id": "p079",
+      "domain": "legal",
+      "document": "ley_lft_titulo3",
+      "text": "Tratándose de salario por unidad de tiempo, se establecerá específicamente esa naturaleza.",
+      "gemini": "RULE",
+      "claude": "CONDITION",
+      "reason": "tratándose de salario por unidad de tiempo"
+    },
+    {
+      "pilot_id": "p082",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "TERCERO.- El monto de la multa a que se refiere la fracción III del artículo 25 de la Ley Federal de Protección al Consumidor, se actualiza para quedar en $7,955.08.",
+      "gemini": "RULE",
+      "claude": "OTHER",
+      "reason": "actualización de monto"
+    },
+    {
+      "pilot_id": "p085",
+      "domain": "commerce",
+      "document": "profeco_contrato_empeno",
+      "text": "PRIMERO.- El presente Acuerdo entrará en vigor al día siguiente de su publicación en el Diario Oficial de la Federación.",
+      "gemini": "RULE",
+      "claude": "OTHER",
+      "reason": "entrada en vigor"
+    },
+    {
+      "pilot_id": "p086",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "La Procuraduría admitirá las pruebas que estime pertinentes y procederá a su desahogo.",
+      "gemini": "RULE",
+      "claude": "PROCESS",
+      "reason": "trámite: admite pruebas y desahoga"
+    },
+    {
+      "pilot_id": "p089",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "De ser el caso, los mecanismos para la modificación o renegociación de las opciones de pago, las condiciones bajo las cuales se realizaría y las implicaciones económicas, tanto para el proveedor como para el consumidor;",
+      "gemini": "OTHER",
+      "claude": "RULE",
+      "reason": "elemento obligatorio de lista"
+    },
+    {
+      "pilot_id": "p093",
+      "domain": "academic",
+      "document": "tecnm_cap08_movilidad",
+      "text": "Las situaciones no previstas en el presente Lineamiento serán analizadas por el Comité Académico del Instituto y presentadas como recomendaciones al (a la) Director(a) del Instituto para su dictamen.",
+      "gemini": "RULE",
+      "claude": "PROCESS",
+      "reason": "trámite: se analizan y presentan"
+    },
+    {
+      "pilot_id": "p094",
+      "domain": "academic",
+      "document": "tecnm_cap05_evaluacion",
+      "text": "Incorpora conocimientos y actividades interdisciplinarias en su aprendizaje.",
+      "gemini": "PROCESS",
+      "claude": "OTHER",
+      "reason": "descripción de competencia"
+    },
+    {
+      "pilot_id": "p098",
+      "domain": "commerce",
+      "document": "profeco_distintivo_digital",
+      "text": "Para la promoción y difusión de aquellos proveedores a quienes se les otorgue el Distintivo, la Procuraduría creará el Padrón que se hará público a través de la página de internet oficial del Distintivo https://distintivodigital.profeco.gob.mx, el cual se actualizará semestralmente.",
+      "gemini": "RULE",
+      "claude": "PROCESS",
+      "reason": "actividad: crea y actualiza el padrón"
+    },
+    {
+      "pilot_id": "p100",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "podrá autorizar la salida voluntaria de los sistemas de ahorro para el retiro de las instituciones de crédito que por ministerio de ley participen en los sistemas de ahorro para el retiro, siempre y cuando se cumplan los siguientes requisitos: Que a juicio de la Junta de Gobierno de la Comisión existan circunstancias económicas, jurídicas, técnicas u operativas que justifiquen la salida de los sistemas de ahorro para el retiro de la institución de crédito de que se trate; y",
+      "gemini": "EXCEPTION",
+      "claude": "CONDITION",
+      "reason": "siempre y cuando se cumplan requisitos"
+    }
+  ]
+}
