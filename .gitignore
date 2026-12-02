@@ -64,3 +64,4 @@ Thumbs.db
 
 # Console logs of long runs (the checkpoints and run_log.jsonl are versioned)
 backend/data/labels/*.log
+backend/data/labels/build_out.txt
