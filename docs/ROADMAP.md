@@ -16,9 +16,9 @@
 ## Día 2 — Dataset
 - [x] `LLMProvider` + `GeminiProvider` (salida JSON validada, backoff, RPM, caché en disco) — modelo `gemini-3.5-flash-lite` (el `2.5-flash` ya no admite cuentas nuevas)
 - [x] Piloto de etiquetado: 100 oraciones, Gemini vs. segundo anotador → acuerdo 80 %, kappa 0.726 (`data/pilot/comparison.md`)
-- [ ] Etiquetado con Gemini en lotes de ~50 (tope ~800 por dominio)
-- [ ] Sintéticos (~1,500, 15 sectores, sin logística/fiscal; ≥ 300 por clase en train)
-- [ ] Selección de la prueba (todas las sin ruido de cap. 12 + 100 fuera de dominio) y CSV para revisión del usuario
+- [ ] Etiquetado con Claude como maestro, lotes de 100 (tope ~800 por dominio); validación Claude vs. Flash ≥ 90 %
+- [ ] Sintéticos con Lite (~1,500, 15 sectores, sin logística/fiscal; ≥ 300 por clase en train; filtro de consistencia con Claude)
+- [ ] Selección de la prueba (todas las sin ruido de cap. 12 + 100 fuera de dominio) y CSV a ciegas para revisión del usuario; referencia Flash cuando haya cuota
 - [ ] El usuario revisa ~200 etiquetas
 - [ ] Embeddings e5 y ChromaDB (`chunks`, `nodes`)
 

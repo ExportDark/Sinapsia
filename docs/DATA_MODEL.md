@@ -108,14 +108,14 @@ Una línea por oración:
 
 ```json
 {"id": "tecnm_cap05_evaluacion-0042", "text": "El estudiante deberá cursar la asignatura en modalidad presencial.",
- "label": "RULE", "label_source": "gemini", "domain": "academic",
+ "label": "RULE", "label_source": "claude", "domain": "academic",
  "doc_id": "tecnm_cap05_evaluacion", "page": 7, "section_ref": "5.2.1", "split": "train"}
 ```
 
 | Campo | Valores |
 |---|---|
 | `label` | `RULE`, `CONDITION`, `PROCESS`, `EXCEPTION`, `OTHER` |
-| `label_source` | `gemini` \| `human` \| `synthetic` |
+| `label_source` | `claude` \| `human` \| `synthetic` (las etiquetas de Gemini Flash son solo de referencia y viven en `data/labels/`) |
 | `domain` | reales: `academic`, `legal`, `commerce`, `administrative`; sintéticos: el sector (`banking`, `insurance`, `health`, …); fuera de dominio: `logistics_tax` |
 | `split` | `train` \| `val` \| `test_in` \| `test_out` |
 | `doc_id`, `page`, `section_ref` | `null` en sintéticos |
@@ -130,7 +130,7 @@ Reglas:
 - Archivos: `datasets/train.jsonl`, `datasets/test_in.jsonl`, `datasets/test_out.jsonl` (con `human` en `label_source` tras la revisión).
 
 ### CSV de revisión humana (prueba)
-Columnas: `id, domain, text, gemini_label, human_label` (§15.11). Filas: **todas** las oraciones sin ruido de TecNM cap. 12 (en dominio) + **100** de SAT Carta Porte (fuera de dominio, estratificadas, hasta ~20 por clase). El usuario rellena `human_label`; luego se fusiona de vuelta al JSONL.
+Columnas: `id, split, domain, page, text, human_label, notes`, **sin etiquetas de modelo** (revisión a ciegas; §15.11). Filas: **todas** las oraciones sin ruido de TecNM cap. 12 (en dominio) + **100** de SAT Carta Porte (fuera de dominio, estratificadas, hasta ~20 por clase). El usuario rellena `human_label`; luego se fusiona de vuelta al JSONL.
 
 ### Modelos entrenados (`trained_models/`)
 - `mlp_eval.pt`: entrenado sin dominios de prueba; de aquí salen las métricas.

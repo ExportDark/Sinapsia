@@ -311,7 +311,7 @@ def cmd_label(max_batches: int | None) -> int:
     settings = get_settings()
     with Session(create_db_engine()) as session:
         units, report, _ = plan_real(session)
-    ckpt = JsonlCheckpoint(labels_dir() / "real_labels.jsonl")
+    ckpt = JsonlCheckpoint(labels_dir() / "flash_real_labels.jsonl")
     done = ckpt.load()
     pending = [(u.id, u.text) for u in units if u.id not in done]
     print(
@@ -370,7 +370,7 @@ def synthetic_targets(real_train_counts: Counter) -> dict[str, int]:
 def load_real_labels() -> tuple[list[Unit], dict[str, dict]]:
     with Session(create_db_engine()) as session:
         units, _, _ = plan_real(session)
-    return units, JsonlCheckpoint(labels_dir() / "real_labels.jsonl").load()
+    return units, JsonlCheckpoint(labels_dir() / "flash_real_labels.jsonl").load()
 
 
 def real_train_counts(units: list[Unit], labels: dict[str, dict]) -> Counter:

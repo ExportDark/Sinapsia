@@ -65,7 +65,7 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 - Semillas fijas en todo lo de ML (`settings.seed`, por defecto 42): splits, muestreos, init, DataLoader.
 - Todo lo generado por IA entra como `PROPOSED`. La similitud semántica nunca crea una relación por sí sola.
 - Toda relación guarda su evidencia (cita textual, chunk, documento, página); la cita se verifica contra el fragmento.
-- Las llamadas a Gemini pasan por la caché en disco y el límite de RPM; etiquetado en lotes de ~50 oraciones.
+- Las llamadas a Gemini pasan por la caché en disco y el límite de RPM. **El etiquetado de train lo hace Claude** (lotes de 100, `label_source=claude`); Gemini Flash (20 solicitudes/día gratis) se reserva para la referencia de la prueba, la extracción de la demo y la demo; el desarrollo usa Lite + caché (DECISIONS §4 y §5).
 - Prompts neutrales al dominio. **Prohibido** generar sintéticos de logística, paquetería, transporte de carga o fiscal (es el dominio de prueba fuera de dominio). Los documentos de prueba nunca entran al entrenamiento.
 - Si una URL de fuente falla, **no busques sustitutos sin preguntar**.
 - Tests con `pytest`; los que tocan Gemini usan un `LLMProvider` falso, nunca la red. Los únicos que llaman a la API real llevan `@pytest.mark.integration` y se saltan por defecto. CI (Python 3.11) corre ruff y pytest sin key ni red.

@@ -107,7 +107,7 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 
 ### Real (fuentes oficiales, ver §9)
 
-- Etiquetado por **destilación**: Gemini etiqueta en **lotes de ~50 oraciones por llamada** (no una llamada por oración) con la guía del §3, salida JSON.
+- Etiquetado por **destilación con Claude como maestro** (proyecto a $0, sin facturación): Claude etiqueta **todo el train** con la guía del §3, en **lotes de 100**, releyendo la guía al inicio de cada lote, y guarda cada lote al terminarlo (reanudable). `label_source = claude`, con la versión de la guía (hash de `GUIDE`) en cada registro; marca `garbled` igual que lo hacía Gemini. **Por qué:** Flash gratis da solo 20 solicitudes por día (≈ 4 días solo para etiquetar). Antes de empezar se validó al maestro: Claude vuelve a etiquetar las 70 oraciones de validación (50 nuevas + 20 de excepción) y se mide el acuerdo contra Flash (**≥ 90 %** para continuar). Las 350 etiquetas que alcanzó a hacer Flash se conservan aparte (`flash_real_labels.jsonl`) solo para reportar el acuerdo Claude vs. Flash; todo train queda con un solo maestro.
 - Máximo **~800 oraciones por dominio** (muestreo estratificado por documento) para que ningún dominio domine.
 - Solo oraciones **sin ruido** (`is_noise = false`, §2): las marcadas no se etiquetan ni entran al dataset.
 - **Duplicados:** antes de cualquier muestreo se deduplica por texto normalizado (minúsculas, sin acentos, espacios colapsados; `app/services/ingestion/dedup.py`). Si un texto está en `test_in` o `test_out`, se quita de train; entre splits de prueba gana `test_in`. Nada se borra de SQLite.
@@ -119,26 +119,29 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 - **Prohibido** generar sintéticos de logística, paquetería, transporte de carga o temas fiscales: es el dominio reservado para la prueba fuera de dominio.
 - Completar hasta **≥ 300 ejemplos por clase** en entrenamiento.
 - Marcar `label_source = synthetic`.
+- **Generación** con `GEMINI_MODEL_GENERATE` (Lite). Cuántos por clase se decide con la distribución de las reales ya etiquetadas (objetivo ≥ 300 por clase en train). El **filtro de consistencia lo hace Claude** (no Flash): se conservan solo las que Claude etiqueta con la clase pedida y sin `garbled`.
 
 ### Prueba (revisada a mano por el usuario)
 
 - **En dominio (`test_in`)**: **todas** las oraciones sin ruido de TecNM cap. 12 Residencia Profesional (no se muestrea; el documento es corto).
-- **Fuera de dominio (`test_out`)**: **100** oraciones sin ruido de SAT Carta Porte, muestreo estratificado usando la etiqueta de Gemini: hasta ~20 por clase (completar con lo disponible).
+- **Fuera de dominio (`test_out`)**: **100** oraciones sin ruido de SAT Carta Porte, muestreo estratificado usando la etiqueta de **Claude**: hasta ~20 por clase (completar con lo disponible).
 - Las oraciones con ruido nunca entran a la prueba.
-- El usuario corrige las etiquetas en un CSV (`text, gemini_label, human_label`).
+- **Revisión a ciegas:** el usuario etiqueta en un CSV (`id, split, domain, page, text, human_label, notes`) **sin ninguna etiqueta de modelo**, con `REVIEW_GUIDE.md`. `human_label` es la verdad de la prueba.
+- **Referencia Gemini:** cuando haya cuota de Flash, esas ~180 oraciones se etiquetan con `GEMINI_MODEL_LABEL` en lotes de 100 (2 llamadas), solo para la comparación red vs. Gemini (§12).
 - Los documentos de prueba **nunca** entran al entrenamiento ni a los sintéticos.
 
 ### Splits y formato
 
 - Validación: 15 % de las oraciones **reales** de entrenamiento (estratificado). Los sintéticos solo van a entrenamiento.
-- JSONL con: `id, text, label, label_source (gemini|human|synthetic), domain, doc_id, page, section_ref, split`.
+- JSONL con: `id, text, label, label_source (claude|human|synthetic), domain, doc_id, page, section_ref, split`.
 - **Modelo final:** después de reportar métricas, se reentrena con todo (incluidos los dominios de prueba) y se guarda aparte. Se reportan ambos.
 
 ## 5. Modelo de lenguaje (Gemini)
 
 - Interfaz `LLMProvider`; implementación `GeminiProvider` con el SDK oficial `google-genai`.
 - Variables en `backend/.env`: `GEMINI_API_KEY`, y un modelo por tarea: `GEMINI_MODEL_LABEL` (etiquetado y validación; `gemini-3.5-flash`), `GEMINI_MODEL_GENERATE` (sintéticos; `gemini-3.5-flash-lite`) y `GEMINI_MODEL` (por defecto para lo demás: extracción, relaciones, RAG). El etiquetado completo usa solo `GEMINI_MODEL_LABEL`, sin mezclar modelos. Nunca en código, logs ni en la app.
-- **Cuota diaria:** los procesos largos (etiquetado, sintéticos) guardan un checkpoint en disco. Si el 429 persiste (cuota agotada), guardan el avance, se detienen e informan cuándo se reinicia la cuota; al volver a correr, siguen donde quedaron.
+- **Cuota de Flash (plan gratuito: 20 solicitudes por día, se reinicia a las 00:00 del Pacífico):** se reserva para (1) la referencia de la prueba, (2) la extracción de los documentos de la demo y (3) la demo. El desarrollo de la extracción y del RAG se hace con Lite (`GEMINI_MODEL`) y la caché en disco.
+- **Cuota diaria:** los procesos largos guardan un checkpoint en disco. Si el 429 persiste (cuota agotada), guardan el avance, se detienen e informan cuándo se reinicia la cuota; al volver a correr, siguen donde quedaron.
 - Salida estructurada con esquema JSON, validada con Pydantic. Reintentos con backoff ante 429 y errores transitorios.
 - Límite de peticiones por minuto configurable.
 - **Caché en disco** por hash de (modelo + prompt): reprocesar no gasta cuota.
@@ -268,7 +271,7 @@ El contrato final vive en `docs/API_CONTRACT.md`.
 
 - Clasificador: accuracy, precision, recall y F1 por clase; F1 macro; matriz de confusión.
 - **En dominio vs. fuera de dominio.**
-- **MLP vs. regresión logística vs. Gemini** sobre el conjunto revisado: F1, tiempo por oración, costo.
+- **MLP vs. regresión logística vs. Gemini** (Flash, etiquetas de referencia) sobre el conjunto revisado a mano: F1, tiempo por oración, costo. Además, acuerdo Claude (maestro) vs. Flash en las oraciones que ambos etiquetaron.
 - **Curva de aprendizaje** con 25 / 50 / 75 / 100 % de los datos.
 - **Ahorro del filtro:** % de oraciones que no se enviaron a Gemini.
 - **Extracción:** % de relaciones descartadas por cita inexistente; revisión manual de una muestra.
