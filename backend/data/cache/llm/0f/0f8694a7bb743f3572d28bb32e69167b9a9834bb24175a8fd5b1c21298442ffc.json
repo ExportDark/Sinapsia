@@ -1,0 +1,254 @@
+{
+  "labels": [
+    {
+      "id": 1,
+      "label": "OTHER",
+      "garbled": false
+    },
+    {
+      "id": 2,
+      "label": "OTHER",
+      "garbled": false
+    },
+    {
+      "id": 3,
+      "label": "OTHER",
+      "garbled": false
+    },
+    {
+      "id": 4,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 5,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 6,
+      "label": "OTHER",
+      "garbled": false
+    },
+    {
+      "id": 7,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 8,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 9,
+      "label": "CONDITION",
+      "garbled": false
+    },
+    {
+      "id": 10,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 11,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 12,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 13,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 14,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 15,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 16,
+      "label": "CONDITION",
+      "garbled": false
+    },
+    {
+      "id": 17,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 18,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 19,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 20,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 21,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 22,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 23,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 24,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 25,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 26,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 27,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 28,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 29,
+      "label": "CONDITION",
+      "garbled": false
+    },
+    {
+      "id": 30,
+      "label": "CONDITION",
+      "garbled": false
+    },
+    {
+      "id": 31,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 32,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 33,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 34,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 35,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 36,
+      "label": "CONDITION",
+      "garbled": false
+    },
+    {
+      "id": 37,
+      "label": "CONDITION",
+      "garbled": false
+    },
+    {
+      "id": 38,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 39,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 40,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 41,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 42,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 43,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 44,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 45,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 46,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 47,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 48,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 49,
+      "label": "PROCESS",
+      "garbled": false
+    },
+    {
+      "id": 50,
+      "label": "PROCESS",
+      "garbled": false
+    }
+  ]
+}

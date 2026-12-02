@@ -17,7 +17,7 @@ htmlcov/
 *.egg-info/
 
 # Data (regenerable): PDFs, uploads, databases. Versioned on purpose:
-#   sources.yaml, data/raw/manifest.json, data/pilot/, data/validation*/ and data/exceptions/ (labeled JSONL/JSON) and data/cache/ (LLM cache).
+#   sources.yaml, data/raw/manifest.json, data/pilot/, data/validation*/, data/exceptions/, data/labels/ and data/review/ (labeled JSONL/JSON) and data/cache/ (LLM cache).
 # Keep data/cache under ~20 MB so teammates can reproduce without spending quota.
 backend/data/*
 !backend/data/sources.yaml
@@ -25,6 +25,8 @@ backend/data/*
 !backend/data/validation/
 !backend/data/validation2/
 !backend/data/exceptions/
+!backend/data/labels/
+!backend/data/review/
 !backend/data/cache/
 !backend/data/raw/
 backend/data/raw/*
