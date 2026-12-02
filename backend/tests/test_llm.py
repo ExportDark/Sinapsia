@@ -1,15 +1,17 @@
 """LLM layer: label_batch with a fake provider; GeminiProvider with a fake client (no network)."""
 
 import json
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
 from google.genai import errors
 
 from app.schemas.labeling import Label, LabelBatchResponse
-from app.services.ai.llm.base import LLMError, LLMProvider
+from app.services.ai.llm.base import LLMError, LLMProvider, QuotaExhaustedError
 from app.services.ai.llm.cache import DiskCache
-from app.services.ai.llm.gemini import BASE_DELAY, GeminiProvider
+from app.services.ai.llm.checkpoint import JsonlCheckpoint
+from app.services.ai.llm.gemini import BASE_DELAY, QUOTA_TZ, GeminiProvider, next_quota_reset
 from app.services.ai.llm.labeling import GUIDE, MAX_BATCH, MissingLabelsError, build_prompt, label_batch
 
 
@@ -50,6 +52,7 @@ def test_prompt_has_the_full_guide_tie_break_and_sentences_with_short_numbers() 
     assert "EXCEPTION > CONDITION > RULE > PROCESS > OTHER" in prompt
     assert "1. El alumno deberá inscribirse." in prompt and "3. Capítulo uno." in prompt
     assert "s-a" not in prompt  # the model never sees the caller's ids
+    assert '"garbled"' in prompt
 
 
 def test_guide_examples_cover_several_sectors_and_avoid_the_reserved_domain() -> None:
@@ -207,3 +210,40 @@ def test_requests_per_minute_limit_spaces_real_calls_but_not_cache_hits(tmp_path
     provider.generate("b", LabelBatchResponse)  # cache hit: no wait
     provider.generate("c", LabelBatchResponse)
     assert clock.slept == [6.0, 6.0]
+
+
+def test_persistent_429_raises_quota_exhausted_with_the_next_pacific_midnight(tmp_path) -> None:
+    provider, client, _ = _provider(tmp_path, [errors.ClientError(429, {})] * 10, rpm=600)
+    with pytest.raises(QuotaExhaustedError) as caught:
+        provider.generate("p", LabelBatchResponse)
+    assert client.calls == 6
+    assert caught.value.resets_at > datetime.now(QUOTA_TZ)
+    assert (caught.value.resets_at.hour, caught.value.resets_at.minute) == (0, 0)
+
+
+def test_next_quota_reset_is_midnight_pacific_of_the_following_day() -> None:
+    now = datetime(2026, 12, 2, 18, 30, tzinfo=QUOTA_TZ)
+    assert next_quota_reset(now) == datetime(2026, 12, 3, 0, 0, tzinfo=QUOTA_TZ)
+
+
+def test_label_batch_returns_the_garbled_flag() -> None:
+    class Garbled(FakeProvider):
+        def generate(self, prompt, response_model):
+            self.prompts.append(prompt)
+            labels = [
+                {"id": 1, "label": "RULE"},
+                {"id": 2, "label": "OTHER", "garbled": True},
+                {"id": 3, "label": "OTHER"},
+            ]
+            return response_model.model_validate({"labels": labels})
+
+    got = label_batch(Garbled([]), ITEMS)
+    assert [g.garbled for g in got] == [False, True, False]
+
+
+def test_checkpoint_resumes_and_keeps_every_record(tmp_path) -> None:
+    ckpt = JsonlCheckpoint(tmp_path / "sub" / "labels.jsonl")
+    assert ckpt.load() == {}
+    ckpt.append([{"key": "a", "label": "RULE"}, {"key": "b", "label": "OTHER"}])
+    ckpt.append([{"key": "c", "label": "PROCESS"}])
+    assert list(JsonlCheckpoint(tmp_path / "sub" / "labels.jsonl").load()) == ["a", "b", "c"]

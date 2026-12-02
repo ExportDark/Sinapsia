@@ -1,0 +1,252 @@
+{
+  "w001": {
+    "label": "OTHER",
+    "reason": "título del decreto",
+    "garbled": false
+  },
+  "w002": {
+    "label": "OTHER",
+    "reason": "texto de diagrama revuelto",
+    "garbled": true
+  },
+  "w003": {
+    "label": "OTHER",
+    "reason": "formato de contrato con datos de contacto",
+    "garbled": false
+  },
+  "w004": {
+    "label": "RULE",
+    "reason": "futuro normativo en la cláusula principal",
+    "garbled": false
+  },
+  "w005": {
+    "label": "OTHER",
+    "reason": "antecedente / alineación de programa",
+    "garbled": false
+  },
+  "w006": {
+    "label": "PROCESS",
+    "reason": "paso: elabora oficio",
+    "garbled": false
+  },
+  "w007": {
+    "label": "OTHER",
+    "reason": "solo fija un valor (regla 6)",
+    "garbled": false
+  },
+  "w008": {
+    "label": "RULE",
+    "reason": "deben solicitar el registro",
+    "garbled": false
+  },
+  "w009": {
+    "label": "PROCESS",
+    "reason": "pasos en presente",
+    "garbled": false
+  },
+  "w010": {
+    "label": "PROCESS",
+    "reason": "atribución en infinitivo",
+    "garbled": false
+  },
+  "w011": {
+    "label": "PROCESS",
+    "reason": "paso: revisa y solicita ajustes",
+    "garbled": false
+  },
+  "w012": {
+    "label": "OTHER",
+    "reason": "diagrama de flujo revuelto",
+    "garbled": true
+  },
+  "w013": {
+    "label": "OTHER",
+    "reason": "objeto / propósito",
+    "garbled": false
+  },
+  "w014": {
+    "label": "OTHER",
+    "reason": "solo fija un valor (regla 6)",
+    "garbled": false
+  },
+  "w015": {
+    "label": "OTHER",
+    "reason": "diagrama de flujo revuelto",
+    "garbled": true
+  },
+  "w016": {
+    "label": "OTHER",
+    "reason": "glosario de definiciones",
+    "garbled": false
+  },
+  "w017": {
+    "label": "RULE",
+    "reason": "permiso: podrá ordenar",
+    "garbled": false
+  },
+  "w018": {
+    "label": "OTHER",
+    "reason": "objetivo",
+    "garbled": false
+  },
+  "w019": {
+    "label": "PROCESS",
+    "reason": "paso en presente",
+    "garbled": false
+  },
+  "w020": {
+    "label": "OTHER",
+    "reason": "fragmento cortado que describe una reforma",
+    "garbled": false
+  },
+  "w021": {
+    "label": "RULE",
+    "reason": "deberá estar encaminada",
+    "garbled": false
+  },
+  "w022": {
+    "label": "RULE",
+    "reason": "futuro normativo: se calculará con metodología",
+    "garbled": false
+  },
+  "w023": {
+    "label": "RULE",
+    "reason": "límite: no deberá rebasar",
+    "garbled": false
+  },
+  "w024": {
+    "label": "CONDITION",
+    "reason": "rama de decisión: circunstancia",
+    "garbled": false
+  },
+  "w025": {
+    "label": "RULE",
+    "reason": "consecuencia normativa: se asienta NA",
+    "garbled": false
+  },
+  "w026": {
+    "label": "RULE",
+    "reason": "están obligados",
+    "garbled": false
+  },
+  "w027": {
+    "label": "RULE",
+    "reason": "permiso: podrá tramitar",
+    "garbled": false
+  },
+  "w028": {
+    "label": "OTHER",
+    "reason": "fragmento nominal",
+    "garbled": false
+  },
+  "w029": {
+    "label": "OTHER",
+    "reason": "restos de tabla de rúbrica",
+    "garbled": true
+  },
+  "w030": {
+    "label": "OTHER",
+    "reason": "definición",
+    "garbled": false
+  },
+  "w031": {
+    "label": "OTHER",
+    "reason": "definición",
+    "garbled": false
+  },
+  "w032": {
+    "label": "OTHER",
+    "reason": "principios abstractos (regla 8)",
+    "garbled": false
+  },
+  "w033": {
+    "label": "RULE",
+    "reason": "futuro normativo: se aplicará supletoriamente",
+    "garbled": false
+  },
+  "w034": {
+    "label": "RULE",
+    "reason": "futuro normativo: contará con información",
+    "garbled": false
+  },
+  "w035": {
+    "label": "OTHER",
+    "reason": "referencia de flujo",
+    "garbled": false
+  },
+  "w036": {
+    "label": "OTHER",
+    "reason": "definición",
+    "garbled": false
+  },
+  "w037": {
+    "label": "RULE",
+    "reason": "deberá comunicarse",
+    "garbled": false
+  },
+  "w038": {
+    "label": "RULE",
+    "reason": "debe elegir",
+    "garbled": false
+  },
+  "w039": {
+    "label": "RULE",
+    "reason": "debe ser informada",
+    "garbled": false
+  },
+  "w040": {
+    "label": "OTHER",
+    "reason": "introducción de lista sin incisos",
+    "garbled": false
+  },
+  "w041": {
+    "label": "RULE",
+    "reason": "consecuencia normativa: se asienta AC o NA",
+    "garbled": false
+  },
+  "w042": {
+    "label": "RULE",
+    "reason": "permiso: podrá aplicar medidas",
+    "garbled": false
+  },
+  "w043": {
+    "label": "OTHER",
+    "reason": "considerando",
+    "garbled": false
+  },
+  "w044": {
+    "label": "OTHER",
+    "reason": "título",
+    "garbled": false
+  },
+  "w045": {
+    "label": "RULE",
+    "reason": "deberá incluir",
+    "garbled": false
+  },
+  "w046": {
+    "label": "OTHER",
+    "reason": "descripción / propósito",
+    "garbled": false
+  },
+  "w047": {
+    "label": "PROCESS",
+    "reason": "responsabilidad en infinitivo",
+    "garbled": false
+  },
+  "w048": {
+    "label": "RULE",
+    "reason": "lista bajo \"descanso obligatorio\"",
+    "garbled": false
+  },
+  "w049": {
+    "label": "CONDITION",
+    "reason": "derecho sujeto a siempre y cuando (regla 2)",
+    "garbled": false
+  },
+  "w050": {
+    "label": "OTHER",
+    "reason": "fragmento que solo dice una cifra",
+    "garbled": false
+  }
+}

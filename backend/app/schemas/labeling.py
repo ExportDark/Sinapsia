@@ -22,6 +22,7 @@ class LLMLabel(BaseModel):
 
     id: int
     label: Label
+    garbled: bool = False  # cut, incoherent or leftover table/diagram text (DECISIONS §3)
 
 
 class LabelBatchResponse(BaseModel):
@@ -33,3 +34,4 @@ class LabelItem(BaseModel):
 
     id: str
     label: Label
+    garbled: bool = False

@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import sys
 import time
 import warnings
@@ -38,7 +39,21 @@ from app.services.ai.llm.labeling import MAX_BATCH, label_batch  # noqa: E402
 from app.services.ingestion.dedup import dedup, normalize_text  # noqa: E402
 from app.services.ingestion.sampling import cap_list_units  # noqa: E402
 
-STAGES = {"pilot": ("p", 100), "validation": ("v", 50)}  # name -> (id prefix, sample size)
+STAGES = {  # name -> (id prefix, sample size)
+    "pilot": ("p", 100),
+    "validation": ("v", 50),
+    "validation2": ("w", 50),
+    "exceptions": ("x", 20),  # train sentences with an exception marker, to validate EXCEPTION
+}
+PRIOR_STAGES = {  # sentences of these stages are never sampled again
+    "validation": ["pilot"],
+    "validation2": ["pilot", "validation"],
+    "exceptions": ["pilot", "validation", "validation2"],
+}
+EXCEPTION_MARKERS = re.compile(
+    r"\b(salvo|excepto|a menos que|con excepci[oó]n de|no estar[aá] obligad[oa]|no ser[aá] aplicable|no aplica)\b",
+    re.IGNORECASE,
+)
 STAGE = "pilot"
 CLASSES = [label.value for label in Label]
 DISAGREEMENTS_SHOWN = 15
@@ -77,10 +92,11 @@ def cmd_sample() -> None:
             document_of=source,
         )
         pool = [s for s in unique if docs[s.document_id].stats["split"] == "train"]
-        if STAGE != "pilot":  # new sentences only: nothing the pilot already used
-            used = {r["sentence_id"] for r in load_sample("pilot")}
-            used_texts = {normalize_text(s.text) for s in pool if s.id in used}
-            pool = [s for s in pool if s.id not in used and normalize_text(s.text) not in used_texts]
+        used = {r["sentence_id"] for stage in PRIOR_STAGES.get(STAGE, []) for r in load_sample(stage)}
+        used_texts = {normalize_text(s.text) for s in pool if s.id in used}
+        pool = [s for s in pool if s.id not in used and normalize_text(s.text) not in used_texts]
+        if STAGE == "exceptions":
+            pool = [s for s in pool if EXCEPTION_MARKERS.search(s.text)]
         eligible = cap_list_units(pool, rng)  # at most 3 list units per introduction
         by_domain: dict[str, list[Sentence]] = defaultdict(list)
         for s in eligible:
@@ -91,6 +107,10 @@ def cmd_sample() -> None:
         for n, domain in enumerate(sorted(by_domain)):
             want = base + (1 if n < extra else 0)
             picked += rng.sample(by_domain[domain], min(want, len(by_domain[domain])))
+        if len(picked) < size:  # a domain ran short (e.g. few exception sentences): top up from the rest
+            chosen = {s.id for s in picked}
+            rest = [s for s in eligible if s.id not in chosen]
+            picked += rng.sample(rest, min(size - len(picked), len(rest)))
         rng.shuffle(picked)
         records = [
             {
@@ -127,19 +147,22 @@ def load_sample(stage: str | None = None) -> list[dict]:
 
 def cmd_gemini(model: str | None = None) -> None:
     sample = load_sample()
-    provider = GeminiProvider.from_settings(get_settings())
-    if model:
-        provider.model = model
+    settings = get_settings()
+    provider = GeminiProvider.from_settings(settings, model or settings.gemini_model_label)
     labels: dict[str, str] = {}
+    garbled: list[str] = []
     started = time.time()
     batches = 0
     for start in range(0, len(sample), MAX_BATCH):
         chunk = sample[start : start + MAX_BATCH]
         for item in label_batch(provider, [(r["pilot_id"], r["text"]) for r in chunk]):
             labels[item.id] = item.label.value
+            if item.garbled:
+                garbled.append(item.id)
         batches += 1
     suffix = f"_{model}" if model else ""
     write_json(pilot_dir() / f"gemini_labels{suffix}.json", labels)
+    write_json(pilot_dir() / f"gemini_garbled{suffix}.json", sorted(garbled))
     run = {
         "model": provider.model,
         "sentences": len(sample),
@@ -183,6 +206,10 @@ def cmd_compare() -> None:
     gemini = read_json(pilot_dir() / "gemini_labels.json")
     claude = {k: v["label"] for k, v in read_json(pilot_dir() / "claude_labels.json").items()}
     reasons = {k: v.get("reason", "") for k, v in read_json(pilot_dir() / "claude_labels.json").items()}
+    claude_garbled = {k for k, v in read_json(pilot_dir() / "claude_labels.json").items() if v.get("garbled")}
+    gemini_garbled = (
+        set(read_json(pilot_dir() / "gemini_garbled.json")) if (pilot_dir() / "gemini_garbled.json").exists() else set()
+    )
     ids = sorted(sample)
     assert set(gemini) == set(claude) == set(ids), "both annotators must label the same 100 sentences"
     g, c = [gemini[i] for i in ids], [claude[i] for i in ids]
@@ -241,6 +268,12 @@ def cmd_compare() -> None:
         "|---|" + "---:|" * len(CLASSES),
     ]
     md += [f"| **{gl}** | " + " | ".join(str(matrix[gl][cl]) for cl in CLASSES) + " |" for gl in CLASSES]
+    both = claude_garbled & gemini_garbled
+    md += [
+        "",
+        f"- Basura (`garbled`): Gemini {len(gemini_garbled)}, Claude {len(claude_garbled)}, ambos {len(both)}",
+        f"  - solo Gemini: {sorted(gemini_garbled - claude_garbled)} · solo Claude: {sorted(claude_garbled - gemini_garbled)}",
+    ]
     md += ["", f"## {len(shown)} desacuerdos (de {len(rows)})", ""]
     for r in shown:
         md += [
@@ -255,7 +288,7 @@ def cmd_compare() -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", choices=list(STAGES), default="pilot")
-    parser.add_argument("--model", help="Gemini model for the `gemini` command (default: GEMINI_MODEL)")
+    parser.add_argument("--model", help="Gemini model for the `gemini` command (default: GEMINI_MODEL_LABEL)")
     parser.add_argument("command", choices=["sample", "gemini", "compare"])
     args = parser.parse_args()
     STAGE = args.stage

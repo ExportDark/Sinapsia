@@ -1,0 +1,93 @@
+{
+  "n": 50,
+  "agreement": 0.94,
+  "cohen_kappa": 0.9034749034749033,
+  "distribution": {
+    "gemini": {
+      "RULE": 20,
+      "CONDITION": 2,
+      "PROCESS": 5,
+      "EXCEPTION": 0,
+      "OTHER": 23
+    },
+    "claude": {
+      "RULE": 18,
+      "CONDITION": 2,
+      "PROCESS": 6,
+      "EXCEPTION": 0,
+      "OTHER": 24
+    }
+  },
+  "confusion_rows_gemini_cols_claude": {
+    "RULE": {
+      "RULE": 18,
+      "CONDITION": 1,
+      "PROCESS": 1,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "CONDITION": {
+      "RULE": 0,
+      "CONDITION": 1,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 1
+    },
+    "PROCESS": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 5,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "EXCEPTION": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "OTHER": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 23
+    }
+  },
+  "agreement_by_domain": {
+    "academic": 0.923,
+    "administrative": 1.0,
+    "commerce": 0.917,
+    "legal": 0.917
+  },
+  "disagreements": [
+    {
+      "pilot_id": "w010",
+      "domain": "legal",
+      "document": "ley_lfpc",
+      "text": "Denunciar ante el Ministerio Público los hechos que puedan ser constitutivos de delitos y que sean de su conocimiento y, ante las autoridades competentes, los actos que constituyan violaciones administrativas que afecten la integridad e intereses de las y los consumidores;",
+      "gemini": "RULE",
+      "claude": "PROCESS",
+      "reason": "atribución en infinitivo"
+    },
+    {
+      "pilot_id": "w020",
+      "domain": "commerce",
+      "document": "profeco_contrato_empeno",
+      "text": "Así como la eliminación de la copia certificada del contrato de adhesión registrado ante esta Procuraduría, en su lugar entregando copia simple, junto con un escrito del proveedor o en su caso del representante legal en el que se haga constar la fecha y número de registro del mismo, como requisitos para obtener su inscripción en el Registro Público de Casas de Empeño.",
+      "gemini": "CONDITION",
+      "claude": "OTHER",
+      "reason": "fragmento cortado que describe una reforma"
+    },
+    {
+      "pilot_id": "w049",
+      "domain": "academic",
+      "document": "tecnm_cap05_evaluacion",
+      "text": "Tiene derecho a cursar en repetición sólo una vez cada asignatura y debe hacerlo en el período escolar inmediato en que se ofrezca ésta, siempre y cuando el Instituto cuente con las condiciones y recursos.",
+      "gemini": "RULE",
+      "claude": "CONDITION",
+      "reason": "derecho sujeto a siempre y cuando (regla 2)"
+    }
+  ]
+}

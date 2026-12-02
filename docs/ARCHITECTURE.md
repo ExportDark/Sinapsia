@@ -26,7 +26,7 @@ PDF o texto pegado
   → segmentación             oraciones (+ unidades de lista) y chunks de ~800–1,200 caracteres
   → embeddings (e5)          "passage: <texto>", 384 dims, normalizados
   → clasificador (MLP)       RULE | CONDITION | PROCESS | EXCEPTION | OTHER
-  → filtro                   se omite solo si OTHER con confianza ≥ umbral (0.6 inicial)
+  → filtro (por fragmento)   se omite un fragmento solo si TODAS sus oraciones son OTHER con confianza ≥ umbral (0.6 inicial)
   → extracción (Gemini)      por chunk, con la clase predicha como pista
   → motor de conocimiento    verificar evidencia → validar tipos → fusionar nodos → 2.ª pasada
   → SQLite + ChromaDB
@@ -49,7 +49,7 @@ Los porcentajes son orientativos; se ajustan al implementar.
 ## Decisiones de diseño clave
 
 - **Embeddings antes de clasificar**: son la entrada de la red y se reutilizan para Chroma.
-- **El filtro nunca pierde reglas en dominios desconocidos**: solo se omite `OTHER` con alta confianza; todo lo demás va a Gemini. Lo peor que pasa es perder ahorro.
+- **El filtro nunca pierde reglas en dominios desconocidos**: solo se omiten los fragmentos cuyas oraciones son todas `OTHER` con alta confianza; todo lo demás va a Gemini (los montos y vigencias llegan como contexto de la regla vecina). Lo peor que pasa es perder ahorro.
 - **Filtro por oración, extracción por chunk** (DECISIONS §15.1): al chunk enviado a Gemini se le quitan las oraciones filtradas y cada oración restante lleva su clase como pista. Si no queda ninguna, el chunk no se envía. La cita se verifica contra ese texto. RAG usa el chunk completo.
 - **LLM detrás de una interfaz** (`LLMProvider`): `label_batch`, `generate_synthetic`, `extract_chunk`, `relate_pair`, `answer_question`. Salida con esquema JSON validada con Pydantic, reintentos con backoff, caché en disco por hash (modelo + prompt), límite de RPM.
 - **La similitud no crea relaciones**: la 2.ª pasada propone pares con coseno ≥ 0.80 (top-k por nodo, tope de pares) y Gemini decide si hay relación, con evidencia de ambos lados. Todo entra como `PROPOSED`.

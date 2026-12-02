@@ -18,7 +18,9 @@ class Settings(BaseSettings):
 
     # LLM (DECISIONS §5). The key stays in the backend only; SecretStr hides it in repr/logs.
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_model: str = "gemini-3.5-flash-lite"  # default for the other tasks
+    gemini_model_label: str = "gemini-3.5-flash"  # labeling and guide validation
+    gemini_model_generate: str = "gemini-3.5-flash-lite"  # synthetic sentences
     gemini_rpm: int = 10
 
     # Reproducibility (CLAUDE.md: fixed seeds in ML).

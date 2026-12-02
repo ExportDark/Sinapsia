@@ -52,23 +52,29 @@ solicitud y la turna", "Registrar el trámite".
    PROCESS: "El analista recibe la solicitud y la turna al área de crédito." / \
 "Registrar el expediente en el sistema y asignar un folio."
 4. Modificadores como "previa aprobación de…" dentro de un paso no vuelven CONDITION a la oración.
-5. OTHER solo es para lo que no aporta al grafo: transitorios, vigencia, objetivos, alcances, referencias de \
-flujo ("Inicio", "Fin del procedimiento") y frases que solo enuncian una cifra. Las competencias o \
-responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son PROCESS, o RULE si \
-llevan marca de deber. Una norma sobre cómo se fija o actualiza un monto es RULE. ANTE LA DUDA entre OTHER \
-y otra clase, elige la otra.
-   OTHER: "Estas disposiciones entrarán en vigor al día siguiente de su publicación." / \
-"La cuota mensual es de $1,250.00."
-   PROCESS: "Corresponde a la Dirección de Sistemas autorizar las altas de usuarios." / \
-"La gerencia de calidad es responsable de resguardar los registros de auditoría."
-   RULE: "El monto de la penalización se actualizará cada año conforme al índice de precios."
+5. OTHER solo es para lo que no aporta al grafo: objetivos, alcances, referencias de flujo ("Inicio", "Fin del procedimiento", "Regresa a la actividad 6"), antecedentes y fragmentos cortados. Las competencias o responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son PROCESS, o RULE si llevan marca de deber. ANTE LA DUDA entre OTHER y otra clase, elige la otra; la duda se resuelve con las reglas 6 a 10.
+   PROCESS: "Corresponde a la Dirección de Sistemas autorizar las altas de usuarios." / "La gerencia de calidad es responsable de resguardar los registros de auditoría."
+6. Montos y valores. Una norma con mecanismo o responsable (cómo, cuándo o quién fija o actualiza algo) es RULE; un enunciado que solo fija o informa un valor es OTHER, aunque esté en un transitorio.
+   RULE: "La Comisión fijará cada enero el monto de la cuota con base en la inflación del año anterior." / "El monto de la penalización se actualizará cada año conforme al índice de precios."
+   OTHER: "TERCERO.- La cuota de inscripción se actualiza para quedar en $1,850.00." / "La cuota mensual es de $1,250.00."
+7. Vigencia, entrada en vigor, derogaciones y publicación son OTHER.
+   OTHER: "Se derogan las disposiciones que se opongan al presente reglamento." / "El presente acuerdo se publicará en el Diario Oficial y entrará en vigor el día siguiente."
+8. Principios abstractos y definiciones ("se rige por los principios de…", "se entiende por…", "para efectos de…") son OTHER. Si una lista cuelga de una introducción de deber ("Son obligaciones del proveedor:", "deberá:"), cada inciso es RULE.
+   OTHER: "El servicio se rige por los principios de transparencia, equidad y mejora continua." / "Para efectos de este contrato, se entiende por equipo el bien descrito en el anexo."
+   RULE: "Son obligaciones del proveedor: Entregar la factura al cliente." / "El huésped deberá: Presentar una identificación vigente al registrarse."
+9. Permisos ("podrá") y compromisos ("se comprometen a…") son RULE.
+   RULE: "Los socios podrán solicitar la devolución de sus aportaciones." / "Las partes se comprometen a mantener la confidencialidad de la información."
+10. Fragmentos cortados o que solo dicen una cifra son OTHER.
+   OTHER: "equivalente a $3,200.00 mensuales." / "de conformidad con lo establecido en el."
 
 NOTAS
 - Juzga lo que la oración HACE, no el tema ni el formato. Ignora numerales, mayúsculas y errores de extracción.
-- Una unidad de lista tiene la forma "frase introductoria: inciso"; clasifícala completa (por ejemplo, un \
-requisito de acceso listado es CONDITION; una obligación listada es RULE; un paso listado es PROCESS).
+- Una unidad de lista tiene la forma "frase introductoria: inciso"; clasifícala completa (por ejemplo, un requisito de acceso listado es CONDITION; una obligación listada es RULE; un paso listado es PROCESS).
 - Si la oración está truncada, clasifícala por lo que sí se lee.
 - Definiciones, objetivos, alcances, títulos, citas de fundamento legal y glosarios son OTHER.
+
+TEXTO BASURA
+Además de la clase, indica "garbled": true cuando no se entienda la oración por estar cortada, ser incoherente o ser restos de una tabla, formulario o diagrama (por ejemplo, palabras sueltas, códigos y encabezados mezclados). En ese caso usa la clase OTHER. Un texto truncado pero comprensible NO es basura: clasifícalo normalmente con "garbled": false.
 
 EJEMPLOS (de distintos sectores)
 - "El empleado deberá reportar cualquier incidente de seguridad de la información dentro de las 24 horas siguientes." -> RULE
@@ -93,8 +99,7 @@ EJEMPLOS (de distintos sectores)
 - "Este capítulo describe las etapas del proceso de contratación." -> OTHER
 
 FORMATO DE SALIDA
-Responde SOLO con JSON: {"labels": [{"id": <número>, "label": "<CLASE>"}, ...]} con una entrada por \
-cada oración recibida, usando el mismo número de id. No omitas ninguna.
+Responde SOLO con JSON: {"labels": [{"id": <número>, "label": "<CLASE>", "garbled": <true|false>}, ...]} con una entrada por cada oración recibida, usando el mismo número de id. No omitas ninguna.
 """
 
 
@@ -125,18 +130,18 @@ def label_batch(provider: LLMProvider, items: Sequence[tuple[str, str]]) -> list
     if len(set(ids)) != len(ids):
         raise ValueError("sentence ids must be unique")
 
-    labels: dict[str, Label] = {}
+    labels: dict[str, tuple[Label, bool]] = {}
     pending = list(items)
     for _ in range(MAX_ROUNDS):
         numbered = {n: item for n, item in enumerate(pending, start=1)}
         answer = provider.generate(build_prompt([(n, text) for n, (_, text) in numbered.items()]), LabelBatchResponse)
         for entry in answer.labels:
             if entry.id in numbered and numbered[entry.id][0] not in labels:
-                labels[numbered[entry.id][0]] = entry.label
+                labels[numbered[entry.id][0]] = (entry.label, entry.garbled)
         pending = [(i, t) for i, t in pending if i not in labels]
         if not pending:
             break
-    done = [LabelItem(id=i, label=labels[i]) for i in ids if i in labels]
+    done = [LabelItem(id=i, label=labels[i][0], garbled=labels[i][1]) for i in ids if i in labels]
     if pending:
         raise MissingLabelsError([i for i, _ in pending], done)
     return done

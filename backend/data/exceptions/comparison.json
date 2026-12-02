@@ -1,0 +1,65 @@
+{
+  "n": 20,
+  "agreement": 1.0,
+  "cohen_kappa": 1.0,
+  "distribution": {
+    "gemini": {
+      "RULE": 1,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 14,
+      "OTHER": 5
+    },
+    "claude": {
+      "RULE": 1,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 14,
+      "OTHER": 5
+    }
+  },
+  "confusion_rows_gemini_cols_claude": {
+    "RULE": {
+      "RULE": 1,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "CONDITION": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "PROCESS": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 0
+    },
+    "EXCEPTION": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 14,
+      "OTHER": 0
+    },
+    "OTHER": {
+      "RULE": 0,
+      "CONDITION": 0,
+      "PROCESS": 0,
+      "EXCEPTION": 0,
+      "OTHER": 5
+    }
+  },
+  "agreement_by_domain": {
+    "academic": 1.0,
+    "administrative": 1.0,
+    "commerce": 1.0,
+    "legal": 1.0
+  },
+  "disagreements": []
+}

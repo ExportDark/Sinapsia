@@ -1,0 +1,102 @@
+{
+  "x001": {
+    "label": "EXCEPTION",
+    "reason": "no aplica al personal en comisión o licencia",
+    "garbled": false
+  },
+  "x002": {
+    "label": "OTHER",
+    "reason": "resto de formulario",
+    "garbled": true
+  },
+  "x003": {
+    "label": "OTHER",
+    "reason": "resto de formulario",
+    "garbled": true
+  },
+  "x004": {
+    "label": "EXCEPTION",
+    "reason": "salvo en los casos de la ley",
+    "garbled": false
+  },
+  "x005": {
+    "label": "OTHER",
+    "reason": "resto de tabla",
+    "garbled": true
+  },
+  "x006": {
+    "label": "EXCEPTION",
+    "reason": "deber con salvo (EXCEPTION gana el desempate)",
+    "garbled": false
+  },
+  "x007": {
+    "label": "EXCEPTION",
+    "reason": "deber con salvo autorización",
+    "garbled": false
+  },
+  "x008": {
+    "label": "EXCEPTION",
+    "reason": "no será aplicable para…",
+    "garbled": false
+  },
+  "x009": {
+    "label": "OTHER",
+    "reason": "resto de formulario",
+    "garbled": true
+  },
+  "x010": {
+    "label": "EXCEPTION",
+    "reason": "salvo las modalidades consignadas en la ley",
+    "garbled": false
+  },
+  "x011": {
+    "label": "EXCEPTION",
+    "reason": "a excepción de / con excepción de",
+    "garbled": false
+  },
+  "x012": {
+    "label": "EXCEPTION",
+    "reason": "excepto precio",
+    "garbled": false
+  },
+  "x013": {
+    "label": "EXCEPTION",
+    "reason": "salvo por lo previsto",
+    "garbled": false
+  },
+  "x014": {
+    "label": "EXCEPTION",
+    "reason": "excepto viáticos y pasajes",
+    "garbled": false
+  },
+  "x015": {
+    "label": "EXCEPTION",
+    "reason": "salvo situaciones justificadas",
+    "garbled": false
+  },
+  "x016": {
+    "label": "RULE",
+    "reason": "\"a salvo\" no es excepción; obligación de entregar otra prenda",
+    "garbled": false
+  },
+  "x017": {
+    "label": "EXCEPTION",
+    "reason": "salvo que conste autorización",
+    "garbled": false
+  },
+  "x018": {
+    "label": "EXCEPTION",
+    "reason": "no podrán… salvo en los casos siguientes",
+    "garbled": false
+  },
+  "x019": {
+    "label": "OTHER",
+    "reason": "respuesta de formulario",
+    "garbled": false
+  },
+  "x020": {
+    "label": "EXCEPTION",
+    "reason": "salvo las excepciones del lineamiento",
+    "garbled": false
+  }
+}

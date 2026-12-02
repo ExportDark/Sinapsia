@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from typing import TypeVar
 
 from pydantic import BaseModel
@@ -13,6 +14,16 @@ T = TypeVar("T", bound=BaseModel)
 
 class LLMError(RuntimeError):
     """The model could not give a valid answer (never carries secrets)."""
+
+
+class QuotaExhaustedError(LLMError):
+    """The API kept answering 429 after every retry: the daily quota is probably spent."""
+
+    def __init__(self, resets_at: datetime) -> None:
+        self.resets_at = resets_at
+        super().__init__(
+            f"Cuota agotada (429 persistente); se reinicia hacia {resets_at:%Y-%m-%d %H:%M} (hora del Pacífico)"
+        )
 
 
 @dataclass

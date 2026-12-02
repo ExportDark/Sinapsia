@@ -4,9 +4,9 @@
 
 | id | split | dominio | págs | oraciones | ruido | % ruido | listas unidas | fragmentos |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| tecnm_cap12_residencia | test_in | academic | 13 | 86 | 4 | 4.7 % | 0 | 18 |
-| sat_cartaporte_faq_aereo | test_out | logistics_tax | 31 | 510 | 165 | 32.4 % | 28 | 96 |
-| sat_cartaporte_faq_maritimo | test_out | logistics_tax | 37 | 589 | 166 | 28.2 % | 35 | 113 |
+| tecnm_cap12_residencia | test_in | academic | 13 | 86 | 6 | 7.0 % | 0 | 18 |
+| sat_cartaporte_faq_aereo | test_out | logistics_tax | 31 | 510 | 169 | 33.1 % | 28 | 96 |
+| sat_cartaporte_faq_maritimo | test_out | logistics_tax | 37 | 589 | 171 | 29.0 % | 35 | 113 |
 | sat_cartaporte_infografia_1 | test_out | logistics_tax | 2 | 7 | 1 | 14.3 % | 0 | 1 |
 | sat_cartaporte_infografia_2 | test_out | logistics_tax | 2 | 12 | 2 | 16.7 % | 0 | 2 |
 | sat_cartaporte_infografia_3 | test_out | logistics_tax | 2 | 14 | 1 | 7.1 % | 0 | 2 |
@@ -16,15 +16,15 @@
 | sat_cartaporte_infografia_7 | test_out | logistics_tax | 2 | 9 | 1 | 11.1 % | 0 | 2 |
 | sat_cartaporte_infografia_8 | test_out | logistics_tax | 2 | 8 | 1 | 12.5 % | 0 | 1 |
 | sat_cartaporte_infografia_9 | test_out | logistics_tax | 2 | 15 | 1 | 6.7 % | 0 | 2 |
-| fonacot_recursos_materiales | train | administrative | 73 | 696 | 215 | 30.9 % | 11 | 67 |
-| ley_lfpc | train | legal | 119 | 1267 | 41 | 3.2 % | 249 | 361 |
+| fonacot_recursos_materiales | train | administrative | 73 | 696 | 282 | 40.5 % | 11 | 67 |
+| ley_lfpc | train | legal | 119 | 1267 | 91 | 7.2 % | 249 | 361 |
 | ley_lft_titulo3 | train | legal | 457 | 174 | 0 | 0.0 % | 44 | 43 |
-| profeco_acuerdo_nacional_consumidores | train | commerce | 9 | 298 | 151 | 50.7 % | 255 | 90 |
-| profeco_contrato_empeno | train | commerce | 9 | 157 | 6 | 3.8 % | 42 | 52 |
-| profeco_distintivo_digital | train | commerce | 4 | 79 | 1 | 1.3 % | 39 | 28 |
-| profeco_etica_ecommerce | train | commerce | 5 | 91 | 4 | 4.4 % | 34 | 34 |
-| se_ingreso_personal | train | administrative | 205 | 1987 | 312 | 15.7 % | 207 | 311 |
-| se_tramites_pago | train | administrative | 310 | 2961 | 638 | 21.5 % | 297 | 440 |
+| profeco_acuerdo_nacional_consumidores | train | commerce | 9 | 298 | 155 | 52.0 % | 255 | 90 |
+| profeco_contrato_empeno | train | commerce | 9 | 157 | 14 | 8.9 % | 42 | 52 |
+| profeco_distintivo_digital | train | commerce | 4 | 79 | 2 | 2.5 % | 39 | 28 |
+| profeco_etica_ecommerce | train | commerce | 5 | 91 | 5 | 5.5 % | 34 | 34 |
+| se_ingreso_personal | train | administrative | 205 | 1987 | 520 | 26.2 % | 207 | 311 |
+| se_tramites_pago | train | administrative | 310 | 2961 | 830 | 28.0 % | 297 | 440 |
 | tecnm_cap05_evaluacion | train | academic | 16 | 153 | 4 | 2.6 % | 0 | 24 |
 | tecnm_cap08_movilidad | train | academic | 7 | 51 | 3 | 5.9 % | 0 | 9 |
 | tecnm_cap16_distancia | train | academic | 15 | 88 | 1 | 1.1 % | 0 | 23 |
@@ -35,12 +35,12 @@
 
 | split | dominio | documentos | oraciones sin ruido | ruido |
 |---|---|---:|---:|---:|
-| test_in | academic | 1 | 82 | 4 |
-| test_out | logistics_tax | 11 | 853 | 342 |
+| test_in | academic | 1 | 80 | 6 |
+| test_out | logistics_tax | 11 | 844 | 351 |
 | train | academic | 5 | 422 | 12 |
-| train | administrative | 3 | 4479 | 1165 |
-| train | commerce | 4 | 463 | 162 |
-| train | legal | 2 | 1400 | 41 |
+| train | administrative | 3 | 4012 | 1632 |
+| train | commerce | 4 | 449 | 176 |
+| train | legal | 2 | 1350 | 91 |
 
 ## Motivos de ruido
 
@@ -48,41 +48,43 @@
 |---|---:|
 | too_short | 839 |
 | no_verb_no_closing | 632 |
+| title_only | 519 |
 | proper_names | 200 |
 | digits_symbols | 48 |
+| form_remnant | 23 |
 | table_row | 7 |
 
 ## 15 ejemplos de ruido al azar (¿se tiró alguna regla real?)
 
-- `sat_cartaporte_faq_maritimo` p. 8 **[too_short]**: CP Ubicación
-- `sat_cartaporte_faq_maritimo` p. 8 **[too_short]**: Número estación
-- `sat_cartaporte_faq_maritimo` p. 9 **[too_short]**: Matrícula
-- `sat_cartaporte_faq_maritimo` p. 9 **[too_short]**: Nombre Estación
-- `fonacot_recursos_materiales` p. 28 **[no_verb_no_closing]**: Calendario de eventos FO-CON-06,
-- `fonacot_recursos_materiales` p. 62 **[too_short]**: Organización de documentos
-- `fonacot_recursos_materiales` p. 70 **[too_short]**: Finiquito.
-- `sat_cartaporte_faq_aereo` p. 9 **[too_short]**: Placa de vehículo
-- `se_tramites_pago` p. 94 **[no_verb_no_closing]**: Tipo de procedimiento: Sustantivo de operación Alto Impacto: Si No X
-- `se_tramites_pago` p. 148 **[too_short]**: Para modificación interna
-- `se_tramites_pago` p. 199 **[too_short]**: Objetivo
-- `se_tramites_pago` p. 252 **[too_short]**: Resultado.
-- `se_tramites_pago` p. 307 **[too_short]**: Fin del procedimiento.
-- `se_tramites_pago` p. 308 **[no_verb_no_closing]**: Correo electrónico con la notificación que emite el MASCP de la Resolución de la SHCP Gestión de Autorizaciones Presupuestarias Presupuestarias
-- `se_tramites_pago` p. 308 **[too_short]**: 2 Resultado
+- `se_ingreso_personal` p. 77 **[title_only]**: DRL: Dirección de Relaciones Laborales.
+- `se_ingreso_personal` p. 89 **[title_only]**: La Dirección de Ingreso y Concursos del SPC registra anualmente los Programas de Servicio Social y/o Prácticas Profesionales, ante Instituciones Educativas Públicas y Privadas.
+- `se_ingreso_personal` p. 110 **[too_short]**: Fin del procedimiento
+- `se_ingreso_personal` p. 138 **[too_short]**: Fin del procedimiento.
+- `se_ingreso_personal` p. 189 **[title_only]**: DESC: Departamento de Estructuras del Sector Coordinado.
+- `sat_cartaporte_infografia_9` p. 1 **[too_short]**: http://omawww.sat.gob.mx/cartaporte
+- `fonacot_recursos_materiales` p. 3 **[too_short]**: Usuarios Externos: ......................................................................................
+- `fonacot_recursos_materiales` p. 12 **[digits_symbols]**: 27 de junio de 2017.
+- `fonacot_recursos_materiales` p. 19 **[too_short]**: Envío de correspondencia
+- `fonacot_recursos_materiales` p. 62 **[too_short]**: Transferencia primaria
+- `sat_cartaporte_faq_aereo` p. 9 **[too_short]**: Cantidad
+- `sat_cartaporte_faq_aereo` p. 9 **[too_short]**: Nombre Estación
+- `sat_cartaporte_faq_aereo` p. 10 **[too_short]**: Valor Mercancía
+- `se_tramites_pago` p. 205 **[too_short]**: Firmas
+- `ley_lfpc` p. 93 **[too_short]**: Primero.
 
 ## 5 ejemplos con section_ref de artículo (de 641)
 
-- `profeco_distintivo_digital` p. 3 **[Art. 8]**: Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: Copia de la constancia vigente de su inscripción en el registro del Sistema de Información Empresarial Mexicano (SIEM), de la Secretaría de Economía;
-- `profeco_distintivo_digital` p. 3 **[Art. 8]**: Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: Haberse adherido al Código de Ética en materia de Comercio Electrónico implementado por la Procuraduría o, en su caso, presentar el código de ética que lo rige…
-- `ley_lfpc` p. 5 **[Art. 11]**: El consumidor que al adquirir un bien haya entregado una cantidad como depósito por su envase o empaque, tendrá derecho a recuperar, en el momento de su devolución, la suma íntegra que haya erogado por ese concepto.
-- `ley_lfpc` p. 22 **[Art. 63 QUATER]**: Serán causas de revocación de la autorización otorgada al proveedor, las siguientes: Por cambio de objeto social, liquidación, concurso mercantil o disolución del proveedor.
-- `ley_lfpc` p. 46 **[Art. 113]**: Previo reconocimiento de la personalidad y de la relación contractual entre las partes el conciliador expondrá a las partes un resumen de la reclamación y del informe presentado, señalando los elementos comunes y los puntos de controversia, y las exhortará para llegar a un arreglo.
+- `profeco_distintivo_digital` p. 2 **[Art. 8]**: Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: No tener adeudos de pago de multas impuestas por esta Procuraduría, derivado de los procedimientos desahogados y por resolución definitiva dictada por esta Pro…
+- `ley_lft_titulo3` p. 22 **[Art. 60]**: Jornada nocturna es la comprendida entre las veinte y las seis horas.
+- `ley_lft_titulo3` p. 27 **[Art. 97]**: Los salarios mínimos no podrán ser objeto de compensación, descuento o reducción, salvo en los casos siguientes: Pago de abonos para cubrir créditos otorgados o garantizados por el Instituto a que se refiere el artículo 103 Bis de esta Ley, destinados a la adquisición de bienes de consumo duradero o…
+- `ley_lft_titulo3` p. 31 **[Art. 124]**: Para los efectos de este capítulo, se entiende por salario la cantidad que perciba cada trabajador en efectivo por cuota diaria.
+- `ley_lfpc` p. 18 **[Art. 56]**: Tratándose de servicios, lo anterior no será aplicable si la fecha de prestación del servicio se encuentra a diez días hábiles o menos de la fecha de la orden de compra.
 
 ## 3 ejemplos con section_title (de 9372 oraciones con título)
 
-- `se_ingreso_personal` p. 153 **[4. FUNDAMENTO JURÍDICO]**: Numeral 325, 326, 327, 330, 333, 336, 337, 339, 371, 372 y 373 de las Disposiciones en las materias de Recursos Humanos y del Servicio Profesional de Carrera, a…
-- `sat_cartaporte_faq_aereo` p. 17 **[CFDI (PCCFDI)?]**: Fundamento: Artículos 29 y 29-A del CFF, reglas 2.7.1.8., 2.7.7.1.1. y 2.7.7.1.2. de la RMF para 2024, reglas 2.4.12. y 3.1.33. de las RGCE para 2024.
-- `ley_lfpc` p. 28 **[Capítulo VII De las operaciones a crédito]**: El vendedor que hubiera entregado la cosa tendrá derecho a exigir por el uso de ella el pago de un alquiler o renta y, en su caso, una compensación por el demér…
+- `se_ingreso_personal` p. 129 **[Dirección de Relaciones Laborales]**: Recibe de la Oficina del Abogado General la validación de los expedientes.
+- `se_tramites_pago` p. 269 **[DIAGRAMA DE FLUJO / Dirección de Organización y / Subdirección de Seguimiento a la]**: Notifica a la Subdirección de Seguimiento a la Mejora Envía a través del SICODIC la notificación del las observaciones sea congruente con el dictamen dictamen a…
+- `ley_lfpc` p. 90 **[TRANSITORIO]**: México, D.F., a 8 de diciembre de 2011.- El Procurador Federal del Consumidor, Bernardo Altamirano Rodríguez.- Rúbrica.
 
 ## Unidades de lista elegibles para muestreo (máx. 3 por introducción)
 
@@ -103,6 +105,6 @@
 
 ## 3 ejemplos de unidades de lista con introducción recortada (de 186)
 
-- `profeco_acuerdo_nacional_consumidores` p. 3 (191 car. de introducción): estatal y municipal; órganos constitucionalmente autónomos; universidades y múltiples integrantes de la sociedad civil que a hasta marzo de 2018 suman 243 instrumentos jurídicos formalizados: Gobierno del Estado de Jalisco
-- `profeco_acuerdo_nacional_consumidores` p. 8 (155 car. de introducción): responsable e inteligente de los productos y servicios, así como de los programas y aplicaciones implementados por la PROFECO, entre los que se encuentran: Registro Público para Evitar Publicidad.
-- `ley_lfpc` p. 60 (243 car. de introducción): podrá autorizar la salida voluntaria de los sistemas de ahorro para el retiro de las instituciones de crédito que por ministerio de ley participen en los sistemas de ahorro para el retiro, siempre y cuando se cumplan los siguientes requisitos: Que exista solicitud por escrito de la persona interesada dirigida a la Comisión, en la cual aquélla exponga las causas o motivos por los cuales solicita la autorización para dejar de participar en los sist…
+- `profeco_acuerdo_nacional_consumidores` p. 4 (191 car. de introducción): estatal y municipal; órganos constitucionalmente autónomos; universidades y múltiples integrantes de la sociedad civil que a hasta marzo de 2018 suman 243 instrumentos jurídicos formalizados: H. Ayuntamiento de Río Bravo, Tamaulipas
+- `profeco_acuerdo_nacional_consumidores` p. 6 (191 car. de introducción): estatal y municipal; órganos constitucionalmente autónomos; universidades y múltiples integrantes de la sociedad civil que a hasta marzo de 2018 suman 243 instrumentos jurídicos formalizados: Sistema para el Desarrollo Integral de la Familia del Estado de Guerrero
+- `sat_cartaporte_faq_aereo` p. 30 (200 car. de introducción): debe emitir la factura electrónica de tipo ingreso con complemento Carta Porte; por otro lado, si dicha empresa contrata a la línea aérea para el traslado de tus mercancías se debe hacer lo siguiente: La aerolínea que realiza el traslado será la que emita la factura electrónica de tipo ingreso con el complemento Carta Porte.

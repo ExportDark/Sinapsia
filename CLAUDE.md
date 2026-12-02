@@ -53,7 +53,7 @@ python scripts/ingest_corpus.py         # ingesta data/raw/ a SQLite y escribe r
 Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 
 ## Configuración y secretos
-- `backend/.env` (copiar de `.env.example`): `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_RPM`, rutas.
+- `backend/.env` (copiar de `.env.example`): `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODEL_LABEL`, `GEMINI_MODEL_GENERATE`, `GEMINI_RPM`, rutas.
 - **La API key nunca va en código, logs, tests, docs ni en la app.** Es `SecretStr`; no la imprimas ni la leas en voz alta. Para comprobar que existe, informa solo "presente / vacía".
 - `.env` está en `.gitignore`. No lo commitees.
 

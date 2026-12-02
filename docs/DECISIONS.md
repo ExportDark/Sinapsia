@@ -41,7 +41,7 @@ PDF o texto pegado → limpieza → segmentación (oraciones + fragmentos)
 - **Guiones de corte:** al final de línea se une solo si la palabra resultante aparece en otro lugar del documento o es una palabra española conocida (`wordfreq`, zipf ≥ 1.0); si no, se deja `A – B` (`Académico – siempre`).
 - **Encabezados y pies repetidos:** además de ≥ 50 % de las páginas, se quitan líneas de borde de página repetidas en ≥ 3 páginas y las de **prefijo repetido** aunque cambie el final (texto antes del primer `:`, p. ej. `Procedimiento: …`; o las 3 primeras palabras si la línea está en mayúsculas, p. ej. `MANUAL DE PROCEDIMIENTOS …`), siempre en la misma posición relativa de la página.
 - **Títulos:** los encabezados de título/capítulo/sección no son oraciones (no se etiquetan), pero **no se pierden**: se guardan como `section_title` (encabezados consecutivos unidos con ` / `) de las oraciones y fragmentos que les siguen, hasta el próximo grupo de encabezados. El `section_title` de un fragmento es el de su primera oración nueva (no la de solape).
-- **Filtro de ruido:** una sola función `is_noise(text, *, is_list_unit=False) -> (bool, motivo)` (`app/services/ingestion/noise.py`), la misma en la preparación del dataset y en la inferencia. **Marca sin borrar** (`sentences.is_noise`, `noise_reason`). Criterios, en orden: `too_short` (una sola palabra; o menos de 4 palabras **sin verbo conjugado aparente o sin cierre**; no aplica a unidades de lista unidas; así `No procede.` y `Queda prohibido fumar.` no son ruido), `digits_symbols` (alta proporción de dígitos o símbolos), `table_row` (muchos tokens cortos o números sueltos) y `no_verb_no_closing` (sin cierre de oración y sin verbo conjugado aparente; la detección de verbo es generosa a propósito: ante la duda, no es ruido). **Unidades de lista unidas:** se juzga solo el inciso (el texto tras `list_intro`) y solo por `digits_symbols`, `table_row` o `proper_names` (lista de nombres propios: una marca de entidad —`S.A.`, `A.C.`, `&`, sigla o código entre paréntesis—, sin verbo claro y ≥ 80 % de palabras con mayúscula inicial; un nombre sin marca, un requisito en Title Case o la definición de una sigla no son ruido). Un requisito, documento o paso (`Requisitos: Acta de nacimiento`) nunca es ruido por no tener verbo ni cierre. Los fragmentos conservan el texto completo (§15.1).
+- **Filtro de ruido:** una sola función `is_noise(text, *, is_list_unit=False) -> (bool, motivo)` (`app/services/ingestion/noise.py`), la misma en la preparación del dataset y en la inferencia. **Marca sin borrar** (`sentences.is_noise`, `noise_reason`). Criterios, en orden: `too_short` (una sola palabra; o menos de 4 palabras **sin verbo conjugado aparente o sin cierre**; no aplica a unidades de lista unidas; así `No procede.` y `Queda prohibido fumar.` no son ruido), `digits_symbols` (alta proporción de dígitos o símbolos), `table_row` (muchos tokens cortos o números sueltos) y `no_verb_no_closing` (sin cierre de oración y sin verbo conjugado aparente; la detección de verbo es generosa a propósito: ante la duda, no es ruido). Dos criterios más, solo para oraciones sueltas y sin verbo aparente (ni infinitivo): `form_remnant` (campo en blanco `____` o código de formato al inicio, como `FO-CON-02,` o `S/N`) y `title_only` (≥ 3 palabras de contenido, ≥ 80 % con mayúscula inicial: encabezados, glosarios de siglas, citas de fundamento y bloques de firmas). Comprobados contra la lista de reglas cortas y las unidades de lista del corpus: no tocan reglas ni pasos reales. El texto basura que aun así pase lo marca Gemini con `garbled` (§3). **Unidades de lista unidas:** se juzga solo el inciso (el texto tras `list_intro`) y solo por `digits_symbols`, `table_row` o `proper_names` (lista de nombres propios: una marca de entidad —`S.A.`, `A.C.`, `&`, sigla o código entre paréntesis—, sin verbo claro y ≥ 80 % de palabras con mayúscula inicial; un nombre sin marca, un requisito en Title Case o la definición de una sigla no son ruido). Un requisito, documento o paso (`Requisitos: Acta de nacimiento`) nunca es ruido por no tener verbo ni cierre. Los fragmentos conservan el texto completo (§15.1).
 
 ## 3. Clasificador (red neuronal propia)
 
@@ -71,10 +71,22 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
    - `RULE`: "El arrendador entregará el inmueble en condiciones de uso a más tardar en la fecha pactada." · "Las quejas serán atendidas por el comité de ética de la empresa."
    - `PROCESS`: "El analista recibe la solicitud y la turna al área de crédito." · "Registrar el expediente en el sistema y asignar un folio."
 4. **Modificadores** como "previa aprobación de…" dentro de un paso no vuelven `CONDITION` a la oración.
-5. **`OTHER` solo para lo que no aporta al grafo:** transitorios, vigencia, objetivos, alcances, referencias de flujo ("Inicio", "Fin del procedimiento") y frases que solo enuncian una cifra. Las competencias o responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son `PROCESS`, o `RULE` si llevan marca de deber. Una norma sobre cómo se fija o actualiza un monto es `RULE`. **Ante la duda entre `OTHER` y otra clase, elige la otra**, porque `OTHER` se filtra.
-   - `OTHER`: "Estas disposiciones entrarán en vigor al día siguiente de su publicación." · "La cuota mensual es de $1,250.00."
+5. **`OTHER` solo para lo que no aporta al grafo:** objetivos, alcances, referencias de flujo ("Inicio", "Fin del procedimiento", "Regresa a la actividad 6"), antecedentes y fragmentos cortados. Las competencias o responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son `PROCESS`, o `RULE` si llevan marca de deber. **Ante la duda entre `OTHER` y otra clase, elige la otra**, porque `OTHER` se filtra; esa duda se resuelve con las reglas 6 a 10.
    - `PROCESS`: "Corresponde a la Dirección de Sistemas autorizar las altas de usuarios." · "La gerencia de calidad es responsable de resguardar los registros de auditoría."
-   - `RULE`: "El monto de la penalización se actualizará cada año conforme al índice de precios."
+6. **Montos y valores.** Una norma con mecanismo o responsable (cómo, cuándo o quién fija o actualiza algo) es `RULE`; un enunciado que solo fija o informa un valor es `OTHER`, aunque esté en un transitorio.
+   - `RULE`: "La Comisión fijará cada enero el monto de la cuota con base en la inflación del año anterior." · "El monto de la penalización se actualizará cada año conforme al índice de precios."
+   - `OTHER`: "TERCERO.- La cuota de inscripción se actualiza para quedar en $1,850.00." · "La cuota mensual es de $1,250.00."
+7. **Vigencia, entrada en vigor, derogaciones y publicación** son `OTHER`.
+   - `OTHER`: "Se derogan las disposiciones que se opongan al presente reglamento." · "El presente acuerdo se publicará en el Diario Oficial y entrará en vigor el día siguiente."
+8. **Principios abstractos y definiciones** ("se rige por los principios de…", "se entiende por…", "para efectos de…") son `OTHER`. Si una lista cuelga de una introducción de deber ("Son obligaciones del proveedor:", "deberá:"), cada inciso es `RULE`.
+   - `OTHER`: "El servicio se rige por los principios de transparencia, equidad y mejora continua." · "Para efectos de este contrato, se entiende por equipo el bien descrito en el anexo."
+   - `RULE`: "Son obligaciones del proveedor: Entregar la factura al cliente." · "El huésped deberá: Presentar una identificación vigente al registrarse."
+9. **Permisos** ("podrá") **y compromisos** ("se comprometen a…") son `RULE`.
+   - `RULE`: "Los socios podrán solicitar la devolución de sus aportaciones." · "Las partes se comprometen a mantener la confidencialidad de la información."
+10. **Fragmentos cortados o que solo dicen una cifra** son `OTHER`.
+    - `OTHER`: "equivalente a $3,200.00 mensuales." · "de conformidad con lo establecido en el."
+
+**Texto basura (`garbled`).** Además de la clase, `label_batch` devuelve un booleano `garbled`: `true` si no se entiende la oración por estar cortada, incoherente o ser restos de tabla, formulario o diagrama. Las oraciones con `garbled = true` no entran a entrenamiento, validación ni prueba (se cuentan por documento); en su lugar llevan `OTHER`. Un texto truncado pero comprensible no es `garbled`.
 
 ### Modelo
 
@@ -87,7 +99,7 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 ### Uso dentro del sistema
 
 - **Ruido (§2):** las oraciones con `is_noise` no pasan por la red: en inferencia se tratan como `OTHER` (`sent_to_llm = false`). No se etiquetan con Gemini ni entran a entrenamiento, validación o prueba.
-- **Filtro:** solo se omite una oración si la red dice `OTHER` con confianza ≥ umbral (inicial 0.6, calibrar en validación). Todo lo demás va a Gemini.
+- **Filtro (a nivel de fragmento):** a Gemini se le envía un fragmento completo si al menos una de sus oraciones **no** es `OTHER` con confianza ≥ umbral (inicial 0.6, calibrar en validación). Solo se omiten los fragmentos donde **todas** las oraciones son `OTHER` seguras. Así los montos y vigencias siguen llegando como contexto de la regla vecina.
 - **Pista:** la clase predicha se incluye en el prompt de extracción.
 - Así, en un dominio desconocido el sistema solo pierde ahorro, nunca reglas.
 
@@ -125,7 +137,8 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 ## 5. Modelo de lenguaje (Gemini)
 
 - Interfaz `LLMProvider`; implementación `GeminiProvider` con el SDK oficial `google-genai`.
-- Variables en `backend/.env`: `GEMINI_API_KEY`, `GEMINI_MODEL` (un modelo Flash con cuota gratuita). Nunca en código, logs ni en la app.
+- Variables en `backend/.env`: `GEMINI_API_KEY`, y un modelo por tarea: `GEMINI_MODEL_LABEL` (etiquetado y validación; `gemini-3.5-flash`), `GEMINI_MODEL_GENERATE` (sintéticos; `gemini-3.5-flash-lite`) y `GEMINI_MODEL` (por defecto para lo demás: extracción, relaciones, RAG). El etiquetado completo usa solo `GEMINI_MODEL_LABEL`, sin mezclar modelos. Nunca en código, logs ni en la app.
+- **Cuota diaria:** los procesos largos (etiquetado, sintéticos) guardan un checkpoint en disco. Si el 429 persiste (cuota agotada), guardan el avance, se detienen e informan cuándo se reinicia la cuota; al volver a correr, siguen donde quedaron.
 - Salida estructurada con esquema JSON, validada con Pydantic. Reintentos con backoff ante 429 y errores transitorios.
 - Límite de peticiones por minuto configurable.
 - **Caché en disco** por hash de (modelo + prompt): reprocesar no gasta cuota.
@@ -291,7 +304,7 @@ Huecos detectados al preparar la base y la decisión tomada. Si alguna se contra
 9. **ChromaDB.** Dos colecciones, `chunks` y `nodes`, espacio coseno, embeddings calculados por nosotros (no por Chroma).
 10. **API.** `POST /documents` y `POST /documents/text` devuelven `{document_id, job_id}`. Errores en el formato de FastAPI (`{"detail": ...}`). `document_id` es opcional en `/graph` (sin él, grafo completo). Tamaño máximo de PDF: 20 MB.
 11. **CSV de prueba.** Columnas `id, domain, text, gemini_label, human_label`, para poder unirlo de vuelta al JSONL.
-12. **Configuración.** `GEMINI_MODEL` lo elige el usuario en `.env` (ejemplo: `gemini-3.5-flash-lite`; `gemini-2.5-flash` ya no está disponible para cuentas nuevas); `GEMINI_RPM=10` por defecto.
+12. **Configuración.** `GEMINI_MODEL`, `GEMINI_MODEL_LABEL` y `GEMINI_MODEL_GENERATE` los elige el usuario en `.env` (ejemplos: `gemini-3.5-flash-lite`, `gemini-3.5-flash`; `gemini-2.5-flash` ya no está disponible para cuentas nuevas); `GEMINI_RPM=10` por defecto.
 13. **Métricas vs. modelo final.** Las métricas reportadas salen siempre del modelo entrenado sin los dominios de prueba. El reentrenamiento con todo solo produce el modelo que se usa en la app.
 14. **Detalles de la ingesta (día 1).**
     - Los PDFs se guardan en `data/raw/<split>/<domain>/<id>.pdf` con `split` ∈ `train | test_in | test_out` y `domain` según el punto 5; `data/sources.yaml` es la lista de fuentes y `data/raw/manifest.json` el registro de lo descargado.

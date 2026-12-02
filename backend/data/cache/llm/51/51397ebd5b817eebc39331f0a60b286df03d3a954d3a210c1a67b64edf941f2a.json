@@ -1,0 +1,104 @@
+{
+  "labels": [
+    {
+      "id": 1,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 2,
+      "label": "OTHER",
+      "garbled": true
+    },
+    {
+      "id": 3,
+      "label": "OTHER",
+      "garbled": true
+    },
+    {
+      "id": 4,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 5,
+      "label": "OTHER",
+      "garbled": true
+    },
+    {
+      "id": 6,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 7,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 8,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 9,
+      "label": "OTHER",
+      "garbled": true
+    },
+    {
+      "id": 10,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 11,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 12,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 13,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 14,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 15,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 16,
+      "label": "RULE",
+      "garbled": false
+    },
+    {
+      "id": 17,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 18,
+      "label": "EXCEPTION",
+      "garbled": false
+    },
+    {
+      "id": 19,
+      "label": "OTHER",
+      "garbled": false
+    },
+    {
+      "id": 20,
+      "label": "EXCEPTION",
+      "garbled": false
+    }
+  ]
+}

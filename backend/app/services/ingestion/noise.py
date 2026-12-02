@@ -20,6 +20,7 @@ MIN_CAPITAL_SHARE = 0.80  # list of proper names: share of capitalized words (pl
 # "Elabora" -> "elaborar", "Turna" -> "turnar": the first word is a verb if its infinitive is known.
 # Deliberately low: a noun that slips through is harmless, a lost procedure step is not.
 MIN_INFINITIVE_ZIPF = 1.5
+MIN_TITLE_WORDS = 3  # title-like text: at least this many content words, mostly capitalized, no verb
 
 # Spanish function words: short tokens that do not make a "cell-like" row.
 _FUNCTION_WORDS = {
@@ -170,6 +171,8 @@ _CUE_START = re.compile(
 _CLOSING = re.compile(r"[.;:?!…][\"'”’»)\]]*\s*$")
 _WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*", re.UNICODE)
 _NUMBER = re.compile(r"^[\d.,/:%$-]+$")
+_BLANKS = re.compile(r"_{3,}")  # "Desempeño Extemporáneo_____%": a form field, never prose
+_CODE_START = re.compile(r"^[A-ZÁÉÍÓÚÑ]{1,6}(?:[-/][A-Z0-9]{1,8})+\b")  # "FO-CON-02, …", "S/N …"
 _PUNCT_OK = set(".,;:¿?¡!()\"'“”‘’-–—/")
 
 
@@ -212,6 +215,13 @@ def _first_word_is_verb(text: str) -> bool:
     else:
         return False
     return any(zipf_frequency(stem + end, "es") >= MIN_INFINITIVE_ZIPF for end in endings)
+
+
+def _first_word_is_infinitive(text: str) -> bool:
+    """A step written as an infinitive ("Aplicar las competencias…", "Registrar el trámite")."""
+    m = _FIRST_WORD.match(text.strip())
+    word = m.group(0).lower() if m else ""
+    return len(word) >= 5 and word.endswith(("ar", "er", "ir")) and zipf_frequency(word, "es") >= MIN_INFINITIVE_ZIPF
 
 
 def has_apparent_verb(text: str, *, strict: bool = False) -> bool:
@@ -259,6 +269,15 @@ def _looks_like_names(body: str) -> bool:
     return sum(w[0].isupper() for w in words) / len(words) >= MIN_CAPITAL_SHARE
 
 
+def _looks_like_title(text: str) -> bool:
+    """A heading closed with a period ("Dirección de Administración de Remuneraciones."): no verb,
+    and almost every content word capitalized. A rule is rarely written in Title Case."""
+    words = [w for w in _WORD.findall(text) if len(w) > 3 and w.lower() not in _FUNCTION_WORDS]
+    if len(words) < MIN_TITLE_WORDS or has_apparent_verb(text) or _first_word_is_infinitive(text):
+        return False
+    return sum(w[0].isupper() for w in words) / len(words) >= MIN_CAPITAL_SHARE
+
+
 def _item_body(text: str, list_intro: str | None) -> str:
     """The item of a joined list unit (the unit is `list_intro + " " + item`)."""
     if list_intro and text.startswith(list_intro):
@@ -295,4 +314,8 @@ def is_noise(text: str, *, is_list_unit: bool = False, list_intro: str | None = 
         return True, "table_row"
     if not _CLOSING.search(text) and not has_apparent_verb(text):
         return True, "no_verb_no_closing"
+    if (_BLANKS.search(text) or _CODE_START.match(text)) and not has_apparent_verb(text):
+        return True, "form_remnant"
+    if _looks_like_title(text):
+        return True, "title_only"
     return False, None

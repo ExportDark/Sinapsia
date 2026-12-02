@@ -18,6 +18,11 @@ from app.services.ingestion.noise import is_noise
         ("Total Distancia Recorrida Ubicación (Origen)", "no_verb_no_closing"),
         ("Número de permiso SICT", "no_verb_no_closing"),
         ("Control: SE-PR-O-710-04 Página: 3 de 7", "no_verb_no_closing"),
+        ("FO-CON-02, Constancia de existencias.", "form_remnant"),  # form code, no verb
+        ("S/N Subdirección de Departamento de trámite a modificar.", "form_remnant"),
+        ("11 d)] Desempeño Extemporáneo_____% [Claus.", "form_remnant"),  # blank field, no verb
+        ("Dirección de Administración de Remuneraciones.", "title_only"),  # heading with a period
+        ("SFP: Secretaria de la Función Pública.", "title_only"),  # acronym glossary entry
     ],
 )
 def test_table_remnants_are_flagged(text: str, reason: str) -> None:
@@ -35,6 +40,12 @@ def test_table_remnants_are_flagged(text: str, reason: str) -> None:
         "Cuando determine la División de Estudios Profesionales, en colaboración con el coordinador, tomando en",  # cut condition
         "Salvo que el alumno cuente con autorización previa del comité académico del plantel",
         "Elabora propuesta de oficio",  # PROCESS step, verb first, no determiner
+        "Aplicar las competencias en el uso de las Tecnologías de la Información y las Comunicaciones.",  # infinitive
+        "Registrar el trámite en el sistema.",
+        "Prohibido fumar en las instalaciones.",
+        "El monto del préstamo se realizará en: Efectivo_______ o a la cuenta bancaria del consumidor.",  # blank, verb
+        "NOM-179-SCFI-2016 establece los requisitos del servicio.",  # code first, has a verb
+        "Queda prohibido el acceso a menores de edad.",
         "Turna oficio al área responsable",  # "turna" is a PROCESS cue in DECISIONS §3
         "Para tal efecto, con fundamento en el artículo 24, fracciones XI y XII, la PROFECO inició el "
         "13 de mayo de 2014, la celebración de acuerdos con: Empresa Uno",  # many numbers, still a sentence

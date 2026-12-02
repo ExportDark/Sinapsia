@@ -9,7 +9,9 @@ from __future__ import annotations
 import random
 import time
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 from google import genai
@@ -18,12 +20,19 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 
-from .base import LLMError, LLMProvider, T
+from .base import LLMError, LLMProvider, QuotaExhaustedError, T
 from .cache import DiskCache
 
 MAX_TRANSIENT_RETRIES = 5  # 429 / 5xx / network errors per attempt
 MAX_INVALID_ANSWERS = 3  # answers that fail validation before giving up
 BASE_DELAY = 4.0  # seconds; doubled on every retry (4, 8, 16, 32, 64)
+QUOTA_TZ = ZoneInfo("America/Los_Angeles")  # Gemini daily quotas reset at midnight Pacific time
+
+
+def next_quota_reset(now: datetime | None = None) -> datetime:
+    """Next midnight in Pacific time, when the daily quota starts over."""
+    now = (now or datetime.now(QUOTA_TZ)).astimezone(QUOTA_TZ)
+    return (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 class GeminiProvider(LLMProvider):
@@ -50,12 +59,13 @@ class GeminiProvider(LLMProvider):
         self._last_call: float | None = None
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> GeminiProvider:
+    def from_settings(cls, settings: Settings, model: str | None = None) -> GeminiProvider:
+        """`model` picks the model of a task (e.g. `settings.gemini_model_label`); default `GEMINI_MODEL`."""
         if not settings.llm_configured or settings.gemini_api_key is None:
             raise LLMError("GEMINI_API_KEY está vacía: configúrala en backend/.env")
         return cls(
             api_key=settings.gemini_api_key.get_secret_value(),
-            model=settings.gemini_model,
+            model=model or settings.gemini_model,
             rpm=settings.gemini_rpm,
             cache=DiskCache(settings.llm_cache_dir),
         )
@@ -118,6 +128,8 @@ class GeminiProvider(LLMProvider):
             except httpx.HTTPError as exc:
                 reason = type(exc).__name__
             if attempt == MAX_TRANSIENT_RETRIES:
+                if reason == "HTTP 429":
+                    raise QuotaExhaustedError(next_quota_reset())
                 raise LLMError(f"Gemini no respondió tras {MAX_TRANSIENT_RETRIES} reintentos ({reason})")
             self.stats.retries += 1
             self._sleep(BASE_DELAY * 2**attempt + self._jitter())

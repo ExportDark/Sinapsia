@@ -28,7 +28,7 @@
 - [ ] Curva de aprendizaje (25/50/75/100 %)
 - [ ] En dominio vs. fuera de dominio
 - [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo)
-- [ ] Integración como filtro con umbral calibrado (inicial 0.6)
+- [ ] Integración como filtro por fragmento con umbral calibrado (inicial 0.6)
 - [ ] Reentrenamiento final con todo (guardar aparte)
 
 ## Día 4 — Extracción y motor de conocimiento
