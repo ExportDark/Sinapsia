@@ -92,7 +92,7 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 
 - Entrada: embedding de `intfloat/multilingual-e5-small` (384 dims, congelado, normalizado, prefijo `passage: `).
 - MLP: `Linear(384→256) + ReLU + Dropout(0.3) → Linear(256→128) + ReLU + Dropout(0.3) → Linear(128→5)`.
-- Entrenamiento: CrossEntropy con pesos por clase, Adam (lr 1e-3), early stopping por F1 macro en validación, semilla fija.
+- Entrenamiento: CrossEntropy con pesos por clase, Adam (lr 1e-3), early stopping por F1 macro en la partición de validación de cada pliegue (validación cruzada de 5 particiones, §4), semilla fija.
 - **Baseline:** regresión logística (scikit-learn) sobre los mismos embeddings.
 - Configuración inicial; se puede ajustar con resultados.
 
@@ -109,6 +109,7 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 
 - Etiquetado por **destilación con Claude como maestro** (proyecto a $0, sin facturación): Claude etiqueta **todo el train** con la guía del §3, en **lotes de 100**, releyendo la guía al inicio de cada lote, y guarda cada lote al terminarlo (reanudable). `label_source = claude`, con la versión de la guía (hash de `GUIDE`) en cada registro; marca `garbled` igual que lo hacía Gemini. **Por qué:** Flash gratis da solo 20 solicitudes por día (≈ 4 días solo para etiquetar). Antes de empezar se validó al maestro: Claude vuelve a etiquetar las 70 oraciones de validación (50 nuevas + 20 de excepción) y se mide el acuerdo contra Flash (**≥ 90 %** para continuar). Las 350 etiquetas que alcanzó a hacer Flash se conservan aparte (`flash_real_labels.jsonl`) solo para reportar el acuerdo Claude vs. Flash; todo train queda con un solo maestro.
 - Máximo **~800 oraciones por dominio** (muestreo estratificado por documento) para que ningún dominio domine.
+- **Reales minadas (clases escasas):** EXCEPTION y CONDITION casi no aparecen en los documentos, así que el train real se complementa con oraciones que **quedaron fuera por el tope** (limpias, sin ruido, deduplicadas, sin textos de la prueba) y que contienen marcadores de excepción ("salvo", "excepto", "a menos que", "con excepción de", "no estará obligado", "no será aplicable", "no aplica", "exceptuad…") o de requisito ("para … deberá/debe/se requiere", "siempre que", "siempre y cuando", "requisito", "cumplir con"); máximo ~150 por dominio. Las etiqueta Claude con la guía vigente (incluida la regla "Siempre que X, [efecto]" = `RULE`) y entran a train con `label_source = claude_mined`. **Por qué:** que la red no aprenda el estilo sintético en lugar de la clase.
 - Solo oraciones **sin ruido** (`is_noise = false`, §2): las marcadas no se etiquetan ni entran al dataset.
 - **Duplicados:** antes de cualquier muestreo se deduplica por texto normalizado (minúsculas, sin acentos, espacios colapsados; `app/services/ingestion/dedup.py`). Si un texto está en `test_in` o `test_out`, se quita de train; entre splits de prueba gana `test_in`. Nada se borra de SQLite.
 - **Listas repetitivas:** al muestrear (train y prueba) se toman **como máximo 3 unidades de lista por misma frase introductoria** (`list_intro`, dentro del mismo documento), al azar con la semilla fija. Las demás no se borran: solo quedan fuera del muestreo. Caso típico: la lista de empresas de `profeco_acuerdo_nacional_consumidores`. La función es `cap_list_units` (`app/services/ingestion/sampling.py`).
@@ -132,8 +133,8 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 
 ### Splits y formato
 
-- Validación: 15 % de las oraciones **reales** de entrenamiento (estratificado). Los sintéticos solo van a entrenamiento.
-- JSONL con: `id, text, label, label_source (claude|human|synthetic), domain, doc_id, page, section_ref, split`.
+- **Validación cruzada estratificada de 5 particiones** sobre las oraciones **reales** de entrenamiento (`claude` + `claude_mined`), estratificada por clase y con semilla fija; cada oración real lleva su `fold` (0-4). **Por qué:** con tan pocos ejemplos reales de CONDITION y EXCEPTION, un val fijo (15 %) deja 6-11 por clase y no sirve para elegir modelo. En cada pliegue, entrenamiento = 4 particiones reales + **todos** los sintéticos; evaluación = la partición restante, **solo reales**. Los sintéticos nunca entran a la evaluación. El **modelo final** se entrena con todo.
+- JSONL con: `id, text, label, label_source (claude|claude_mined|human|synthetic), domain, doc_id, page, section_ref, split, fold`.
 - **Modelo final:** después de reportar métricas, se reentrena con todo (incluidos los dominios de prueba) y se guarda aparte. Se reportan ambos.
 
 ## 5. Modelo de lenguaje (Gemini)

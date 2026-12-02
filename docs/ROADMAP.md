@@ -19,6 +19,7 @@
 - [x] Etiquetado con Claude como maestro, lotes de 100 (tope ~800 por dominio); validación Claude vs. Flash 95.7 % (≥ 90 %)
 - [x] Sintéticos con Lite (1,445 candidatas, 1,323 conservadas, 15 sectores, sin logística/fiscal; ≥ 300 por clase en train; filtro de consistencia con Claude)
 - [x] Selección de la prueba (80 de cap. 12 + 100 fuera de dominio) y CSV a ciegas para revisión del usuario (`data/review/test_review.csv`)
+- [x] Reales minadas de EXCEPTION/CONDITION (`claude_mined`) y validación cruzada de 5 particiones en vez de val fijo
 - [ ] Referencia Flash para la prueba (`python scripts/build_dataset.py flash-test`, cuando haya cuota)
 - [ ] El usuario revisa ~200 etiquetas
 - [ ] Embeddings e5 y ChromaDB (`chunks`, `nodes`)

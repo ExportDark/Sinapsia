@@ -21,6 +21,7 @@ import csv
 import json
 import math
 import random
+import re
 import sys
 import time
 import warnings
@@ -50,7 +51,8 @@ from app.services.ingestion.sampling import cap_list_units  # noqa: E402
 
 CLASSES = [label.value for label in Label]
 REAL_CAP = 800  # real sentences per domain (DECISIONS §4)
-VAL_SHARE = 0.15
+N_FOLDS = 5  # stratified cross-validation over the real train sentences (DECISIONS §4)
+FOLD_TRAIN_SHARE = 1 - 1 / N_FOLDS  # real share seen by each fold's training set
 MIN_PER_CLASS = 300  # in train, real + synthetic
 TEST_OUT_SIZE = 100
 TEST_OUT_PER_CLASS = 20
@@ -198,6 +200,12 @@ def stratified_by_document(groups: dict[str, list[Sentence]], total: int, rng: r
 
 def plan_real(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str]]:
     """The real sentences to label, in a fixed order: test_in, train (by domain), test_out."""
+    units, report, names, _ = _plan(session)
+    return units, report, names
+
+
+def _plan(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str], list[Unit]]:
+    """`plan_real` plus the clean train sentences left out by the per-domain cap (the mining pool)."""
     rng = random.Random(get_settings().seed)
     docs = {d.id: d for d in session.scalars(select(Document))}
 
@@ -228,7 +236,9 @@ def plan_real(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str]
         return Unit(s.id, s.text, split_of(s), domain_of(s), source(s), s.page, s.section_ref, s.ordinal)
 
     units = [unit(s) for s in test_in + train + test_out]
-    return units, report, {d.id: d.stats["source_id"] for d in docs.values()}
+    chosen = {s.id for s in train}
+    leftover = [unit(s) for s in unique if split_of(s) == "train" and s.id not in chosen]
+    return units, report, {d.id: d.stats["source_id"] for d in docs.values()}, leftover
 
 
 def label_items(
@@ -337,6 +347,40 @@ def cmd_flash_test(max_batches: int | None) -> int:
     )
 
 
+# ---------------------------------------------------------------------------- mined (scarce classes)
+
+MINE_PER_DOMAIN = 150
+EXCEPTION_MARKERS = re.compile(
+    r"\b(salvo|excepto|a menos que|con excepci[oó]n de|no estar[aá] obligad\w*|no ser[aá] aplicable|no aplica|exceptuad\w*)\b",
+    re.IGNORECASE,
+)
+REQUIREMENT_MARKERS = re.compile(
+    r"(\bpara\b.{0,120}\b(deber[aá]n?|debe[n]?|se requiere[n]?)\b|siempre que|siempre y cuando|requisito|cumplir con)",
+    re.IGNORECASE,
+)
+
+
+def mining_candidates() -> list[Unit]:
+    """Clean, deduplicated train sentences left out by the 800-per-domain cap that carry an exception or
+    requirement marker (at most MINE_PER_DOMAIN per domain, spread over documents). Fixed order."""
+    with Session(create_db_engine()) as session:
+        _, _, _, leftover = _plan(session)
+    rng = random.Random(get_settings().seed)
+    marked = [u for u in leftover if EXCEPTION_MARKERS.search(u.text) or REQUIREMENT_MARKERS.search(u.text)]
+    out: list[Unit] = []
+    for domain in sorted({u.domain for u in marked}):
+        by_doc: dict[str, list[Unit]] = defaultdict(list)
+        for u in marked:
+            if u.domain == domain:
+                by_doc[u.doc_id].append(u)
+        if sum(len(g) for g in by_doc.values()) <= MINE_PER_DOMAIN:
+            out += [u for d in sorted(by_doc) for u in by_doc[d]]
+        else:  # same document-proportional sampling as the main plan
+            picked = stratified_by_document(by_doc, MINE_PER_DOMAIN, rng)  # type: ignore[arg-type]
+            out += sorted(picked, key=lambda u: (u.doc_id, u.ordinal))  # type: ignore[arg-type]
+    return out
+
+
 # ---------------------------------------------------------------------------- synthetic
 
 
@@ -367,7 +411,7 @@ def clean_synthetic(text: str) -> str:
 
 def synthetic_targets(real_train_counts: Counter) -> dict[str, int]:
     """Synthetic sentences to ask per class: enough to reach MIN_PER_CLASS in train, ~SYNTHETIC_TARGET in total."""
-    deficit = {c: max(0, MIN_PER_CLASS - round(real_train_counts[c] * (1 - VAL_SHARE))) for c in CLASSES}
+    deficit = {c: max(0, MIN_PER_CLASS - round(real_train_counts[c] * FOLD_TRAIN_SHARE)) for c in CLASSES}
     target = {c: max(SYNTHETIC_MIN_PER_CLASS, math.ceil(deficit[c] / KEEP_RATE)) for c in CLASSES}
     spare = SYNTHETIC_TARGET - sum(target.values())
     if spare > 0:  # the rest goes where the deficit is largest
@@ -451,7 +495,7 @@ def cmd_synthetic(round_no: int, max_batches: int | None) -> int:
             return 1
         have = kept_by_class(cands, syn_labels)
         want = {
-            cls: max(0, math.ceil((MIN_PER_CLASS - round(real[cls] * (1 - VAL_SHARE)) - have[cls]) / KEEP_RATE))
+            cls: max(0, math.ceil((MIN_PER_CLASS - round(real[cls] * FOLD_TRAIN_SHARE) - have[cls]) / KEEP_RATE))
             for cls in CLASSES
         }
         if not any(want.values()):
@@ -518,15 +562,15 @@ def pick_test_out(rows: list[dict], rng: random.Random) -> list[dict]:
     return sorted(picked, key=lambda r: (r["doc_id"], r["ordinal"]))
 
 
-def split_validation(rows: list[dict], rng: random.Random) -> None:
-    """15 % of the real train sentences, stratified by class, become `val` (in place)."""
-    by_label: dict[str, list[dict]] = defaultdict(list)
-    for r in rows:
-        by_label[r["label"]].append(r)
-    for c in CLASSES:
-        group = by_label[c]
-        for r in rng.sample(group, round(len(group) * VAL_SHARE)):
-            r["split"] = "val"
+def assign_folds(rows: list[dict], seed: int) -> None:
+    """Stratified (by class) 5-fold assignment over the real train rows; sets `fold` in place."""
+    from sklearn.model_selection import StratifiedKFold
+
+    skf = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=seed)
+    labels = [r["label"] for r in rows]
+    for fold, (_, test_idx) in enumerate(skf.split(rows, labels)):
+        for i in test_idx:
+            rows[i]["fold"] = fold
 
 
 def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random) -> dict:
@@ -555,8 +599,35 @@ def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random
         )
     test_out = pick_test_out(rows["test_out"], rng)
     train = rows["train"]
-    split_validation(train, rng)
+    mined_labels = JsonlCheckpoint(labels_dir() / "claude_mined_labels.jsonl").load()
+    mined_stats: Counter = Counter()
+    for u in mining_candidates():
+        lab = mined_labels.get(u.id)
+        if lab is None:
+            mined_stats["sin_etiqueta"] += 1
+        elif lab["garbled"]:
+            garbled_by_doc[u.doc_id] += 1
+            mined_stats["garbled"] += 1
+        else:
+            mined_stats[lab["label"]] += 1
+            train.append(
+                {
+                    "uid": u.id,
+                    "id": f"{u.doc_id}-{u.ordinal:04d}",
+                    "text": u.text,
+                    "label": lab["label"],
+                    "label_source": "claude_mined",
+                    "domain": u.domain,
+                    "doc_id": u.doc_id,
+                    "page": u.page,
+                    "section_ref": u.section_ref,
+                    "split": "train",
+                    "ordinal": u.ordinal,
+                }  # fmt: skip
+            )
+    assign_folds(train, get_settings().seed)
     return {
+        "mined_stats": mined_stats,
         "train": train,
         "test_in": rows["test_in"],
         "test_out": test_out,
@@ -648,8 +719,8 @@ def cmd_build() -> int:
                 }  # fmt: skip
             )
 
-    out_fields = ["id", "text", "label", "label_source", "domain", "doc_id", "page", "section_ref", "split"]
-    strip = lambda rows: [{k: r[k] for k in out_fields} for r in rows]  # noqa: E731
+    out_fields = ["id", "text", "label", "label_source", "domain", "doc_id", "page", "section_ref", "split", "fold"]
+    strip = lambda rows: [{k: r.get(k) for k in out_fields} for r in rows]  # noqa: E731
     ds = settings.datasets_dir
     write_jsonl(ds / "train.jsonl", strip(train_real + kept_syn))
     write_jsonl(ds / "test_in.jsonl", strip(test_in))
@@ -666,7 +737,6 @@ def cmd_build() -> int:
 
     # ------------------------------------------------------------ report
     train_all = train_real + kept_syn
-    train_only = [r for r in train_all if r["split"] == "train"]
     runs = [
         json.loads(line)
         for line in (labels_dir() / "run_log.jsonl").read_text(encoding="utf-8").splitlines()
@@ -703,15 +773,26 @@ def cmd_build() -> int:
     garbled_by_doc = parts["garbled_by_doc"]
     md += ["", "## Basura (garbled, excluida de train y prueba) por documento", ""]
     md += table(["documento", "garbled"], [[source_names.get(d, d), n] for d, n in sorted(garbled_by_doc.items())]) if garbled_by_doc else ["Ninguna."]  # fmt: skip
-    md += ["", "## Train: oraciones por clase y origen (split `train`; la validación va aparte)", ""]
-    md += table(["clase", "claude (real)", "synthetic", "total train", "val (real)"],
-                [[c, sum(1 for r in train_only if r["label"] == c and r["label_source"] == "claude"),
-                  sum(1 for r in train_only if r["label"] == c and r["label_source"] == "synthetic"),
-                  sum(1 for r in train_only if r["label"] == c),
-                  sum(1 for r in train_all if r["split"] == "val" and r["label"] == c)] for c in CLASSES])  # fmt: skip
+    md += ["", "## Train: oraciones por clase y origen", ""]
+    md += table(["clase", "claude (real)", "claude_mined (real)", "synthetic", "total", "% real"],
+                [[c, sum(1 for r in train_all if r["label"] == c and r["label_source"] == "claude"),
+                  sum(1 for r in train_all if r["label"] == c and r["label_source"] == "claude_mined"),
+                  sum(1 for r in train_all if r["label"] == c and r["label_source"] == "synthetic"),
+                  sum(1 for r in train_all if r["label"] == c),
+                  f"{100 * sum(1 for r in train_all if r['label'] == c and r['label_source'] != 'synthetic') / max(1, sum(1 for r in train_all if r['label'] == c)):.0f} %"] for c in CLASSES])  # fmt: skip
+    md += [
+        "",
+        "Reales por clase tras minar (claude + claude_mined): "
+        + str({c: sum(1 for r in train_real if r["label"] == c) for c in CLASSES}),
+        "",
+    ]
+    ms = parts["mined_stats"]
+    md += [f"Minadas: {sum(ms.values())} candidatas con marcadores; etiquetadas por Claude: {dict(ms)}.", ""]
+    md += ["## Validación cruzada: reales por pliegue y clase (evaluación solo con reales)", ""]
+    md += table(["pliegue", *CLASSES, "total"], [[f, *[sum(1 for r in train_real if r["fold"] == f and r["label"] == c) for c in CLASSES], sum(1 for r in train_real if r["fold"] == f)] for f in range(N_FOLDS)])  # fmt: skip
     md += ["", "Por dominio (reales):", ""]
-    md += table(["dominio", "train", "val"], [[d, sum(1 for r in train_real if r["domain"] == d and r["split"] == "train"), sum(1 for r in train_real if r["domain"] == d and r["split"] == "val")] for d in sorted({r["domain"] for r in train_real})])  # fmt: skip
-    md += ["", "Por clase y dominio (train real + val):", ""]
+    md += table(["dominio", "claude", "claude_mined"], [[d, sum(1 for r in train_real if r["domain"] == d and r["label_source"] == "claude"), sum(1 for r in train_real if r["domain"] == d and r["label_source"] == "claude_mined")] for d in sorted({r["domain"] for r in train_real})])  # fmt: skip
+    md += ["", "Por clase y dominio (reales):", ""]
     domains = sorted({r["domain"] for r in train_real})
     md += table(["clase", *domains], [[c, *[sum(1 for r in train_real if r["domain"] == d and r["label"] == c) for d in domains]] for c in CLASSES])  # fmt: skip
     md += ["", "## Sintéticos: filtro de consistencia (lo aplica Claude)", ""]

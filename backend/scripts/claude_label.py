@@ -7,7 +7,8 @@ Usage (from backend/):
     python scripts/claude_label.py validation compare    # Claude vs. Flash on the 70 validation sentences
 
 SET is `validation` (50 new + 20 exception sentences), `real` (train, test_in, test_out; in that
-order) or `synthetic` (generated candidates, for the consistency filter). Every batch is appended to
+order), `mined` (real train sentences left out by the per-domain cap that carry exception/requirement
+markers) or `synthetic` (generated candidates, for the consistency filter). Every batch is appended to
 data/labels/claude_<SET>_labels.jsonl right after `save`, so the work can stop and resume anywhere.
 """
 
@@ -55,6 +56,8 @@ def units_for(name: str) -> list[tuple[str, str]]:
             units, _, _ = bd.plan_real(session)
         order = {"train": 0, "test_in": 1, "test_out": 2}
         return [(u.id, u.text) for u in sorted(units, key=lambda u: order[u.split])]  # stable: keeps plan order
+    if name == "mined":
+        return [(u.id, u.text) for u in bd.mining_candidates()]
     if name == "synthetic":
         generated = JsonlCheckpoint(bd.labels_dir() / "synthetic_generated.jsonl").load()
         with bd.Session(bd.create_db_engine()) as session:
@@ -204,7 +207,7 @@ def cmd_compare_validation() -> None:
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
-    parser.add_argument("set", choices=["validation", "real", "synthetic"])
+    parser.add_argument("set", choices=["validation", "real", "mined", "synthetic"])
     parser.add_argument("command", choices=["status", "show", "save", "compare"])
     parser.add_argument("labels", nargs="?")
     args = parser.parse_args()

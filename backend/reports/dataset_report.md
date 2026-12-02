@@ -47,6 +47,7 @@ Acuerdo: 298/344 = 86.6 % (filas = Flash, columnas = Claude; solo se reporta, no
 | ley_lfpc | 1 |
 | profeco_acuerdo_nacional_consumidores | 8 |
 | profeco_contrato_empeno | 6 |
+| profeco_distintivo_digital | 1 |
 | sat_cartaporte_faq_aereo | 12 |
 | sat_cartaporte_faq_maritimo | 3 |
 | sat_cartaporte_infografia_1 | 5 |
@@ -58,38 +59,52 @@ Acuerdo: 298/344 = 86.6 % (filas = Flash, columnas = Claude; solo se reporta, no
 | sat_cartaporte_infografia_7 | 1 |
 | sat_cartaporte_infografia_8 | 1 |
 | sat_cartaporte_infografia_9 | 1 |
-| se_ingreso_personal | 33 |
-| se_tramites_pago | 58 |
+| se_ingreso_personal | 49 |
+| se_tramites_pago | 81 |
 | tecnm_cap05_evaluacion | 6 |
 
-## Train: oraciones por clase y origen (split `train`; la validación va aparte)
+## Train: oraciones por clase y origen
 
-| clase | claude (real) | synthetic | total train | val (real) |
-|---|---|---|---|---|
-| RULE | 605 | 145 | 750 | 107 |
-| CONDITION | 65 | 371 | 436 | 11 |
-| PROCESS | 431 | 137 | 568 | 76 |
-| EXCEPTION | 31 | 552 | 583 | 6 |
-| OTHER | 722 | 118 | 840 | 128 |
+| clase | claude (real) | claude_mined (real) | synthetic | total | % real |
+|---|---|---|---|---|---|
+| RULE | 712 | 47 | 145 | 904 | 84 % |
+| CONDITION | 76 | 46 | 371 | 493 | 25 % |
+| PROCESS | 507 | 56 | 137 | 700 | 80 % |
+| EXCEPTION | 37 | 22 | 552 | 611 | 10 % |
+| OTHER | 850 | 17 | 118 | 985 | 88 % |
+
+Reales por clase tras minar (claude + claude_mined): {'RULE': 759, 'CONDITION': 122, 'PROCESS': 563, 'EXCEPTION': 59, 'OTHER': 867}
+
+Minadas: 228 candidatas con marcadores; etiquetadas por Claude: {'PROCESS': 56, 'OTHER': 17, 'CONDITION': 46, 'garbled': 40, 'RULE': 47, 'EXCEPTION': 22}.
+
+## Validación cruzada: reales por pliegue y clase (evaluación solo con reales)
+
+| pliegue | RULE | CONDITION | PROCESS | EXCEPTION | OTHER | total |
+|---|---|---|---|---|---|---|
+| 0 | 152 | 25 | 112 | 11 | 174 | 474 |
+| 1 | 151 | 24 | 113 | 12 | 174 | 474 |
+| 2 | 152 | 24 | 113 | 12 | 173 | 474 |
+| 3 | 152 | 24 | 113 | 12 | 173 | 474 |
+| 4 | 152 | 25 | 112 | 12 | 173 | 474 |
 
 Por dominio (reales):
 
-| dominio | train | val |
+| dominio | claude | claude_mined |
 |---|---|---|
-| academic | 333 | 69 |
-| administrative | 604 | 101 |
-| commerce | 242 | 34 |
-| legal | 675 | 124 |
+| academic | 402 | 0 |
+| administrative | 705 | 101 |
+| commerce | 276 | 7 |
+| legal | 799 | 80 |
 
-Por clase y dominio (train real + val):
+Por clase y dominio (reales):
 
 | clase | academic | administrative | commerce | legal |
 |---|---|---|---|---|
-| RULE | 126 | 34 | 139 | 413 |
-| CONDITION | 22 | 9 | 13 | 32 |
-| PROCESS | 132 | 343 | 8 | 24 |
-| EXCEPTION | 6 | 1 | 2 | 28 |
-| OTHER | 116 | 318 | 114 | 302 |
+| RULE | 126 | 43 | 146 | 444 |
+| CONDITION | 22 | 35 | 13 | 52 |
+| PROCESS | 132 | 395 | 8 | 28 |
+| EXCEPTION | 6 | 2 | 2 | 49 |
+| OTHER | 116 | 331 | 114 | 306 |
 
 ## Sintéticos: filtro de consistencia (lo aplica Claude)
 

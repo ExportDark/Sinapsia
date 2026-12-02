@@ -109,19 +109,21 @@ Una línea por oración:
 ```json
 {"id": "tecnm_cap05_evaluacion-0042", "text": "El estudiante deberá cursar la asignatura en modalidad presencial.",
  "label": "RULE", "label_source": "claude", "domain": "academic",
- "doc_id": "tecnm_cap05_evaluacion", "page": 7, "section_ref": "5.2.1", "split": "train"}
+ "doc_id": "tecnm_cap05_evaluacion", "page": 7, "section_ref": "5.2.1", "split": "train", "fold": 3}
 ```
 
 | Campo | Valores |
 |---|---|
 | `label` | `RULE`, `CONDITION`, `PROCESS`, `EXCEPTION`, `OTHER` |
-| `label_source` | `claude` \| `human` \| `synthetic` (las etiquetas de Gemini Flash son solo de referencia y viven en `data/labels/`) |
+| `label_source` | `claude` \| `claude_mined` \| `human` \| `synthetic` (las etiquetas de Gemini Flash son solo de referencia y viven en `data/labels/`) |
 | `domain` | reales: `academic`, `legal`, `commerce`, `administrative`; sintéticos: el sector (`banking`, `insurance`, `health`, …); fuera de dominio: `logistics_tax` |
-| `split` | `train` \| `val` \| `test_in` \| `test_out` |
+| `split` | `train` \| `test_in` \| `test_out` (no hay `val` fijo: se usa validación cruzada) |
+| `fold` | 0-4 en las reales de `train` (`claude`, `claude_mined`); `null` en sintéticos y pruebas |
 | `doc_id`, `page`, `section_ref` | `null` en sintéticos |
 
 Reglas:
-- Validación: 15 % de las oraciones **reales** de entrenamiento (estratificado, semilla fija). Los sintéticos solo van a `train`.
+- Validación cruzada estratificada de 5 particiones sobre las oraciones **reales** de `train` (campo `fold`, semilla fija). En cada pliegue los sintéticos se agregan solo al entrenamiento, nunca a la evaluación; el modelo final se entrena con todo.
+- `claude_mined`: reales que quedaron fuera del tope de ~800 por dominio y tienen marcadores de excepción o requisito (DECISIONS §4).
 - Solo oraciones con `is_noise = false`: las marcadas no se etiquetan ni entran a ningún split.
 - Deduplicación por texto normalizado antes de muestrear; los textos presentes en la prueba se quitan de train (DECISIONS §4).
 - Máx. 3 unidades de lista por misma `list_intro` (por documento) en el muestreo de train y de prueba; el resto queda en SQLite pero fuera del dataset.
