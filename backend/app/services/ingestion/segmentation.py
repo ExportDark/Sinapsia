@@ -64,15 +64,11 @@ _ARTICLE_PREFIX = re.compile(
     r"\s*(?P<term>\.-|\.|[-–—:])?\s*"
 )
 # "ARTÍCULO 61" / "Artículo 73 TER.-" alone on its line: the label of the paragraph that follows
-_ARTICLE_ONLY = re.compile(
-    rf"^(?:ART[ÍI]CULO|Art[íi]culo)\s+\d{{1,4}}[º°]?{_ART_SUFFIX}?\s*(?:\.-|\.|[-–—:])?\s*$"
-)
+_ARTICLE_ONLY = re.compile(rf"^(?:ART[ÍI]CULO|Art[íi]culo)\s+\d{{1,4}}[º°]?{_ART_SUFFIX}?\s*(?:\.-|\.|[-–—:])?\s*$")
 _CONTINUATION_START = re.compile(r"^[(\[“\"'«]*[a-zñáéíóúü]")  # lowercase (maybe after "(") = same sentence
 _LABEL_START = re.compile(r"^[A-ZÁÉÍÓÚÑ][^:.;]{0,60}:\s+\S")  # "Adolescentes: Son las personas…"
 _CHAPTER = re.compile(r"^(?:cap[íi]tulo|t[íi]tulo|secci[óo]n|libro|anexo|transitorios?)\b", re.IGNORECASE)
-_INLINE_BREAK = re.compile(
-    rf"(?<=[:;])\s+(?=(?:[a-zñ]\)|{_ROMAN}[.)]|\d{{1,2}}[.)])\s+\S)"
-)
+_INLINE_BREAK = re.compile(rf"(?<=[:;])\s+(?=(?:[a-zñ]\)|{_ROMAN}[.)]|\d{{1,2}}[.)])\s+\S)")
 _TERMINALS = ".!?…:;"
 _CLOSERS = "\"'”’»)]"
 
@@ -81,7 +77,7 @@ def _marker(text: str) -> tuple[str, str] | None:
     for kind, rx in _MARKERS:
         m = rx.match(text)
         if m:
-            return kind, text[m.end():].strip()
+            return kind, text[m.end() :].strip()
     return None
 
 
@@ -130,7 +126,7 @@ def _build_vocab(pages: list[Page]) -> set[str]:
 
 
 def _dehyphenate(text: str, vocab: set[str]) -> str:
-    """"proce- dimiento" -> "procedimiento" only if the joined word is known; else "A – B".
+    """ "proce- dimiento" -> "procedimiento" only if the joined word is known; else "A – B".
 
     A word is known if it appears elsewhere in the document or wordfreq knows it as Spanish.
     """
@@ -178,7 +174,10 @@ def _assemble(pages: list[Page], vocab: set[str]) -> list[_Para]:
                     continue
                 new = _starts_new_paragraph(line)
                 if (
-                    cur and not new and cur_is_marker and line[:1].isupper()
+                    cur
+                    and not new
+                    and cur_is_marker
+                    and line[:1].isupper()
                     and cur.text.rstrip(_CLOSERS + " ").endswith(".")
                     and (_marker(cur.text) or ("", ""))[1]  # the item already has a body (not a bare "I.")
                 ):
@@ -202,7 +201,9 @@ def _assemble(pages: list[Page], vocab: set[str]) -> list[_Para]:
             prev.text = _join(prev.text, p.text)  # "ARTÍCULO 61" label + its first paragraph
             prev.n_lines += p.n_lines
         elif (
-            prev and not prev.caps and not p.caps
+            prev
+            and not prev.caps
+            and not p.caps
             and not _ends_terminal(prev.text)
             and not _starts_new_paragraph(p.text)
             and (
@@ -227,10 +228,60 @@ def _assemble(pages: list[Page], vocab: set[str]) -> list[_Para]:
 
 _CANDIDATE = re.compile(r"([.!?…]+)([\"'”’»)\]]*)(\s+)")
 _ABBR_ALWAYS = {
-    "art", "arts", "fracc", "fr", "frac", "inc", "párr", "parr", "cap", "caps", "sec", "secc",
-    "lic", "lics", "ing", "ings", "dr", "dra", "drs", "sr", "sra", "sres", "srta", "mtro", "mtra",
-    "prof", "profa", "dip", "sen", "c", "cía", "cia", "gral", "gob", "ej", "vs", "aprox", "av", "col", "dpto",
-    "depto", "ed", "vol", "fig", "apdo", "ext", "ss", "esq", "ee", "dof", "cfr", "pág", "págs", "pag",
+    "art",
+    "arts",
+    "fracc",
+    "fr",
+    "frac",
+    "inc",
+    "párr",
+    "parr",
+    "cap",
+    "caps",
+    "sec",
+    "secc",
+    "lic",
+    "lics",
+    "ing",
+    "ings",
+    "dr",
+    "dra",
+    "drs",
+    "sr",
+    "sra",
+    "sres",
+    "srta",
+    "mtro",
+    "mtra",
+    "prof",
+    "profa",
+    "dip",
+    "sen",
+    "c",
+    "cía",
+    "cia",
+    "gral",
+    "gob",
+    "ej",
+    "vs",
+    "aprox",
+    "av",
+    "col",
+    "dpto",
+    "depto",
+    "ed",
+    "vol",
+    "fig",
+    "apdo",
+    "ext",
+    "ss",
+    "esq",
+    "ee",
+    "dof",
+    "cfr",
+    "pág",
+    "págs",
+    "pag",
 }
 _ABBR_BEFORE_DIGIT = {"no", "nos", "núm", "num", "p", "pp", "tel", "fol", "fr"}
 _OPENERS = "¿¡\"“«([‘'"
@@ -265,7 +316,7 @@ def split_sentences(text: str) -> list[str]:
                 continue
             if len(word) == 1 and word.isupper() and prev_char != "." and nxt.isupper():
                 continue  # initial: "J. Pérez"
-        sentence = text[start:m.end(2)].strip()
+        sentence = text[start : m.end(2)].strip()
         if sentence:
             out.append(sentence)
         start = end
@@ -311,12 +362,12 @@ def _extract_ref(text: str) -> tuple[str | None, str]:
     """
     m = _NUMERAL_PREFIX.match(text)
     if m:
-        return m.group(1), text[m.end():].strip()
+        return m.group(1), text[m.end() :].strip()
     m = _article_prefix(text)
     if m:
         suffix = re.sub(r"\s+", " ", (m.group("suf") or "").strip())
         suffix = re.sub(r"^-\s*", "-", suffix) if suffix.startswith("-") else (f" {suffix}" if suffix else "")
-        return f"Art. {m.group('num')}{suffix}", text[m.end():].strip()
+        return f"Art. {m.group('num')}{suffix}", text[m.end() :].strip()
     return None, text
 
 
@@ -356,7 +407,7 @@ def _slice_section(paras: list[_Para], section: SectionSlice) -> list[_Para]:
         if best is None or e - s > best[1] - best[0]:
             best = (s, e)
     assert best is not None
-    return paras[best[0]:best[1]]  # keep the start heading: it makes its subtitle a heading too
+    return paras[best[0] : best[1]]  # keep the start heading: it makes its subtitle a heading too
 
 
 # ---------------------------------------------------------------- units
@@ -445,7 +496,7 @@ def _build_units(paras: list[_Para]) -> list[Unit]:
                 continue
             kinds = [lv.kind for lv in stack]
             if kind != stack[-1].kind and kind in kinds:
-                del stack[kinds.index(kind) + 1:]
+                del stack[kinds.index(kind) + 1 :]
             level = stack[-1]
             full = f"{level.intro} {body}"
             if body.rstrip().endswith(":"):

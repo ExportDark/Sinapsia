@@ -36,7 +36,7 @@ def build_chunks(units: list[Unit], min_chars: int = MIN_CHARS, max_chars: int =
                 break
             length += add
             end += 1
-        window = units[start:end + 1]
+        window = units[start : end + 1]
         chunks.append(
             ChunkSpec(
                 text=" ".join(u.text for u in window),

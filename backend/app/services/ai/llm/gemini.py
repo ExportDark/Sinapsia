@@ -108,9 +108,7 @@ class GeminiProvider(LLMProvider):
             self._wait_for_slot()
             self.stats.api_calls += 1
             try:
-                response = self._client.models.generate_content(
-                    model=self.model, contents=prompt, config=config
-                )
+                response = self._client.models.generate_content(model=self.model, contents=prompt, config=config)
                 return response.text
             except errors.APIError as exc:
                 transient = exc.code == 429 or exc.code >= 500

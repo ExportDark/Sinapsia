@@ -33,7 +33,12 @@ def test_selection_is_reproducible_with_the_same_seed_and_changes_with_another()
 
 
 def test_each_introduction_and_each_document_gets_its_own_quota() -> None:
-    items = _list(5, "intro A:") + _list(5, "intro B:", start=10) + _list(5, "intro A:", doc="other", start=20) + _list(2, "intro C:", start=30)
+    items = (
+        _list(5, "intro A:")
+        + _list(5, "intro B:", start=10)
+        + _list(5, "intro A:", doc="other", start=20)
+        + _list(2, "intro C:", start=30)
+    )
     kept = cap_list_units(items, random.Random(42))
     assert len(kept) == 3 + 3 + 3 + 2
 

@@ -58,7 +58,11 @@ def test_decimals_and_dates_are_not_split() -> None:
 
 
 def test_lettered_list_joins_each_item_with_its_intro() -> None:
-    pages = [["El solicitante deberá presentar:\na) acta de nacimiento;\nb) comprobante de domicilio;\nc) identificación oficial."]]
+    pages = [
+        [
+            "El solicitante deberá presentar:\na) acta de nacimiento;\nb) comprobante de domicilio;\nc) identificación oficial."
+        ]
+    ]
     units = units_of(pages)
     assert texts(units) == [
         "El solicitante deberá presentar: acta de nacimiento;",
@@ -111,7 +115,9 @@ def test_long_introduction_is_trimmed_to_its_last_clauses() -> None:
     clauses = [f"con fundamento en la atribución número {n} de la ley" for n in range(1, 12)]
     long_intro = "Para tal efecto, " + ", ".join(clauses) + ", la autoridad inició la celebración de acuerdos con:"
     assert len(long_intro) > 400
-    pages = [[f"Primero se explica el contexto general del acuerdo. {long_intro} \na) Empresa Uno; \nb) Empresa Dos. \n"]]
+    pages = [
+        [f"Primero se explica el contexto general del acuerdo. {long_intro} \na) Empresa Uno; \nb) Empresa Dos. \n"]
+    ]
     got = units_of(pages)
     assert [u.text for u in got if not u.is_list_unit] == ["Primero se explica el contexto general del acuerdo."]
     items = [u for u in got if u.is_list_unit]
@@ -124,8 +130,19 @@ def test_long_introduction_is_trimmed_to_its_last_clauses() -> None:
 
 
 def test_short_introduction_is_kept_whole_and_plain_sentences_have_no_list_intro() -> None:
-    got = units_of([["Se requiere: \nI. Presentar documentos; \nII. Pagar la cuota. \n", "Este trámite aplica a todos los alumnos. \n"]])
-    assert [(u.list_intro, u.is_list_unit) for u in got] == [("Se requiere:", True), ("Se requiere:", True), (None, False)]
+    got = units_of(
+        [
+            [
+                "Se requiere: \nI. Presentar documentos; \nII. Pagar la cuota. \n",
+                "Este trámite aplica a todos los alumnos. \n",
+            ]
+        ]
+    )
+    assert [(u.list_intro, u.is_list_unit) for u in got] == [
+        ("Se requiere:", True),
+        ("Se requiere:", True),
+        (None, False),
+    ]
 
 
 def _starts_at_a_clause(original: str, tail: str) -> bool:
@@ -155,7 +172,13 @@ def test_a_single_clause_longer_than_the_limit_is_kept_whole_not_cut_by_characte
 
 
 def test_only_the_last_sentence_of_an_introduction_is_used() -> None:
-    got = units_of([["Esta sección describe el alcance general del manual. Los alumnos deberán presentar: \na) Acta; \nb) CURP. \n"]])
+    got = units_of(
+        [
+            [
+                "Esta sección describe el alcance general del manual. Los alumnos deberán presentar: \na) Acta; \nb) CURP. \n"
+            ]
+        ]
+    )
     assert [u.list_intro for u in got if u.is_list_unit] == ["Los alumnos deberán presentar:"] * 2
 
 
@@ -257,7 +280,12 @@ def test_block_cut_mid_sentence_before_a_capitalized_word_is_merged() -> None:
 
 
 def test_one_line_paragraph_cut_mid_sentence_is_merged_but_short_titles_are_not() -> None:
-    cut = [["12.4.1.7 El proyecto de Residencia Profesional debe ser autorizado por el (la) \n", "Subdirector(a) Académico(a) del Instituto. \n"]]
+    cut = [
+        [
+            "12.4.1.7 El proyecto de Residencia Profesional debe ser autorizado por el (la) \n",
+            "Subdirector(a) Académico(a) del Instituto. \n",
+        ]
+    ]
     assert texts(units_of(cut)) == [
         "El proyecto de Residencia Profesional debe ser autorizado por el (la) Subdirector(a) Académico(a) del Instituto."
     ]
@@ -266,7 +294,12 @@ def test_one_line_paragraph_cut_mid_sentence_is_merged_but_short_titles_are_not(
 
 
 def test_one_line_heading_is_not_glued_to_the_next_paragraph() -> None:
-    pages = [["Glosa de la documentación que remiten las Representaciones Comerciales \n", "El área revisará los documentos recibidos. \n"]]
+    pages = [
+        [
+            "Glosa de la documentación que remiten las Representaciones Comerciales \n",
+            "El área revisará los documentos recibidos. \n",
+        ]
+    ]
     assert texts(units_of(pages)) == ["El área revisará los documentos recibidos."]
 
 
@@ -317,32 +350,53 @@ def test_decimal_at_paragraph_start_is_not_a_section_numeral() -> None:
 
 
 def test_headings_are_not_sentences_but_become_section_title() -> None:
-    pages = [["CAPITULO III \nHabitaciones para los trabajadores \n \nArtículo 136.- Toda empresa deberá proporcionar vivienda cómoda e higiénica. \n"]]
+    pages = [
+        [
+            "CAPITULO III \nHabitaciones para los trabajadores \n \nArtículo 136.- Toda empresa deberá proporcionar vivienda cómoda e higiénica. \n"
+        ]
+    ]
     assert units_of(pages) == [
         Unit(
-            "Toda empresa deberá proporcionar vivienda cómoda e higiénica.", 1,
-            section_ref="Art. 136", section_title="CAPITULO III / Habitaciones para los trabajadores",
+            "Toda empresa deberá proporcionar vivienda cómoda e higiénica.",
+            1,
+            section_ref="Art. 136",
+            section_title="CAPITULO III / Habitaciones para los trabajadores",
         )
     ]
 
 
 def test_section_slice_keeps_only_the_requested_title() -> None:
     pages = [
-        ["TITULO SEGUNDO \nRelaciones individuales \n", "Artículo 20.- Se entiende por relación de trabajo la prestación de un servicio. \n"],
-        ["TITULO TERCERO \nCondiciones de trabajo \n", "Artículo 56.- Las condiciones de trabajo no podrán ser inferiores a las legales. \n"],
-        ["TITULO CUARTO \nDerechos y obligaciones \n", "Artículo 132.- Son obligaciones de los patrones cumplir las normas. \n"],
+        [
+            "TITULO SEGUNDO \nRelaciones individuales \n",
+            "Artículo 20.- Se entiende por relación de trabajo la prestación de un servicio. \n",
+        ],
+        [
+            "TITULO TERCERO \nCondiciones de trabajo \n",
+            "Artículo 56.- Las condiciones de trabajo no podrán ser inferiores a las legales. \n",
+        ],
+        [
+            "TITULO CUARTO \nDerechos y obligaciones \n",
+            "Artículo 132.- Son obligaciones de los patrones cumplir las normas. \n",
+        ],
     ]
     section = SectionSlice(start=r"^TITULO\s+TERCERO\s*$", end=r"^TITULO\s+CUARTO\s*$")
     got = units_of(pages, section)
     assert [(u.text, u.section_ref, u.section_title) for u in got] == [
-        ("Las condiciones de trabajo no podrán ser inferiores a las legales.", "Art. 56",
-         "TITULO TERCERO / Condiciones de trabajo")
+        (
+            "Las condiciones de trabajo no podrán ser inferiores a las legales.",
+            "Art. 56",
+            "TITULO TERCERO / Condiciones de trabajo",
+        )
     ]
 
 
 def test_section_slice_fails_loudly_when_heading_is_missing() -> None:
     with pytest.raises(ValueError):
-        units_of([["Texto cualquiera sin encabezados de título. \n"]], SectionSlice(start=r"^TITULO TERCERO$", end=r"^TITULO CUARTO$"))
+        units_of(
+            [["Texto cualquiera sin encabezados de título. \n"]],
+            SectionSlice(start=r"^TITULO TERCERO$", end=r"^TITULO CUARTO$"),
+        )
 
 
 # ------------------------------------------------------------------ article prefix -> section_ref
@@ -379,7 +433,12 @@ def test_article_label_on_its_own_line_or_block_is_joined_to_its_paragraph() -> 
 
 
 def test_article_ref_goes_to_list_units_and_is_not_inherited_by_the_next_paragraph() -> None:
-    pages = [["Artículo 98.- Se entiende por visita lo siguiente: \nI. Revisar los documentos; \nII. Levantar el acta. \n", "Esta definición aplica en todo el territorio nacional. \n"]]
+    pages = [
+        [
+            "Artículo 98.- Se entiende por visita lo siguiente: \nI. Revisar los documentos; \nII. Levantar el acta. \n",
+            "Esta definición aplica en todo el territorio nacional. \n",
+        ]
+    ]
     got = units_of(pages)
     assert [(u.text, u.section_ref, u.is_list_unit) for u in got] == [
         ("Se entiende por visita lo siguiente: Revisar los documentos;", "Art. 98", True),
@@ -392,7 +451,11 @@ def test_article_ref_goes_to_list_units_and_is_not_inherited_by_the_next_paragra
 
 
 def test_hyphen_before_a_non_word_is_kept_as_a_dash() -> None:
-    pages = [["El estudiante podrá reingresar, de acuerdo con el Comité Académico- \nsiempre y cuando el Instituto cuente con recursos. \n"]]
+    pages = [
+        [
+            "El estudiante podrá reingresar, de acuerdo con el Comité Académico- \nsiempre y cuando el Instituto cuente con recursos. \n"
+        ]
+    ]
     assert texts(units_of(pages)) == [
         "El estudiante podrá reingresar, de acuerdo con el Comité Académico – siempre y cuando el Instituto cuente con recursos."
     ]
@@ -430,7 +493,10 @@ _WORDS = ["alfa", "beta", "gamma", "delta", "épsilon", "zeta", "eta", "theta", 
 def test_header_repeated_on_three_pages_is_removed_even_below_half_the_pages() -> None:
     header = "Manual de operación interna del plantel \n"
     pages = [
-        [header if i < 3 else f"Aviso especial número {w} \n", f"El estudiante entregará el documento {w} al asesor. \n"]
+        [
+            header if i < 3 else f"Aviso especial número {w} \n",
+            f"El estudiante entregará el documento {w} al asesor. \n",
+        ]
         for i, w in enumerate(_WORDS)
     ]
     flat = _flat(clean_pages(pages))
@@ -466,7 +532,10 @@ def test_wrapped_header_block_is_removed_with_its_continuation_line() -> None:
 def test_sentence_tail_repeated_at_the_top_of_pages_is_not_a_header() -> None:
     tail = "prestar sus servicios."  # the end of a sentence that started on the previous page
     pages = [
-        [tail if i < 4 else f"Línea inicial distinta número {w}", f"El estudiante entregará el documento {w} al asesor. \n"]
+        [
+            tail if i < 4 else f"Línea inicial distinta número {w}",
+            f"El estudiante entregará el documento {w} al asesor. \n",
+        ]
         for i, w in enumerate(_WORDS)
     ]
     assert _flat(clean_pages(pages)).count(tail) == 4
@@ -483,16 +552,26 @@ def test_reform_notes_without_dof_and_glued_to_other_text_are_removed() -> None:
 
 
 def test_two_line_chapter_heading_is_a_title_not_a_sentence() -> None:
-    pages = [["Capítulo VII \nDe las operaciones a crédito \n", "Artículo 62.- El proveedor deberá informar el costo total del crédito. \n"]]
+    pages = [
+        [
+            "Capítulo VII \nDe las operaciones a crédito \n",
+            "Artículo 62.- El proveedor deberá informar el costo total del crédito. \n",
+        ]
+    ]
     got = units_of(pages)
     assert [(u.text, u.section_ref, u.section_title) for u in got] == [
-        ("El proveedor deberá informar el costo total del crédito.", "Art. 62", "Capítulo VII De las operaciones a crédito")
+        (
+            "El proveedor deberá informar el costo total del crédito.",
+            "Art. 62",
+            "Capítulo VII De las operaciones a crédito",
+        )
     ]
 
 
 def test_short_repeated_labels_are_kept() -> None:
     pages = [
-        ["Requisitos: \n", f"El estudiante entregará el documento {w} al asesor. \n"] if i < 4  # < 50 % of pages
+        ["Requisitos: \n", f"El estudiante entregará el documento {w} al asesor. \n"]
+        if i < 4  # < 50 % of pages
         else [f"El estudiante entregará el documento {w} al asesor. \n"]
         for i, w in enumerate(_WORDS)
     ]
@@ -519,7 +598,14 @@ def test_chunk_title_is_the_title_of_its_first_new_sentence() -> None:
 def test_pasted_text_matches_page_based_text() -> None:
     body = "12.4.1.7 El alumno entregará el informe. Se aplicará el Art. 5 del reglamento.\n\nEl asesor deberá revisar:\na) la bitácora;\nb) el reporte."
     from_text = ingest_text(body)
-    from_pages = units_of([["12.4.1.7 El alumno entregará el informe. Se aplicará el Art. 5 del reglamento.", "El asesor deberá revisar:\na) la bitácora;\nb) el reporte."]])
+    from_pages = units_of(
+        [
+            [
+                "12.4.1.7 El alumno entregará el informe. Se aplicará el Art. 5 del reglamento.",
+                "El asesor deberá revisar:\na) la bitácora;\nb) el reporte.",
+            ]
+        ]
+    )
     assert from_text.units == from_pages
     assert from_text.page_count == 1 and {u.page for u in from_text.units} == {1}
 
@@ -577,7 +663,9 @@ def test_noise_is_flagged_not_deleted_and_titles_are_saved() -> None:
         session.commit()
         rows = session.scalars(select(Sentence).order_by(Sentence.ordinal)).all()
         assert [(r.is_noise, r.noise_reason, r.sent_to_llm) for r in rows] == [
-            (False, None, True), (True, "too_short", False), (True, "no_verb_no_closing", False),
+            (False, None, True),
+            (True, "too_short", False),
+            (True, "no_verb_no_closing", False),
         ]
         assert rows[0].section_ref == "Art. 7" and rows[0].section_title == "CAPITULO II"
         assert session.scalars(select(Chunk)).one().section_title == "CAPITULO II"
@@ -595,7 +683,9 @@ def test_save_roundtrip_and_idempotent_replacement() -> None:
         assert session.scalar(select(Document).where(Document.id == doc_id)).stats["domain"] == "academic"
         sentences = session.scalars(select(Sentence).order_by(Sentence.ordinal)).all()
         assert [s.text for s in sentences] == [
-            "El alumno entregará el informe.", "Se requiere: acta;", "Se requiere: CURP.",
+            "El alumno entregará el informe.",
+            "Se requiere: acta;",
+            "Se requiere: CURP.",
         ]
         assert sentences[0].section_ref == "5.1.2" and [s.is_list_unit for s in sentences] == [False, True, True]
         chunk = session.scalars(select(Chunk)).one()

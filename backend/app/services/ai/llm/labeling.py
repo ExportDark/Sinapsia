@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from app.schemas.labeling import LabelBatchResponse, LabelItem, Label
+from app.schemas.labeling import Label, LabelBatchResponse, LabelItem
 
 from .base import LLMError, LLMProvider
 

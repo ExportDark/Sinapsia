@@ -84,7 +84,9 @@ def main() -> int:
             try:
                 result = ingest_pdf(pdf, title=source_id, section=sections.get(source_id))
                 save_ingested(
-                    session, result, document_id=document_id(source_id),
+                    session,
+                    result,
+                    document_id=document_id(source_id),
                     extra_stats={"source_id": source_id, "domain": domain, "split": split},
                 )
                 session.commit()
@@ -96,19 +98,29 @@ def main() -> int:
         by_doc = {d.id: d.stats["source_id"] for d in docs}
         out: list[str] = ["# Informe de ingesta", ""]
 
-        out += ["## Por documento", "",
-                "| id | split | dominio | págs | oraciones | ruido | % ruido | listas unidas | fragmentos |",
-                "|---|---|---|---:|---:|---:|---:|---:|---:|"]
+        out += [
+            "## Por documento",
+            "",
+            "| id | split | dominio | págs | oraciones | ruido | % ruido | listas unidas | fragmentos |",
+            "|---|---|---|---:|---:|---:|---:|---:|---:|",
+        ]
         for d in docs:
             s = d.stats
-            out.append(f"| {s['source_id']} | {s['split']} | {s['domain']} | {d.page_count} | {s['sentences']} | "
-                       f"{s['noise']} | {pct(s['noise'], s['sentences'])} | {s['list_units']} | {s['chunks']} |")
+            out.append(
+                f"| {s['source_id']} | {s['split']} | {s['domain']} | {d.page_count} | {s['sentences']} | "
+                f"{s['noise']} | {pct(s['noise'], s['sentences'])} | {s['list_units']} | {s['chunks']} |"
+            )
 
         groups: dict[tuple[str, str], list[Document]] = defaultdict(list)
         for d in docs:
             groups[(d.stats["split"], d.stats["domain"])].append(d)
-        out += ["", "## Totales sin ruido por split y dominio", "",
-                "| split | dominio | documentos | oraciones sin ruido | ruido |", "|---|---|---:|---:|---:|"]
+        out += [
+            "",
+            "## Totales sin ruido por split y dominio",
+            "",
+            "| split | dominio | documentos | oraciones sin ruido | ruido |",
+            "|---|---|---:|---:|---:|",
+        ]
         for (split, domain), group in sorted(groups.items()):
             total = sum(d.stats["sentences"] for d in group)
             noise = sum(d.stats["noise"] for d in group)
@@ -121,36 +133,59 @@ def main() -> int:
 
         rng = random.Random(settings.seed)
         out += ["", f"## {NOISE_SAMPLE} ejemplos de ruido al azar (¿se tiró alguna regla real?)", ""]
-        for r in sorted(rng.sample(all_noise, min(NOISE_SAMPLE, len(all_noise))), key=lambda r: (r.document_id, r.ordinal)):
+        for r in sorted(
+            rng.sample(all_noise, min(NOISE_SAMPLE, len(all_noise))), key=lambda r: (r.document_id, r.ordinal)
+        ):
             out.append(f"- `{by_doc[r.document_id]}` p. {r.page} **[{r.noise_reason}]**: {clip(r.text)}")
 
         articles = session.scalars(select(Sentence).where(Sentence.section_ref.like("Art.%"))).all()
         out += ["", f"## {ARTICLE_SAMPLE} ejemplos con section_ref de artículo (de {len(articles)})", ""]
-        for r in sorted(rng.sample(articles, min(ARTICLE_SAMPLE, len(articles))), key=lambda r: (r.document_id, r.ordinal)):
+        for r in sorted(
+            rng.sample(articles, min(ARTICLE_SAMPLE, len(articles))), key=lambda r: (r.document_id, r.ordinal)
+        ):
             out.append(f"- `{by_doc[r.document_id]}` p. {r.page} **[{r.section_ref}]**: {clip(r.text)}")
 
         titled = session.scalars(select(Sentence).where(Sentence.section_title.is_not(None))).all()
         out += ["", f"## {TITLE_SAMPLE} ejemplos con section_title (de {len(titled)} oraciones con título)", ""]
         for r in sorted(rng.sample(titled, min(TITLE_SAMPLE, len(titled))), key=lambda r: (r.document_id, r.ordinal)):
-            out.append(f"- `{by_doc[r.document_id]}` p. {r.page} **[{clip(r.section_title, 120)}]**: {clip(r.text, 160)}")
+            out.append(
+                f"- `{by_doc[r.document_id]}` p. {r.page} **[{clip(r.section_title, 120)}]**: {clip(r.text, 160)}"
+            )
 
         list_units = session.scalars(
-            select(Sentence).where(Sentence.is_list_unit, ~Sentence.is_noise).order_by(Sentence.document_id, Sentence.ordinal)
+            select(Sentence)
+            .where(Sentence.is_list_unit, ~Sentence.is_noise)
+            .order_by(Sentence.document_id, Sentence.ordinal)
         ).all()
         eligible = cap_list_units(list_units, random.Random(settings.seed))
-        out += ["", f"## Unidades de lista elegibles para muestreo (máx. {MAX_LIST_UNITS_PER_INTRO} por introducción)", "",
-                "| documento | unidades de lista | introducciones distintas | elegibles |", "|---|---:|---:|---:|"]
+        out += [
+            "",
+            f"## Unidades de lista elegibles para muestreo (máx. {MAX_LIST_UNITS_PER_INTRO} por introducción)",
+            "",
+            "| documento | unidades de lista | introducciones distintas | elegibles |",
+            "|---|---:|---:|---:|",
+        ]
         for d in docs:
             mine = [r for r in list_units if r.document_id == d.id]
             if mine:
                 n_eligible = sum(r.document_id == d.id for r in eligible)
-                out.append(f"| {d.stats['source_id']} | {len(mine)} | {len({r.list_intro for r in mine})} | {n_eligible} |")
+                out.append(
+                    f"| {d.stats['source_id']} | {len(mine)} | {len({r.list_intro for r in mine})} | {n_eligible} |"
+                )
 
         # A trimmed introduction starts mid-sentence (lowercase): it is the tail of a longer one.
         long_intros = [r for r in list_units if r.list_intro and r.list_intro[0].islower() and len(r.list_intro) >= 100]
-        out += ["", f"## {INTRO_SAMPLE} ejemplos de unidades de lista con introducción recortada (de {len(long_intros)})", ""]
-        for r in sorted(rng.sample(long_intros, min(INTRO_SAMPLE, len(long_intros))), key=lambda r: (r.document_id, r.ordinal)):
-            out.append(f"- `{by_doc[r.document_id]}` p. {r.page} ({len(r.list_intro)} car. de introducción): {clip(r.text, 450)}")
+        out += [
+            "",
+            f"## {INTRO_SAMPLE} ejemplos de unidades de lista con introducción recortada (de {len(long_intros)})",
+            "",
+        ]
+        for r in sorted(
+            rng.sample(long_intros, min(INTRO_SAMPLE, len(long_intros))), key=lambda r: (r.document_id, r.ordinal)
+        ):
+            out.append(
+                f"- `{by_doc[r.document_id]}` p. {r.page} ({len(r.list_intro)} car. de introducción): {clip(r.text, 450)}"
+            )
 
         if failures:
             out += ["", "## Fallos", ""] + [f"- {f}" for f in failures]

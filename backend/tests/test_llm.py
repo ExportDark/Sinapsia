@@ -28,7 +28,11 @@ class FakeProvider(LLMProvider):
         return response_model.model_validate({"labels": [{"id": i, "label": lab} for i, lab in answer.items()]})
 
 
-ITEMS = [("s-a", "El alumno deberá inscribirse."), ("s-b", "Salvo que exista causa justificada."), ("s-c", "Capítulo uno.")]
+ITEMS = [
+    ("s-a", "El alumno deberá inscribirse."),
+    ("s-b", "Salvo que exista causa justificada."),
+    ("s-c", "Capítulo uno."),
+]
 
 
 def test_label_batch_returns_the_callers_ids_in_order() -> None:
@@ -127,8 +131,14 @@ def _provider(tmp_path, outcomes, rpm=10):
     clock = Clock()
     client = FakeClient(outcomes)
     provider = GeminiProvider(
-        api_key="unused", model="fake-model", rpm=rpm, cache=DiskCache(tmp_path),
-        client=client, sleep=clock.sleep, clock=lambda: clock.now, jitter=lambda: 0.0,
+        api_key="unused",
+        model="fake-model",
+        rpm=rpm,
+        cache=DiskCache(tmp_path),
+        client=client,
+        sleep=clock.sleep,
+        clock=lambda: clock.now,
+        jitter=lambda: 0.0,
     )
     return provider, client, clock
 
@@ -138,7 +148,13 @@ def test_second_identical_request_is_served_from_disk_cache(tmp_path) -> None:
     first = provider.generate("prompt", LabelBatchResponse)
     again = provider.generate("prompt", LabelBatchResponse)
     assert first == again and client.calls == 1
-    assert provider.stats.as_dict() == {"requests": 2, "api_calls": 1, "cache_hits": 1, "retries": 0, "validation_failures": 0}
+    assert provider.stats.as_dict() == {
+        "requests": 2,
+        "api_calls": 1,
+        "cache_hits": 1,
+        "retries": 0,
+        "validation_failures": 0,
+    }
     fresh, fresh_client, _ = _provider(tmp_path, [])  # a new process reads the same cache
     assert fresh.generate("prompt", LabelBatchResponse) == first and fresh_client.calls == 0
 

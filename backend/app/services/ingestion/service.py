@@ -32,10 +32,7 @@ class IngestResult:
 def extract_pdf_pages(path: Path) -> list[list[str]]:
     """Text blocks per page, in reading order (text PDFs only; no OCR in the MVP)."""
     with pymupdf.open(path) as doc:
-        return [
-            [b[4] for b in page.get_text("blocks", sort=True) if b[6] == 0]
-            for page in doc
-        ]
+        return [[b[4] for b in page.get_text("blocks", sort=True) if b[6] == 0] for page in doc]
 
 
 def text_to_pages(text: str) -> list[list[str]]:
@@ -48,9 +45,7 @@ def text_to_pages(text: str) -> list[list[str]]:
     return [[b for b in blocks if b.strip()]]
 
 
-def _process(
-    pages: list[list[str]], section: SectionSlice | None
-) -> tuple[list[Unit], list[ChunkSpec]]:
+def _process(pages: list[list[str]], section: SectionSlice | None) -> tuple[list[Unit], list[ChunkSpec]]:
     units = segment(clean_pages(pages), section)
     return units, build_chunks(units)
 

@@ -72,7 +72,10 @@ INTRO = "Se requieren los siguientes documentos:"
         ("Requisitos:", "Universidad Nacional Autónoma de México"),  # a name without entity marker is kept
         (INTRO, "Comprobante de domicilio no mayor a tres meses"),
         ("ABREVIATURAS:", "IPSP: Instrucciones de Pago de Servicios Personales"),  # glossary entry
-        ("Puedes consultar mayor información en los siguientes sitios:", "Portal del sitio oficial: www.ejemplo.gob.mx"),
+        (
+            "Puedes consultar mayor información en los siguientes sitios:",
+            "Portal del sitio oficial: www.ejemplo.gob.mx",
+        ),
         (INTRO, "Presentar el formato firmado ante la ventanilla;"),
         (INTRO, "Llenar el formato"),  # step without closing mark
     ],

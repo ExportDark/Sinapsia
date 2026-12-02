@@ -94,7 +94,12 @@ def cmd_sample() -> None:
     out = pilot_dir() / "pilot_sample.jsonl"
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
     print(f"{len(records)} oraciones -> {out}")
-    print("por dominio:", dict(Counter(r["domain"] for r in records)), "| unidades de lista:", sum(r["is_list_unit"] for r in records))
+    print(
+        "por dominio:",
+        dict(Counter(r["domain"] for r in records)),
+        "| unidades de lista:",
+        sum(r["is_list_unit"] for r in records),
+    )
     print("elegibles por dominio (tras cap_list_units):", {d: len(v) for d, v in sorted(by_domain.items())})
 
 
@@ -113,7 +118,7 @@ def cmd_gemini() -> None:
     started = time.time()
     batches = 0
     for start in range(0, len(sample), MAX_BATCH):
-        chunk = sample[start:start + MAX_BATCH]
+        chunk = sample[start : start + MAX_BATCH]
         for item in label_batch(provider, [(r["pilot_id"], r["text"]) for r in chunk]):
             labels[item.id] = item.label.value
         batches += 1
@@ -168,9 +173,17 @@ def cmd_compare() -> None:
     agree = sum(x == y for x, y in zip(g, c))
     matrix = {gl: {cl: sum(1 for x, y in zip(g, c) if x == gl and y == cl) for cl in CLASSES} for gl in CLASSES}
     rows = [
-        {"pilot_id": i, "domain": sample[i]["domain"], "document": sample[i]["document"], "text": sample[i]["text"],
-         "gemini": gemini[i], "claude": claude[i], "reason": reasons[i]}
-        for i in ids if gemini[i] != claude[i]
+        {
+            "pilot_id": i,
+            "domain": sample[i]["domain"],
+            "document": sample[i]["document"],
+            "text": sample[i]["text"],
+            "gemini": gemini[i],
+            "claude": claude[i],
+            "reason": reasons[i],
+        }
+        for i in ids
+        if gemini[i] != claude[i]
     ]
     result = {
         "n": len(ids),
@@ -179,7 +192,11 @@ def cmd_compare() -> None:
         "distribution": {"gemini": {k: Counter(g)[k] for k in CLASSES}, "claude": {k: Counter(c)[k] for k in CLASSES}},
         "confusion_rows_gemini_cols_claude": matrix,
         "agreement_by_domain": {
-            d: round(sum(gemini[i] == claude[i] for i in ids if sample[i]["domain"] == d) / sum(1 for i in ids if sample[i]["domain"] == d), 3)
+            d: round(
+                sum(gemini[i] == claude[i] for i in ids if sample[i]["domain"] == d)
+                / sum(1 for i in ids if sample[i]["domain"] == d),
+                3,
+            )
             for d in sorted({sample[i]["domain"] for i in ids})
         },
         "disagreements": rows,
@@ -187,18 +204,32 @@ def cmd_compare() -> None:
     write_json(pilot_dir() / "comparison.json", result)
 
     shown = pick_disagreements(rows, DISAGREEMENTS_SHOWN, random.Random(get_settings().seed))
-    md = ["# Piloto de etiquetado: Gemini vs. Claude", "",
-          f"- Acuerdo: **{agree}/{len(ids)} = {100 * agree / len(ids):.0f} %**; kappa de Cohen: **{result['cohen_kappa']:.3f}**",
-          f"- Acuerdo por dominio: {result['agreement_by_domain']}", "",
-          "## Distribución por clase", "", "| clase | Gemini | Claude |", "|---|---:|---:|"]
+    md = [
+        "# Piloto de etiquetado: Gemini vs. Claude",
+        "",
+        f"- Acuerdo: **{agree}/{len(ids)} = {100 * agree / len(ids):.0f} %**; kappa de Cohen: **{result['cohen_kappa']:.3f}**",
+        f"- Acuerdo por dominio: {result['agreement_by_domain']}",
+        "",
+        "## Distribución por clase",
+        "",
+        "| clase | Gemini | Claude |",
+        "|---|---:|---:|",
+    ]
     md += [f"| {k} | {result['distribution']['gemini'][k]} | {result['distribution']['claude'][k]} |" for k in CLASSES]
-    md += ["", "## Matriz de confusión (filas = Gemini, columnas = Claude)", "",
-           "| Gemini \\ Claude | " + " | ".join(CLASSES) + " |", "|---|" + "---:|" * len(CLASSES)]
+    md += [
+        "",
+        "## Matriz de confusión (filas = Gemini, columnas = Claude)",
+        "",
+        "| Gemini \\ Claude | " + " | ".join(CLASSES) + " |",
+        "|---|" + "---:|" * len(CLASSES),
+    ]
     md += [f"| **{gl}** | " + " | ".join(str(matrix[gl][cl]) for cl in CLASSES) + " |" for gl in CLASSES]
     md += ["", f"## {len(shown)} desacuerdos (de {len(rows)})", ""]
     for r in shown:
-        md += [f"- `{r['pilot_id']}` ({r['domain']}) Gemini **{r['gemini']}** / Claude **{r['claude']}**: {r['text']}",
-               f"  - Razón de Claude: {r['reason']}"]
+        md += [
+            f"- `{r['pilot_id']}` ({r['domain']}) Gemini **{r['gemini']}** / Claude **{r['claude']}**: {r['text']}",
+            f"  - Razón de Claude: {r['reason']}",
+        ]
     (pilot_dir() / "comparison.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     print("\n".join(md))

@@ -22,8 +22,7 @@ MAX_INDEX_SPREAD = 3  # same zone and roughly the same line index on every page
 _SPACES = re.compile(r"[ \t  -​ ]+")
 _PRIVATE_USE = re.compile(r"[-]")
 _PAGE_NUMBER = re.compile(
-    r"^[-–—\s]*(?:(?:p[áa]g(?:ina|\.)?|page|p\.)\s*:?\s*)?\d{1,4}"
-    r"(?:\s*(?:de|of|/)\s*\d{1,4})?[-–—\s]*$",
+    r"^[-–—\s]*(?:(?:p[áa]g(?:ina|\.)?|page|p\.)\s*:?\s*)?\d{1,4}" r"(?:\s*(?:de|of|/)\s*\d{1,4})?[-–—\s]*$",
     re.IGNORECASE,
 )
 _NOTE_SUBJECT = (
@@ -80,7 +79,10 @@ def _prefix_key(line: str, zone: str) -> tuple[str, str] | None:
     """
     head, sep, _ = line.partition(":")
     if (
-        zone == "top" and sep and 0 < len(head) <= 40 and len(head.split()) <= 4
+        zone == "top"
+        and sep
+        and 0 < len(head) <= 40
+        and len(head.split()) <= 4
         and any(c.isalpha() for c in head)
         and len(line.split()) >= 2  # "Requisitos:" alone is a label of the body, not a header
     ):
@@ -129,9 +131,7 @@ def _repeated_header_lines(parsed: list[Page]) -> list[set[tuple[int, int]]]:
         # formulaic laws repeat those. The 50 % rule keeps its old behavior.
         if ratio_hit or (many_pages and _substantial(key) and not key.rstrip().endswith(_SENTENCE_END)):
             drop_exact.add((z, key))
-    drop_prefix = {
-        k for k, seen in prefix.items() if len(seen) >= min_prefix_pages and _spread_ok(list(seen.values()))
-    }
+    drop_prefix = {k for k, seen in prefix.items() if len(seen) >= min_prefix_pages and _spread_ok(list(seen.values()))}
 
     result: list[set[tuple[int, int]]] = []
     for page, zone in zip(parsed, zones):
