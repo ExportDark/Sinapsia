@@ -30,7 +30,7 @@ backend/
       ai/knowledge/       verificación, fusión, validación, 2.ª pasada
       ai/rag/             recuperación en Chroma + respuesta
   data/{raw,uploads,cache}   (ignorado) PDFs, subidas, caché LLM
-  storage/{sqlite,chroma}    (ignorado)
+  storage/{sqlite,chroma,embeddings}    (ignorado)
   datasets/  trained_models/  reports/  scripts/  tests/
 android/Sinapsia/    (día 5-6)
 ```
@@ -49,6 +49,10 @@ ruff check . ; ruff format .            # lint y formato (config en backend/pypr
 pre-commit install                      # una vez: corre ruff y otros hooks en cada commit
 python scripts/download_sources.py      # baja los PDFs de data/sources.yaml a data/raw/ (idempotente; escribe manifest.json)
 python scripts/ingest_corpus.py         # ingesta data/raw/ a SQLite y escribe reports/ingest_report.md
+python scripts/build_dataset.py build   # datasets/*.jsonl, CSV de revisión y reports/dataset_report.md (también: synthetic, flash-test)
+python scripts/claude_label.py SET show|save|status   # etiquetado por lotes de Claude (SET: real, mined, synthetic, validation)
+python scripts/review_cli.py            # etiquetado humano a ciegas de la prueba en la terminal (reanudable)
+python scripts/build_embeddings.py      # e5: oraciones a storage/embeddings y fragmentos a ChromaDB
 ```
 Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 

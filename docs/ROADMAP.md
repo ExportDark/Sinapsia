@@ -21,8 +21,9 @@
 - [x] Selección de la prueba (80 de cap. 12 + 100 fuera de dominio) y CSV a ciegas para revisión del usuario (`data/review/test_review.csv`)
 - [x] Reales minadas de EXCEPTION/CONDITION (`claude_mined`) y validación cruzada de 5 particiones en vez de val fijo
 - [ ] Referencia Flash para la prueba (`python scripts/build_dataset.py flash-test`, cuando haya cuota)
-- [ ] El usuario revisa ~200 etiquetas
-- [ ] Embeddings e5 y ChromaDB (`chunks`, `nodes`)
+- [x] Herramienta de revisión en terminal (`scripts/review_cli.py`)
+- [ ] El usuario revisa ~180 etiquetas (`review_cli.py`)
+- [x] Embeddings e5: oraciones a `.npy` y fragmentos a ChromaDB (`chunks`; `nodes` llega con el motor de conocimiento, día 4)
 
 ## Día 3 — Red neuronal
 - [ ] MLP (384→256→128→5) y baseline de regresión logística

@@ -306,7 +306,7 @@ Huecos detectados al preparar la base y la decisión tomada. Si alguna se contra
 4. **Clases y relaciones.** Manda este documento sobre la spec: ENTITY es solo tipo de nodo (no clase del clasificador); CONCEPT se absorbe en ENTITY; las 8 relaciones de la spec se sustituyen por las 7 del §6.
 5. **Valores de `domain`.** Reales: `academic`, `legal`, `commerce`, `administrative`. Sintéticos: el nombre del sector (`banking`, `insurance`, …). Prueba fuera de dominio: `logistics_tax`. El tope de ~800 oraciones aplica a cada dominio real.
 6. **Evidencias.** Tabla `evidences` 1‑N, para nodos y relaciones; una relación `cross_chunk` guarda una evidencia por cada lado.
-7. **Rutas en disco** (relativas a `backend/`): `data/raw` (PDFs descargados), `data/uploads`, `data/cache/llm`, `storage/sqlite`, `storage/chroma`, `datasets/`, `trained_models/`, `reports/`.
+7. **Rutas en disco** (relativas a `backend/`): `data/raw` (PDFs descargados), `data/uploads`, `data/cache/llm`, `storage/sqlite`, `storage/chroma`, `storage/embeddings` (`sentences.npy` + `sentences_index.json`, regenerables con `scripts/build_embeddings.py`), `datasets/`, `trained_models/`, `reports/`.
 8. **Acceso a SQLite.** SQLAlchemy 2.x con `create_all`; sin Alembic.
 9. **ChromaDB.** Dos colecciones, `chunks` y `nodes`, espacio coseno, embeddings calculados por nosotros (no por Chroma).
 10. **API.** `POST /documents` y `POST /documents/text` devuelven `{document_id, job_id}`. Errores en el formato de FastAPI (`{"detail": ...}`). `document_id` es opcional en `/graph` (sin él, grafo completo). Tamaño máximo de PDF: 20 MB.

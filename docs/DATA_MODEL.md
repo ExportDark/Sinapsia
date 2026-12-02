@@ -131,6 +131,9 @@ Reglas:
 - Los documentos de prueba (`tecnm_cap12_residencia`, `sat_cartaporte_*`) nunca entran a entrenamiento ni a sintéticos.
 - Archivos: `datasets/train.jsonl`, `datasets/test_in.jsonl`, `datasets/test_out.jsonl` (con `human` en `label_source` tras la revisión).
 
+### Embeddings de oraciones (`storage/embeddings/`)
+`sentences.npy` (float32, N×384, e5 con `passage: `, normalizados) y `sentences_index.json` (misma longitud y orden: `id, split, label_source`) para todas las filas de `train`, `test_in` y `test_out` (reales, minadas y sintéticas). Se regeneran con `python scripts/build_embeddings.py`; no se versionan. Los fragmentos viven en la colección `chunks` de Chroma con metadatos `document_id, document, title, page_start, page_end, section_title, section_ref`.
+
 ### CSV de revisión humana (prueba)
 Columnas: `id, split, domain, page, text, human_label, notes`, **sin etiquetas de modelo** (revisión a ciegas; §15.11). Filas: **todas** las oraciones sin ruido de TecNM cap. 12 (en dominio) + **100** de SAT Carta Porte (fuera de dominio, estratificadas, hasta ~20 por clase). El usuario rellena `human_label`; luego se fusiona de vuelta al JSONL.
 
