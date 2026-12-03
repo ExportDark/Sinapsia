@@ -261,6 +261,31 @@ Si alguna URL de leyes no responde, el enlace "TEXTO VIGENTE" está en https://w
 | se_ingreso_personal | https://www.economia.gob.mx/files/gobmx/dgrh/normasinternas/docs/SE-NIA-NSA-RRHH-0002.pdf |
 | fonacot_recursos_materiales | https://fonacot.gob.mx/SIPOT-I/MPP%20RECURSOS%20MATERIALES%20Y%20SERVICIOS%20GENERALES.pdf |
 
+### Entrenamiento: ampliación del día 3 (URLs verificadas y aprobadas por el dueño el 3 de diciembre de 2026)
+
+Dominio `standards` (normas oficiales mexicanas de salud y seguridad laboral; sin transporte ni energía):
+
+| id | URL |
+|---|---|
+| nom035_stps_2018 | https://platiica.economia.gob.mx/wp-content/uploads/sites/2/PDF_Normas_Publicas/NOM-035-STPS-2018.pdf |
+| nom004_ssa3_2012 | https://www.gob.mx/cms/uploads/attachment/file/512094/NOM-004-SSA3-2012.pdf |
+| nom251_ssa1_2009 | https://www.gob.mx/cms/uploads/attachment/file/130964/NOM-251.pdf |
+| nom030_stps_2009 | https://www.gob.mx/cms/uploads/attachment/file/138735/NOM-030-STPS-2009.pdf |
+
+Dominio `academic` (UNAM, Oficina del Abogado General):
+
+| id | URL |
+|---|---|
+| unam_reglamento_inscripciones | https://www.abogadogeneral.unam.mx/sites/default/files/archivos/48-ReglamentoGeneralInscripciones_rem38_021220.pdf |
+| unam_reglamento_examenes | https://www.abogadogeneral.unam.mx/sites/default/files/archivos/LegUniv/29-ReglamentoGeneralExamenes_UNAM_210425.pdf |
+
+Dominio `administrative` (manuales de procedimientos, Normateca del INEGI):
+
+| id | URL |
+|---|---|
+| inegi_mp_2011 | https://sc.inegi.org.mx/repositorioNormateca/MP_05Oct11.pdf |
+| inegi_mp_2014 | https://sc.inegi.org.mx/repositorioNormateca/MP_28Ene14.pdf |
+
 ### Prueba en dominio (y documento de la demo)
 
 | id | URL |

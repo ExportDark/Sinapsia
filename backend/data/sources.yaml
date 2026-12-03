@@ -24,6 +24,18 @@ sources:
     domain: academic
     split: train
 
+  # --- Entrenamiento: académico (UNAM, Oficina del Abogado General; ampliación del día 3) ---
+  - id: unam_reglamento_inscripciones
+    url: "https://www.abogadogeneral.unam.mx/sites/default/files/archivos/48-ReglamentoGeneralInscripciones_rem38_021220.pdf"
+    domain: academic
+    split: train
+    notes: Reglamento General de Inscripciones (UNAM)
+  - id: unam_reglamento_examenes
+    url: "https://www.abogadogeneral.unam.mx/sites/default/files/archivos/LegUniv/29-ReglamentoGeneralExamenes_UNAM_210425.pdf"
+    domain: academic
+    split: train
+    notes: Reglamento General de Exámenes (UNAM), versión del 21/04/2025
+
   # --- Entrenamiento: leyes (Cámara de Diputados, texto vigente) ---
   - id: ley_lfpc
     url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf"
@@ -72,6 +84,40 @@ sources:
     url: "https://fonacot.gob.mx/SIPOT-I/MPP%20RECURSOS%20MATERIALES%20Y%20SERVICIOS%20GENERALES.pdf"
     domain: administrative
     split: train
+
+  # --- Entrenamiento: procedimientos administrativos (INEGI, Normateca; ampliación del día 3) ---
+  - id: inegi_mp_2011
+    url: "https://sc.inegi.org.mx/repositorioNormateca/MP_05Oct11.pdf"
+    domain: administrative
+    split: train
+    notes: Manual de procedimientos del INEGI (05/10/2011); contenido por revisar en el informe de ingesta
+  - id: inegi_mp_2014
+    url: "https://sc.inegi.org.mx/repositorioNormateca/MP_28Ene14.pdf"
+    domain: administrative
+    split: train
+    notes: Manual de procedimientos del INEGI (28/01/2014); contenido por revisar en el informe de ingesta
+
+  # --- Entrenamiento: normas oficiales mexicanas de salud y seguridad laboral (día 3) ---
+  - id: nom035_stps_2018
+    url: "https://platiica.economia.gob.mx/wp-content/uploads/sites/2/PDF_Normas_Publicas/NOM-035-STPS-2018.pdf"
+    domain: standards
+    split: train
+    notes: NOM-035-STPS-2018, factores de riesgo psicosocial en el trabajo
+  - id: nom004_ssa3_2012
+    url: "https://www.gob.mx/cms/uploads/attachment/file/512094/NOM-004-SSA3-2012.pdf"
+    domain: standards
+    split: train
+    notes: NOM-004-SSA3-2012, del expediente clínico
+  - id: nom251_ssa1_2009
+    url: "https://www.gob.mx/cms/uploads/attachment/file/130964/NOM-251.pdf"
+    domain: standards
+    split: train
+    notes: NOM-251-SSA1-2009, prácticas de higiene para el proceso de alimentos
+  - id: nom030_stps_2009
+    url: "https://www.gob.mx/cms/uploads/attachment/file/138735/NOM-030-STPS-2009.pdf"
+    domain: standards
+    split: train
+    notes: NOM-030-STPS-2009, servicios preventivos de seguridad y salud en el trabajo
 
   # --- Prueba en dominio (y documento de la demo) ---
   - id: tecnm_cap12_residencia

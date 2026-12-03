@@ -17,8 +17,14 @@
 | sat_cartaporte_infografia_8 | test_out | logistics_tax | 2 | 8 | 1 | 12.5 % | 0 | 1 |
 | sat_cartaporte_infografia_9 | test_out | logistics_tax | 2 | 15 | 1 | 6.7 % | 0 | 2 |
 | fonacot_recursos_materiales | train | administrative | 73 | 696 | 282 | 40.5 % | 11 | 67 |
+| inegi_mp_2011 | train | administrative | 230 | 2464 | 952 | 38.6 % | 37 | 185 |
+| inegi_mp_2014 | train | administrative | 83 | 1113 | 577 | 51.8 % | 5 | 74 |
 | ley_lfpc | train | legal | 119 | 1267 | 91 | 7.2 % | 249 | 361 |
 | ley_lft_titulo3 | train | legal | 457 | 174 | 0 | 0.0 % | 44 | 43 |
+| nom004_ssa3_2012 | train | standards | 18 | 449 | 184 | 41.0 % | 0 | 47 |
+| nom030_stps_2009 | train | standards | 13 | 257 | 39 | 15.2 % | 51 | 65 |
+| nom035_stps_2018 | train | standards | 41 | 759 | 156 | 20.6 % | 183 | 173 |
+| nom251_ssa1_2009 | train | standards | 28 | 590 | 102 | 17.3 % | 84 | 90 |
 | profeco_acuerdo_nacional_consumidores | train | commerce | 9 | 298 | 155 | 52.0 % | 255 | 90 |
 | profeco_contrato_empeno | train | commerce | 9 | 157 | 14 | 8.9 % | 42 | 52 |
 | profeco_distintivo_digital | train | commerce | 4 | 79 | 2 | 2.5 % | 39 | 28 |
@@ -30,6 +36,8 @@
 | tecnm_cap16_distancia | train | academic | 15 | 88 | 1 | 1.1 % | 0 | 23 |
 | tecnm_cap19_especialidades | train | academic | 9 | 57 | 1 | 1.8 % | 0 | 14 |
 | tecnm_cap20_investigacion | train | academic | 13 | 85 | 3 | 3.5 % | 6 | 20 |
+| unam_reglamento_examenes | train | academic | 17 | 186 | 3 | 1.6 % | 34 | 38 |
+| unam_reglamento_inscripciones | train | academic | 11 | 113 | 10 | 8.8 % | 18 | 22 |
 
 ## Totales sin ruido por split y dominio
 
@@ -37,54 +45,55 @@
 |---|---|---:|---:|---:|
 | test_in | academic | 1 | 80 | 6 |
 | test_out | logistics_tax | 11 | 844 | 351 |
-| train | academic | 5 | 422 | 12 |
-| train | administrative | 3 | 4012 | 1632 |
+| train | academic | 7 | 708 | 25 |
+| train | administrative | 5 | 6060 | 3161 |
 | train | commerce | 4 | 449 | 176 |
 | train | legal | 2 | 1350 | 91 |
+| train | standards | 4 | 1574 | 481 |
 
 ## Motivos de ruido
 
 | motivo | oraciones |
 |---|---:|
-| too_short | 839 |
-| no_verb_no_closing | 632 |
-| title_only | 519 |
+| too_short | 1881 |
+| title_only | 1181 |
+| no_verb_no_closing | 912 |
 | proper_names | 200 |
-| digits_symbols | 48 |
-| form_remnant | 23 |
-| table_row | 7 |
+| digits_symbols | 68 |
+| form_remnant | 27 |
+| table_row | 22 |
 
 ## 15 ejemplos de ruido al azar (¿se tiró alguna regla real?)
 
-- `se_ingreso_personal` p. 77 **[title_only]**: DRL: Dirección de Relaciones Laborales.
-- `se_ingreso_personal` p. 89 **[title_only]**: La Dirección de Ingreso y Concursos del SPC registra anualmente los Programas de Servicio Social y/o Prácticas Profesionales, ante Instituciones Educativas Públicas y Privadas.
-- `se_ingreso_personal` p. 110 **[too_short]**: Fin del procedimiento
-- `se_ingreso_personal` p. 138 **[too_short]**: Fin del procedimiento.
-- `se_ingreso_personal` p. 189 **[title_only]**: DESC: Departamento de Estructuras del Sector Coordinado.
-- `sat_cartaporte_infografia_9` p. 1 **[too_short]**: http://omawww.sat.gob.mx/cartaporte
-- `fonacot_recursos_materiales` p. 3 **[too_short]**: Usuarios Externos: ......................................................................................
-- `fonacot_recursos_materiales` p. 12 **[digits_symbols]**: 27 de junio de 2017.
-- `fonacot_recursos_materiales` p. 19 **[too_short]**: Envío de correspondencia
-- `fonacot_recursos_materiales` p. 62 **[too_short]**: Transferencia primaria
-- `sat_cartaporte_faq_aereo` p. 9 **[too_short]**: Cantidad
-- `sat_cartaporte_faq_aereo` p. 9 **[too_short]**: Nombre Estación
-- `sat_cartaporte_faq_aereo` p. 10 **[too_short]**: Valor Mercancía
-- `se_tramites_pago` p. 205 **[too_short]**: Firmas
-- `ley_lfpc` p. 93 **[too_short]**: Primero.
+- `nom035_stps_2018` p. 22 **[title_only]**: Instituto Nacional de Seguridad e Higiene en el Trabajo, Ministerio del Trabajo y Asuntos Sociales.
+- `sat_cartaporte_faq_maritimo` p. 8 **[too_short]**: Estado
+- `sat_cartaporte_faq_maritimo` p. 9 **[too_short]**: Unidad Peso Mercancía
+- `sat_cartaporte_faq_maritimo` p. 9 **[too_short]**: Origen
+- `inegi_mp_2014` p. 25 **[too_short]**: Devuelve la propuesta.
+- `inegi_mp_2014` p. 34 **[title_only]**: ACTIVIDAD DOCUMENTOS INVOLUCRADOS No.
+- `inegi_mp_2014` p. 49 **[title_only]**: Descripción Narrativa.- RESPONSABLE ACTIVIDAD DOCUMENTOS INVOLUCRADOS No.
+- `inegi_mp_2014` p. 60 **[too_short]**: SSCCUE.
+- `se_ingreso_personal` p. 17 **[no_verb_no_closing]**: Procedimiento: Apertura e integración de expediente
+- `se_tramites_pago` p. 281 **[too_short]**: Firmas
+- `inegi_mp_2011` p. 9 **[title_only]**: Dirección General de Estadísticas Económicas.
+- `inegi_mp_2011` p. 29 **[too_short]**: Oficio ó Nota.
+- `inegi_mp_2011` p. 39 **[too_short]**: Fin del Procedimiento.
+- `inegi_mp_2011` p. 55 **[title_only]**: Oficio y/o Atenta Nota, Expediente del Siniestro Finiquitado.
+- `inegi_mp_2011` p. 108 **[no_verb_no_closing]**: DESCRIPCIÓN Subdirección de Servicios de Soporte a TICS en Aguascalientes, Subdirección de Procesamiento e Infraestructura de TICS en el Distrito Federal Subdirección de Servicios de Soporte a TICS en Aguascalientes, Subdirección de Procesamiento e Infraestructura de TICS en
 
-## 5 ejemplos con section_ref de artículo (de 641)
+## 5 ejemplos con section_ref de artículo (de 764)
 
-- `profeco_distintivo_digital` p. 2 **[Art. 8]**: Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: No tener adeudos de pago de multas impuestas por esta Procuraduría, derivado de los procedimientos desahogados y por resolución definitiva dictada por esta Pro…
-- `ley_lft_titulo3` p. 22 **[Art. 60]**: Jornada nocturna es la comprendida entre las veinte y las seis horas.
-- `ley_lft_titulo3` p. 27 **[Art. 97]**: Los salarios mínimos no podrán ser objeto de compensación, descuento o reducción, salvo en los casos siguientes: Pago de abonos para cubrir créditos otorgados o garantizados por el Instituto a que se refiere el artículo 103 Bis de esta Ley, destinados a la adquisición de bienes de consumo duradero o…
-- `ley_lft_titulo3` p. 31 **[Art. 124]**: Para los efectos de este capítulo, se entiende por salario la cantidad que perciba cada trabajador en efectivo por cuota diaria.
-- `ley_lfpc` p. 18 **[Art. 56]**: Tratándose de servicios, lo anterior no será aplicable si la fecha de prestación del servicio se encuentra a diez días hábiles o menos de la fecha de la orden de compra.
+- `unam_reglamento_examenes` p. 10 **[Art. 22]**: (Con motivo de las reformas realizadas en la sesión del Consejo Universitario del 7 de julio de 2004, publicadas en Gaceta UNAM el 28 de octubre del mismo año, el texto original fue suprimido y se retoma el del anterior artículo 24, para quedar como sigue):
+- `ley_lft_titulo3` p. 30 **[Art. 119]**: La Comisión Nacional podrá revisar el porcentaje que hubiese fijado, de conformidad con lo dispuesto en el artículo 587 y siguientes.
+- `ley_lfpc` p. 2 **[Art. 2]**: Para los efectos de esta ley, se entiende por: Consumidor: la persona física o moral que adquiere, realiza o disfruta como destinatario final bienes, productos o servicios. Se entiende también por consumidor a la persona física o moral que adquiera, almacene, utilice o consuma bienes o servicios con…
+- `ley_lfpc` p. 48 **[Art. 115]**: Los acuerdos de trámite que emita el conciliador no admitirán recurso alguno.
+- `ley_lfpc` p. 52 **[Art. 131]**: Las sanciones por infracciones a esta ley y disposiciones derivadas de ellas, serán impuestas indistintamente con base en: Cualquier otro elemento o circunstancia que sirva como prueba para determinar el incumplimiento u omisión para aplicar la sanción.
 
-## 3 ejemplos con section_title (de 9372 oraciones con título)
+## 3 ejemplos con section_title (de 15290 oraciones con título)
 
-- `se_ingreso_personal` p. 129 **[Dirección de Relaciones Laborales]**: Recibe de la Oficina del Abogado General la validación de los expedientes.
-- `se_tramites_pago` p. 269 **[DIAGRAMA DE FLUJO / Dirección de Organización y / Subdirección de Seguimiento a la]**: Notifica a la Subdirección de Seguimiento a la Mejora Envía a través del SICODIC la notificación del las observaciones sea congruente con el dictamen dictamen a…
-- `ley_lfpc` p. 90 **[TRANSITORIO]**: México, D.F., a 8 de diciembre de 2011.- El Procurador Federal del Consumidor, Bernardo Altamirano Rodríguez.- Rúbrica.
+- `profeco_contrato_empeno` p. 1 **[ACUERDO POR EL QUE LA PROCURADURÍA FEDERAL DEL CONSUMIDOR DA A CONOCER EL MODELO DE / CONTRATO DE ADHESIÓN DE MUTUO CON …]**: Que el 1 de noviembre de 2007 se publicó en el Diario Oficial de la Federación la Norma Oficial Mexicana NOM-179-SCFI-2007, Servicios de mutuo con interés y gar…
+- `se_tramites_pago` p. 74 **[10. POLÍTICAS DE OPERACIÓN]**: En caso de que exista rechazo en el proceso de pago de nómina por dispersión de recursos a través de la Tesorería de la Federación, se recibe notificación y sol…
+- `se_tramites_pago` p. 259 **[7. DEFINICIONES]**: Carpeta electrónica: Expediente que se ubica en la red de cómputo en donde se almacenan los documentos recibidos y generados durante la ejecución de este proced…
 
 ## Unidades de lista elegibles para muestreo (máx. 3 por introducción)
 
@@ -93,8 +102,13 @@
 | sat_cartaporte_faq_aereo | 27 | 9 | 21 |
 | sat_cartaporte_faq_maritimo | 34 | 11 | 26 |
 | fonacot_recursos_materiales | 11 | 6 | 11 |
+| inegi_mp_2011 | 33 | 5 | 15 |
+| inegi_mp_2014 | 5 | 1 | 3 |
 | ley_lfpc | 248 | 47 | 132 |
 | ley_lft_titulo3 | 44 | 9 | 24 |
+| nom030_stps_2009 | 51 | 12 | 31 |
+| nom035_stps_2018 | 183 | 49 | 129 |
+| nom251_ssa1_2009 | 84 | 19 | 54 |
 | profeco_acuerdo_nacional_consumidores | 105 | 3 | 8 |
 | profeco_contrato_empeno | 41 | 9 | 23 |
 | profeco_distintivo_digital | 39 | 7 | 20 |
@@ -102,9 +116,11 @@
 | se_ingreso_personal | 206 | 56 | 135 |
 | se_tramites_pago | 235 | 55 | 130 |
 | tecnm_cap20_investigacion | 6 | 1 | 3 |
+| unam_reglamento_examenes | 34 | 10 | 28 |
+| unam_reglamento_inscripciones | 18 | 8 | 18 |
 
-## 3 ejemplos de unidades de lista con introducción recortada (de 186)
+## 3 ejemplos de unidades de lista con introducción recortada (de 231)
 
-- `profeco_acuerdo_nacional_consumidores` p. 4 (191 car. de introducción): estatal y municipal; órganos constitucionalmente autónomos; universidades y múltiples integrantes de la sociedad civil que a hasta marzo de 2018 suman 243 instrumentos jurídicos formalizados: H. Ayuntamiento de Río Bravo, Tamaulipas
-- `profeco_acuerdo_nacional_consumidores` p. 6 (191 car. de introducción): estatal y municipal; órganos constitucionalmente autónomos; universidades y múltiples integrantes de la sociedad civil que a hasta marzo de 2018 suman 243 instrumentos jurídicos formalizados: Sistema para el Desarrollo Integral de la Familia del Estado de Guerrero
-- `sat_cartaporte_faq_aereo` p. 30 (200 car. de introducción): debe emitir la factura electrónica de tipo ingreso con complemento Carta Porte; por otro lado, si dicha empresa contrata a la línea aérea para el traslado de tus mercancías se debe hacer lo siguiente: La aerolínea que realiza el traslado será la que emita la factura electrónica de tipo ingreso con el complemento Carta Porte.
+- `se_ingreso_personal` p. 7 (211 car. de introducción): alta en nómina y en el ISSSTE y de más seguros que le correspondan una vez regularizada la eventualidad se procederá a continuar con la aplicación de los plazos establecidos; los casos excepcionales podrían ser: Cambios en la imagen institucional que afecten la entrega de la credencial.
+- `profeco_acuerdo_nacional_consumidores` p. 3 (191 car. de introducción): estatal y municipal; órganos constitucionalmente autónomos; universidades y múltiples integrantes de la sociedad civil que a hasta marzo de 2018 suman 243 instrumentos jurídicos formalizados: H. Ayuntamiento de Ciudad Valles, San Luis Potosí
+- `profeco_acuerdo_nacional_consumidores` p. 4 (191 car. de introducción): estatal y municipal; órganos constitucionalmente autónomos; universidades y múltiples integrantes de la sociedad civil que a hasta marzo de 2018 suman 243 instrumentos jurídicos formalizados: H. Ayuntamiento de Ojinaga, Chihuahua
