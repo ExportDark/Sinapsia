@@ -7,7 +7,7 @@
 
 | folds | pares casi duplicados | pares en folds distintos | filas con vecino casi duplicado en otro fold |
 |---|---|---|---|
-| anteriores (estratificados por clase) | 4456 | 3576 | 28.7 % |
+| anteriores (estratificados por clase) | 4456 | 0 | 0.0 % |
 | nuevos (por grupos) | 4456 | 0 | 0.0 % |
 
 ## Reales por pliegue y clase

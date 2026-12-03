@@ -1,7 +1,8 @@
 """Rewrites the `fold` field of datasets/train.jsonl with leakage-free folds (run after build_embeddings.py).
 
 Usage (from backend/):  python scripts/make_folds.py
-Real sentences (`claude`, `claude_mined`) get a fold 0-4; synthetic ones keep `fold = null`.
+Real sentences (`claude`, `claude_mined`) get a fold 0-4 and a `group` id (sentences that must never be
+separated, also used for the inner early-stopping split); synthetic ones keep both `null`.
 Writes reports/folds_report.md with the leakage before and after.
 """
 
@@ -56,8 +57,8 @@ def main() -> int:
     old = np.array([r["fold"] for r in real])
     new = assign_folds(labels, groups, settings.seed)
     leak_old, leak_new = near_duplicate_leakage(vectors, old), near_duplicate_leakage(vectors, new)
-    for r, f in zip(real, new, strict=True):
-        r["fold"] = int(f)
+    for r, f, g in zip(real, new, groups, strict=True):
+        r["fold"], r["group"] = int(f), int(g)
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8", newline="\n")
 
     sizes = Counter(groups.tolist())
