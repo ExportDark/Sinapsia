@@ -34,7 +34,9 @@
 - [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo): falta la referencia de Flash y la revisión humana de la prueba
 - [ ] Integración como filtro por fragmento con umbral calibrado (la tabla de umbrales está en el reporte; sugiere 0.9, a decidir)
 - [x] Reentrenamiento final con todo (`trained_models/mlp_final.pt`; las métricas salen de `mlp_eval.pt`)
-- [ ] **Resultado por debajo de la meta (F1 macro ≈ 0.55 vs 0.75):** decidir cómo mejorar (ver reporte) antes de integrar el filtro
+- [x] Auditoría ciega de etiquetas EXCEPTION/CONDITION: `reports/day3/label_audit.md` (el dueño decide los cambios)
+- [x] Rasgos léxicos y red con atención sobre tokens: LR + banderas F1 macro 0.76 CV / 0.64 dominio excluido; la atención no supera: `reports/day3/lexical_attention.md`
+- [ ] **Decidir la configuración** (recomendación en el reporte) antes de reentrenar y de integrar el filtro
 
 ## Día 4 — Extracción y motor de conocimiento
 - [ ] Extracción estructurada por chunk con atributos

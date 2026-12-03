@@ -54,6 +54,9 @@ python scripts/claude_label.py SET show|save|status   # etiquetado por lotes de 
 python scripts/review_cli.py            # etiquetado humano a ciegas de la prueba en la terminal (reanudable)
 python scripts/build_embeddings.py      # e5: oraciones a storage/embeddings y fragmentos a ChromaDB
 python scripts/make_folds.py            # asigna los folds sin fuga de train.jsonl (después de los embeddings)
+python scripts/build_token_embeddings.py  # estados por token de e5 (float16) para la cabeza con atención
+python scripts/train_nn.py cv [--only a,b] [--tag _x]   # compara cabezas (LR, MLP, atención; con/sin banderas léxicas) -> reports/day3/cv_results*.json
+python scripts/day3_report.py           # tabla, AUC real/sintético, atención, umbral y tiempos -> reports/day3/lexical_attention.md
 ```
 Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 

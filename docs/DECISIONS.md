@@ -99,6 +99,19 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 - **Baseline:** regresión logística (scikit-learn) sobre los mismos embeddings.
 - Configuración inicial; se puede ajustar con resultados.
 
+### Resultados del día 3: rasgos léxicos y atención (pendiente de decisión del dueño)
+
+Se compararon 18 configuraciones con los mismos pliegues sin fuga (§4) y con dominio excluido (entrenar sin un dominio real y evaluar en él), 3 semillas, pesos por clase, Adam y early stopping con el 10 % interno de las reales; los sintéticos solo entran al entrenamiento (peso 0, 0.3 o 1) y la evaluación usa solo reales. Detalle en `reports/day3/lexical_attention.md`; la primera ronda (sin banderas) en `reports/nn_report.md`.
+
+- **Banderas léxicas** (`neural_network/lexical.py`): 17 banderas binarias con conectores generales del español (excepción: "salvo", "excepto", "a excepción de", "no será aplicable"…; requisito: "siempre que", "se requiere", "requisito", "cumplir con", arranques "cuando/si/en caso de"; deber y permiso: "deberá", "podrá", "queda prohibido", futuro en -rá; paso de proceso: verbo en presente al inicio, infinitivo al inicio, "se envía/registra…", conectores de secuencia). Se concatenan a los 384 números.
+- **Resultado:** las banderas son lo que más mejora. Regresión logística: F1 macro CV 0.58 → **0.76** y dominio excluido 0.46 → **0.64**, con recall de EXCEPTION 0.95 (precisión 0.72) y de CONDITION 0.48 (F1 0.51). El MLP con banderas llega a 0.71 / 0.61; sin banderas el MLP queda en 0.55 / 0.43. La regresión logística supera al MLP en las dos versiones.
+- **Atención sobre tokens** (estados por token de e5 congelado, estandarizados por dimensión, vector de consulta entrenable): 0.59 / 0.45 sin banderas y 0.60 / 0.48 con ellas (banderas antes de la capa final). No supera a la regresión logística con banderas. Sus pesos son casi uniformes (las palabras con más atención rara vez pasan de 10 %) y solo a veces recae en marcadores como "excepto" o "exceptuadas".
+- **Sintéticos:** con banderas, peso 1 da el mejor F1 macro (0.758 / 0.637), peso 0.3 queda cerca (0.746 / 0.622) y peso 0 da el mejor recall de CONDITION (0.58) y el peor F1. El AUC real vs. sintético es ≈ 0.99 en todas las representaciones (también solo en EXCEPTION y solo en CONDITION): el estilo sintético se distingue casi perfectamente; no se inflan las métricas porque se evalúa solo con reales, pero la red puede aprender ese estilo.
+- **Filtro:** con la mejor configuración, umbral 0.8 → 17.9 % de oraciones OTHER seguras con 1.8 % de fuga (útiles llamadas OTHER); 0.9 → 11.1 % y 0.5 %. Con 3 % de fuga permitido el umbral sale en 0.8 (primera ronda: 0.9). El ahorro es parecido al de la primera ronda.
+- **Tiempo en CPU por oración:** ≈ 32 ms, casi todo de e5-small; las banderas 0.12 ms y la cabeza 0.2 ms.
+- **Límites:** (1) las etiquetas de entrenamiento siguen una regla basada en marcadores (aclaración 2), así que las banderas reproducen en parte el criterio de Claude; la prueba revisada a mano es la referencia independiente. (2) Las banderas se diseñaron viendo las oraciones de los cuatro dominios reales, por lo que el dominio excluido es algo optimista; la prueba fuera de dominio (SAT) lo medirá de verdad. (3) CONDITION sigue débil (F1 0.51); 17 de sus 122 reales son nodos de decisión de diagramas de flujo cuya etiqueta es un hueco de la guía (`reports/day3/label_audit.md`).
+- **Estado:** informativo. El modelo vigente y el pipeline no cambian hasta que el dueño decida; no se reentrenó el modelo final.
+
 ### Uso dentro del sistema
 
 - **Ruido (§2):** las oraciones con `is_noise` no pasan por la red: en inferencia se tratan como `OTHER` (`sent_to_llm = false`). No se etiquetan con Gemini ni entran a entrenamiento, validación o prueba.
@@ -306,7 +319,7 @@ Huecos detectados al preparar la base y la decisión tomada. Si alguna se contra
 4. **Clases y relaciones.** Manda este documento sobre la spec: ENTITY es solo tipo de nodo (no clase del clasificador); CONCEPT se absorbe en ENTITY; las 8 relaciones de la spec se sustituyen por las 7 del §6.
 5. **Valores de `domain`.** Reales: `academic`, `legal`, `commerce`, `administrative`. Sintéticos: el nombre del sector (`banking`, `insurance`, …). Prueba fuera de dominio: `logistics_tax`. El tope de ~800 oraciones aplica a cada dominio real.
 6. **Evidencias.** Tabla `evidences` 1‑N, para nodos y relaciones; una relación `cross_chunk` guarda una evidencia por cada lado.
-7. **Rutas en disco** (relativas a `backend/`): `data/raw` (PDFs descargados), `data/uploads`, `data/cache/llm`, `storage/sqlite`, `storage/chroma`, `storage/embeddings` (`sentences.npy` + `sentences_index.json`, regenerables con `scripts/build_embeddings.py`), `datasets/`, `trained_models/`, `reports/`.
+7. **Rutas en disco** (relativas a `backend/`): `data/raw` (PDFs descargados), `data/uploads`, `data/cache/llm`, `storage/sqlite`, `storage/chroma`, `storage/embeddings` (`sentences.npy` + `sentences_index.json`, regenerables con `scripts/build_embeddings.py`; `tokens.npy`, `tokens_mask.npy` y `tokens_ids.npy` con los estados por token en float16, con `scripts/build_token_embeddings.py`), `datasets/`, `trained_models/`, `reports/`.
 8. **Acceso a SQLite.** SQLAlchemy 2.x con `create_all`; sin Alembic.
 9. **ChromaDB.** Dos colecciones, `chunks` y `nodes`, espacio coseno, embeddings calculados por nosotros (no por Chroma).
 10. **API.** `POST /documents` y `POST /documents/text` devuelven `{document_id, job_id}`. Errores en el formato de FastAPI (`{"detail": ...}`). `document_id` es opcional en `/graph` (sin él, grafo completo). Tamaño máximo de PDF: 20 MB.
