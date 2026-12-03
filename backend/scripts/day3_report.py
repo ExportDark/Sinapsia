@@ -1,350 +1,322 @@
-"""Day 3, second round: lexical flags and attention head (DECISIONS §3, §12). Report of `train_nn.py cv`.
+"""Day 3: final report of the network on the extended dataset -> reports/day3/RESULTS.md.
 
-Usage (from backend/):  python scripts/day3_report.py
-Reads reports/day3/cv_results*.json and writes reports/day3/lexical_attention.md (+ JSON and PNG plots):
-the comparison table (with the real-vs-synthetic AUC), 10 EXCEPTION and 10 CONDITION examples with the three
-words the attention head looked at most, the filter threshold curve and the CPU time per sentence of the best
-configuration. It does NOT write a final model: nothing in trained_models/ or the pipeline changes.
-"""
+Usage (from backend/):  python scripts/day3_report.py   (after train_nn.py cv/select and build_classifier.py)
+Reads selection_ext.json, cv_results_ext*.json, threshold.json, the first-round results (cv_results_[abc].json,
+lexical_attention.json), the audit and the datasets. Evaluates trained_models/classifier_v1.pt on the test sets
+with the stored e5 embeddings (the labels there are Claude's: the hand review is still pending)."""
 
 from __future__ import annotations
 
 import json
 import sys
-import time
 import warnings
+from collections import Counter
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
-sys.path.insert(0, str(BACKEND_DIR / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 warnings.filterwarnings("ignore")
 
-import matplotlib  # noqa: E402
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 import train_nn as tn  # noqa: E402
-from sklearn.linear_model import LogisticRegression  # noqa: E402
-from sklearn.metrics import roc_auc_score  # noqa: E402
-from sklearn.model_selection import StratifiedGroupKFold  # noqa: E402
-from sklearn.pipeline import make_pipeline  # noqa: E402
-from sklearn.preprocessing import StandardScaler  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
-from app.services.ai.embeddings.e5 import E5Embedder  # noqa: E402
-from app.services.ai.neural_network.attention import TokenStore  # noqa: E402
-from app.services.ai.neural_network.data import CLASSES, Split, is_real, load_splits  # noqa: E402
-from app.services.ai.neural_network.lexical import lexical_features  # noqa: E402
+from app.services.ai.neural_network import mlp  # noqa: E402
+from app.services.ai.neural_network.classifier import SentenceClassifier  # noqa: E402
+from app.services.ai.neural_network.data import CLASSES, is_real, load_splits  # noqa: E402
 from app.services.ai.neural_network.metrics import summarize  # noqa: E402
 
-OTHER = CLASSES.index("OTHER")
-THRESHOLDS = (0.5, 0.6, 0.7, 0.8, 0.9, 0.95)
-LEAK_TARGET = 0.03
-N_EXAMPLES = 10
-SKIP_PREFIX = 2  # "▁passage" and ":" after <s>
+FIRST_ROUND_BEST = "logreg_lex_syn1.0"  # the 0.637 and 0.48 the owner asked to compare against
 
 
-def truncate(text: str, n: int = 200) -> str:
-    flat = " ".join(text.split())
-    return (flat if len(flat) <= n else flat[:n] + "…").replace("|", "\\|")
+def table(header: list[str], rows: list[list]) -> list[str]:
+    return [
+        "| " + " | ".join(header) + " |",
+        "|" + "---|" * len(header),
+        *["| " + " | ".join(str(c) for c in row) + " |" for row in rows],
+        "",
+    ]
 
 
-def load_results(directory: Path) -> dict:
-    results = {}
-    for path in sorted(directory.glob("cv_results*.json")):
-        results.update(json.loads(path.read_text(encoding="utf-8")))
-    return results
+def first_round(reports: Path) -> dict:
+    for name in ("cv_results_a.json", "cv_results_b.json", "cv_results_c.json"):
+        data = json.loads((reports / name).read_text(encoding="utf-8"))
+        if FIRST_ROUND_BEST in data:
+            r = data[FIRST_ROUND_BEST]
+            return {
+                "lodo": r["lodo_macro_f1"][0],
+                "cv": r["cv_macro_f1"][0],
+                "recall_condition": r["recall"]["CONDITION"],
+            }
+    raise SystemExit("no first-round results found")
 
 
-def top_words(weights: np.ndarray, ids: np.ndarray, mask: np.ndarray, tokenizer, k: int = 3) -> list[tuple[str, float]]:
-    """The k words (sentencepiece pieces joined) with the most attention; special tokens and the prefix are skipped."""
-    pieces = tokenizer.convert_ids_to_tokens([int(i) for i in ids[mask]])
-    words: list[list] = []  # [text, weight]
-    seen = 0
-    for piece, w in zip(pieces, weights[: len(pieces)], strict=False):
-        if piece in tokenizer.all_special_tokens:
-            continue
-        seen += 1
-        if seen <= SKIP_PREFIX:
-            continue
-        if piece.startswith("▁") or not words:
-            words.append([piece.lstrip("▁"), float(w)])
-        else:
-            words[-1][0] += piece
-            words[-1][1] += float(w)
-    words = [w for w in words if w[0].strip('▁.,;:()"“”') != ""]
-    words.sort(key=lambda x: -x[1])
-    return [(w[0], w[1]) for w in words[:k]]
+def audit_counts(path: Path) -> tuple[Counter, Counter]:
+    pairs, net = Counter(), Counter()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        r = json.loads(line)
+        pairs[(r["old"], r["new"])] += 1
+        net[r["old"]] -= 1
+        net[r["new"]] += 1
+    return pairs, net
 
 
-def attention_cv(config: dict, train: Split, seed: int) -> tuple[np.ndarray, dict[int, list]]:
-    """Out-of-fold probabilities of an attention config and the top words of each held-out real sentence."""
-    from transformers import AutoTokenizer
-
-    tokenizer = AutoTokenizer.from_pretrained("intfloat/multilingual-e5-small")
-    store = TokenStore.get()
-    real = is_real(train.rows)
-    folds = np.array([r["fold"] if r["fold"] is not None else -1 for r in train.rows])
-    oof = np.zeros((len(train), len(CLASSES)), dtype=np.float32)
-    words: dict[int, list] = {}
-    for f in range(tn.N_FOLDS):
-        held = real & (folds == f)
-        model, _ = tn.fit(config, train.take(~held), seed)
-        held_split = train.take(held)
-        oof[held] = tn.proba(config, model, held_split)
-        model.eval()
-        with torch.no_grad():
-            _, weights = model.attend(torch.from_numpy(held_split.token_rows))
-        for pos, (i, row) in enumerate(zip(np.where(held)[0], held_split.token_rows, strict=True)):
-            words[int(i)] = top_words(weights[pos].numpy(), store.ids[row], store.mask[row].numpy(), tokenizer)
-    return oof, words
-
-
-def real_vs_synthetic_auc(features: np.ndarray, rows: list[dict], y: np.ndarray, seed: int) -> dict:
-    """Out-of-fold AUC of a classifier that tells real from synthetic sentences (1 = synthetic) on `features`."""
-    synthetic = np.array([r["label_source"] == "synthetic" for r in rows])
-    groups = np.array([r["group"] if r.get("group") is not None else 100_000 + i for i, r in enumerate(rows)])
-    splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
-    strata = np.array([f"{c}-{int(s)}" for c, s in zip(y, synthetic, strict=True)])
-    score = np.zeros(len(rows))
-    for train_idx, test_idx in splitter.split(features, strata, groups):
-        clf = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=300))
-        clf.fit(features[train_idx], synthetic[train_idx])
-        score[test_idx] = clf.predict_proba(features[test_idx])[:, 1]
-    out = {"all": float(roc_auc_score(synthetic, score))}
-    for c in ("EXCEPTION", "CONDITION"):
-        m = y == CLASSES.index(c)
-        out[c] = float(roc_auc_score(synthetic[m], score[m]))
+def evaluate_on_tests(classifier: SentenceClassifier, splits: dict) -> dict:
+    out = {}
+    for name in ("test_in", "test_out"):
+        split = splits[name]
+        x = (torch.from_numpy(tn.features(split)),)
+        probs = np.mean([mlp.predict_proba(m, x) for m in classifier.models], axis=0)
+        s = summarize(split.y, probs.argmax(1))
+        out[name] = {
+            "n": len(split),
+            "macro_f1_present": s["macro_f1_present"],
+            "accuracy": s["accuracy"],
+            "per_class": s["per_class"],
+        }
     return out
 
 
-def threshold_table(oof_real: np.ndarray, y_real: np.ndarray) -> list[dict]:
-    """Sentence-level view of the fragment filter: who would be called 'confident OTHER' at each threshold."""
-    p_other = oof_real[:, OTHER]
-    argmax_other = oof_real.argmax(1) == OTHER
-    non_other = y_real != OTHER
-    rows = []
-    for t in THRESHOLDS:
-        sure = argmax_other & (p_other >= t)
-        rows.append(
-            {
-                "threshold": t,
-                "saving": float(sure.mean()),
-                "leak": float((sure & non_other).sum() / max(1, non_other.sum())),
-                "other_precision": float((y_real[sure] == OTHER).mean()) if sure.any() else 1.0,
-            }
-        )
-    return rows
+def attention_note(reports: Path) -> list[str]:
+    data = json.loads((reports / "lexical_attention.json").read_text(encoding="utf-8"))
+    best_attention = data["best_attention"]
+    tops, uniform = [], []
+    for items in data["examples"].values():
+        for ex in items:
+            tops.append(ex["words"][0][1])
+            uniform.append(1 / max(len(ex["text"].split()), 1))
+    return [
+        f"La mejor cabeza con atención (`{best_attention}`) quedó en el último lugar entre las redes con banderas "
+        "(F1 macro CV 0.596 y 0.475 con dominio excluido en la primera ronda, contra 0.714 y 0.609 del MLP). "
+        f"Sus pesos son casi uniformes: la palabra más atendida recibe en promedio {np.mean(tops):.3f} de los pesos, "
+        f"contra {np.mean(uniform):.3f} que le tocaría con pesos iguales ({len(tops)} ejemplos de EXCEPTION y CONDITION). "
+        "La explicación probable es que los estados por token de e5 ya llevan el contexto de toda la oración, así que "
+        "promediarlos con pesos iguales pierde poco y aprender pesos no aporta. Es un resultado negativo: no se usa."
+    ]
 
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    torch.set_num_threads(4)
-    settings, started = get_settings(), time.time()
-    out_dir = settings.reports_dir / "day3"
-    results = load_results(out_dir)
-    ranked = sorted(results.values(), key=lambda r: -r["score"])
-    best = ranked[0]
-    best_attn = max((r for r in results.values() if r["config"]["kind"] == "attn"), key=lambda r: r["score"])
-    print(f"mejor: {best['config']['name']}  mejor atención: {best_attn['config']['name']}", flush=True)
-
-    train = load_splits()["train"]
+    settings = get_settings()
+    reports = settings.reports_dir / "day3"
+    sel = json.loads((reports / tn.SELECTION).read_text(encoding="utf-8"))
+    thr = json.loads((reports / "threshold.json").read_text(encoding="utf-8"))
+    old = first_round(reports)
+    ens, base = sel["ensemble"], sel["baseline_metrics"]
+    splits = load_splits()
+    train = splits["train"]
+    classifier = SentenceClassifier.load()
+    tests = evaluate_on_tests(classifier, splits)
+    pairs, net = audit_counts(settings.data_dir / "labels" / "audit_day3.jsonl")
     real = is_real(train.rows)
-    y_real = train.y[real]
-    real_rows = [r for r, k in zip(train.rows, real, strict=True) if k]
+    by_domain = Counter(r["domain"] for r, k in zip(train.rows, real, strict=True) if k)
+    by_class = Counter(r["label"] for r, k in zip(train.rows, real, strict=True) if k)
+    chosen = thr["chosen"]
+    meta = classifier.metadata
 
-    # ---- real vs synthetic AUC for every input representation
-    syn_config = {"name": "attn_syn1.0", "kind": "attn", "lex": False, "syn_weight": 1.0, "balanced": True}
-    head, _ = tn.fit(syn_config, train, settings.seed)
-    head.eval()
-    with torch.no_grad():
-        pooled = head.attend(torch.from_numpy(train.token_rows))[0].numpy()
-    representations = {
-        "e5 (promedio)": train.X,
-        "e5 + banderas": np.hstack([train.X, train.lex]),
-        "atención (vector agrupado)": pooled,
-        "atención + banderas": np.hstack([pooled, train.lex]),
-    }
-    auc = {
-        name: real_vs_synthetic_auc(feat, train.rows, train.y, settings.seed) for name, feat in representations.items()
-    }
-    family_auc = {"logreg": "e5 (promedio)", "mlp": "e5 (promedio)", "logreg_lex": "e5 + banderas", "mlp_lex": "e5 + banderas", "attn": "atención (vector agrupado)", "attn_lex": "atención + banderas"}  # fmt: skip
-    print("AUC real vs sintético:", {k: round(v["all"], 3) for k, v in auc.items()}, flush=True)
-
-    def family(config: dict) -> str:
-        return config["name"].rsplit("_syn", 1)[0]
-
-    # ---- attention examples (best attention configuration, out of fold)
-    oof_attn, words = attention_cv(best_attn["config"], train, settings.seed)
-    oof_best = np.array(best["runs"][0]["oof"])  # rows in the order of the real sentences, seed 42
-    real_idx = np.where(real)[0]
-    rng = np.random.default_rng(settings.seed)
-    examples = {}
-    for c in ("EXCEPTION", "CONDITION"):
-        ci = CLASSES.index(c)
-        pool = np.where(y_real == ci)[0]
-        pick = rng.choice(pool, N_EXAMPLES, replace=False)
-        examples[c] = [
-            {
-                "doc": real_rows[p]["doc_id"],
-                "domain": real_rows[p]["domain"],
-                "pred_best": CLASSES[int(oof_best[p].argmax())],
-                "pred_attn": CLASSES[int(oof_attn[real_idx[p]].argmax())],
-                "words": words[int(real_idx[p])],
-                "text": truncate(real_rows[p]["text"]),
-            }
-            for p in pick
-        ]
-    attn_cv = summarize(y_real, oof_attn[real].argmax(1))
-
-    # ---- filter threshold curve of the best configuration
-    thresholds = threshold_table(oof_best, y_real)
-    usable = [t for t in thresholds if t["leak"] <= LEAK_TARGET]
-    chosen = min(usable, key=lambda t: t["threshold"]) if usable else thresholds[-1]
-    fig, ax = plt.subplots(figsize=(5.5, 3.8))
-    ax.plot([t["threshold"] for t in thresholds], [100 * t["saving"] for t in thresholds], marker="o", label="oraciones OTHER seguras (ahorro máx.)")  # fmt: skip
-    ax.plot([t["threshold"] for t in thresholds], [100 * t["leak"] for t in thresholds], marker="s", label="oraciones útiles llamadas OTHER (fuga)")  # fmt: skip
-    ax.axhline(100 * LEAK_TARGET, color="grey", ls="--", lw=1)
-    ax.set(
-        xlabel="umbral de confianza en OTHER",
-        ylabel="% de las oraciones",
-        title=f"Umbral del filtro: {best['config']['name']}",
+    md = ["# Resultados del día 3: red neuronal sobre el dataset ampliado", ""]
+    md += [
+        f"Clasificador del sistema: **ensamble de {len(meta['seeds'])} semillas de `{sel['winner']}`** "
+        f"(MLP 401→256→128→5 sobre e5 + 17 banderas léxicas, sintéticos con peso {meta['config']['syn_weight']}, "
+        f"{meta['epochs']} épocas), guardado en `trained_models/classifier_v1.pt`. "
+        f"Dataset: {sum(by_domain.values())} oraciones reales de {len(by_domain)} dominios "
+        f"({', '.join(f'{d} {n}' for d, n in sorted(by_domain.items()))}), "
+        f"clases reales {dict(by_class)}.",
+        "",
+        "## Resumen frente a la primera ronda",
+        "",
+    ]
+    lr1 = next(r for r in sel["table"] if r["name"] == "logreg_lex_syn1.0")
+    md += table(
+        [
+            "medida",
+            "primera ronda (LR + banderas, 4 dominios)",
+            "ensamble final",
+            "LR + banderas, peso 0 (elegido por empate)",
+            "LR + banderas, peso 1",
+        ],
+        [
+            [
+                "F1 macro, validación cruzada",
+                f"{old['cv']:.3f}",
+                f"{ens['cv']['macro_f1']:.3f}",
+                f"{base['cv_macro_f1'][0]:.3f}",
+                f"{lr1['cv']:.3f}",
+            ],
+            [
+                "F1 macro con dominio excluido, 4 dominios originales",
+                f"{old['lodo']:.3f}",
+                f"{ens['lodo4_macro_f1']:.3f}",
+                f"{base['lodo4_macro_f1'][0]:.3f}",
+                f"{lr1['lodo4']:.3f}",
+            ],
+            [
+                "F1 macro con dominio excluido, 5 dominios",
+                "-",
+                f"{ens['lodo_macro_f1']:.3f}",
+                f"{base['lodo_macro_f1'][0]:.3f}",
+                f"{lr1['lodo']:.3f}",
+            ],
+            [
+                "recall de CONDITION (validación cruzada)",
+                f"{old['recall_condition']:.2f}",
+                f"{ens['cv']['per_class']['CONDITION']['recall']:.2f}",
+                f"{base['recall']['CONDITION']:.2f}",
+                f"{lr1['recall_condition']:.2f}",
+            ],
+            [
+                "puntaje de selección (CV y dominio excluido de 5)",
+                "-",
+                f"{ens['score']:.3f}",
+                f"{base['score']:.3f}",
+                f"{lr1['score']:.3f}",
+            ],
+        ],
     )
-    ax.legend(fontsize=7)
-    ax.grid(alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(out_dir / "threshold.png", dpi=130)
-    plt.close(fig)
-
-    # ---- CPU time per sentence of the best configuration (weights do not change the cost of a forward pass)
-    sample = [r["text"] for r in real_rows[:100]]
-    embedder = E5Embedder()
-    _ = embedder.model
-    embedder.embed(sample[:4])
-    t0 = time.perf_counter()
-    for text in sample:
-        embedder.embed([text])
-    e5_ms = (time.perf_counter() - t0) / len(sample) * 1000
-    t0 = time.perf_counter()
-    for text in sample:
-        lexical_features([text])
-    lex_ms = (time.perf_counter() - t0) / len(sample) * 1000
-    cfg = best["config"]
-    sub = train.take(np.arange(len(train)) < 100)
-    model, _ = tn.fit(
-        cfg, train.take(np.arange(len(train)) < 400), settings.seed, epochs=1
-    )  # same cost as a trained one
-    t0 = time.perf_counter()
-    for i in range(100):
-        tn.proba(cfg, model, sub.take(np.arange(len(sub)) == i))
-    head_ms = (time.perf_counter() - t0) / 100 * 1000
-    token_ms = None
-    if cfg["kind"] == "attn":
-        t0 = time.perf_counter()
-        for text in sample[:50]:
-            embedder.token_states([text])
-        token_ms = (time.perf_counter() - t0) / 50 * 1000
-
-    # ---- written report
-    md = ["# Rasgos léxicos y red con atención (día 3, segunda ronda)", ""]
     md += [
-        "Mismos pliegues sin fuga (5, agrupados) y dominio excluido, 3 semillas (la regresión logística es determinista: una sola corrida), "
-        "pesos por clase, Adam y early stopping con el 10 % interno de las reales. Los sintéticos solo entran al entrenamiento, con peso 0, 0.3 o 1. "
-        "Evaluación solo con oraciones reales de train. Puntaje = promedio de F1 CV y F1 dominio excluido.",
+        f"Con una semilla, la red elegida queda a {abs(sel['difference_vs_baseline']):.3f} de LR + banderas (peso 0) en el puntaje de "
+        f"selección ({'por debajo' if sel['difference_vs_baseline'] < 0 else 'por encima'}); el ensamble de 3 semillas llega a "
+        f"{ens['score']:.3f}. Contra LR con peso 1, que tiene el puntaje más alto de todas las configuraciones ({lr1['score']:.3f}), "
+        f"la diferencia es de {ens['score'] - lr1['score']:+.3f}. Todo cae dentro del margen de 0.02 que fijó el dueño; "
+        "la red es el clasificador de todos modos (regla 0 de DECISIONS §3).",
         "",
-        "## Comparación",
+        "**Lectura honesta.** Ampliar el dataset no subió el F1 con dominio excluido en los 4 dominios originales "
+        f"({ens['lodo4_macro_f1']:.3f} contra {old['lodo']:.3f}): el número cambia de dataset, de cabeza (red en lugar de LR) y de "
+        "semillas a la vez, y `standards` (dominio nuevo) es el más difícil de predecir sin haberlo visto. "
+        f"El recall de CONDITION sube de {old['recall_condition']:.2f} a {ens['cv']['per_class']['CONDITION']['recall']:.2f}, "
+        "poco. Ni Wide & Deep ni el MLP regularizado superan al MLP de la primera ronda.",
         "",
-        "| configuración | F1 macro CV | F1 macro dominio excluido | puntaje | recall EXCEPTION | recall CONDITION | AUC real vs. sintético |",
-        "|---|---|---|---|---|---|---|",
-    ]
-    for r in ranked:
-        a = auc[family_auc[family(r["config"])]]["all"]
-        md.append(
-            f"| {r['config']['name']} | {r['cv_macro_f1'][0]:.3f} ± {r['cv_macro_f1'][1]:.3f} | "
-            f"{r['lodo_macro_f1'][0]:.3f} ± {r['lodo_macro_f1'][1]:.3f} | {r['score']:.3f} | "
-            f"{r['recall']['EXCEPTION']:.2f} | {r['recall']['CONDITION']:.2f} | {a:.3f} |"
-        )
-    md += [
-        "",
-        "Referencia de la primera ronda (sin banderas, mismas semillas, early stopping con 1/8): "
-        "regresión logística 0.58 / 0.46, mejor MLP 0.54 / 0.43 (CV / dominio excluido); `reports/nn_cv.md`.",
-        "",
-        "### AUC real vs. sintético por representación",
-        "",
-        "Un clasificador (regresión logística, validación cruzada agrupada) intenta distinguir una oración real de una sintética usando solo la "
-        "representación de entrada de la red. 0.5 = indistinguibles; cerca de 1 = el estilo sintético se reconoce y la red podría aprenderlo en vez de la clase. "
-        "No depende del peso de los sintéticos; el vector de atención sale de una cabeza entrenada con `attn_syn1.0`.",
-        "",
-        "| representación | todas | solo EXCEPTION | solo CONDITION |",
-        "|---|---|---|---|",
-    ]
-    md += [f"| {k} | {v['all']:.3f} | {v['EXCEPTION']:.3f} | {v['CONDITION']:.3f} |" for k, v in auc.items()]
-    md += [
-        "",
-        "### F1 macro por dominio excluido",
-        "",
-        "| configuración | " + " | ".join(tn.DOMAINS) + " |",
-        "|---|" + "---|" * len(tn.DOMAINS),
-    ]
-    md += [
-        f"| {r['config']['name']} | " + " | ".join(f"{r['lodo_by_domain'][d]:.3f}" for d in tn.DOMAINS) + " |"
-        for r in ranked
-    ]
-    pc = None
-    cv_best = summarize(y_real, oof_best.argmax(1))
-    pc = cv_best["per_class"]
-    md += ["", f"## Mejor configuración: `{best['config']['name']}` (semilla 42, fuera de muestra)", "", f"Accuracy {cv_best['accuracy']:.3f} · F1 macro {cv_best['macro_f1']:.3f}", "", "| clase | precisión | recall | F1 | soporte |", "|---|---|---|---|---|"]  # fmt: skip
-    md += [
-        f"| {c} | {pc[c]['precision']:.2f} | {pc[c]['recall']:.2f} | {pc[c]['f1']:.2f} | {pc[c]['support']} |"
-        for c in CLASSES
-    ]
-    md += ["", f"## Atención: {N_EXAMPLES} ejemplos de EXCEPTION y {N_EXAMPLES} de CONDITION", ""]
-    md += [
-        f"Cabeza de atención: `{best_attn['config']['name']}` (CV {attn_cv['macro_f1']:.3f} con semilla 42), con las palabras de mayor atención de cada oración "
-        "(modelo entrenado sin esa oración). 'Mejor' es la predicción de la configuración ganadora; 'atención', la de la cabeza con atención.",
+        "## F1 macro con dominio excluido por dominio (ensamble)",
         "",
     ]
-    for c, items in examples.items():
-        md += [
-            f"### {c}",
-            "",
-            "| dominio | real | mejor | atención | 3 palabras con más atención | texto |",
-            "|---|---|---|---|---|---|",
-        ]
-        for x in items:
-            w = ", ".join(f"{t} ({100 * v:.0f} %)" for t, v in x["words"])
-            md.append(f"| {x['domain']} | {c} | {x['pred_best']} | {x['pred_attn']} | {w} | {x['text']} |")
-        md.append("")
-    md += ["## Umbral del filtro (configuración ganadora, fuera de muestra)", "", "| umbral | oraciones OTHER seguras | útiles llamadas OTHER | precisión de OTHER |", "|---|---|---|---|"]  # fmt: skip
-    md += [
-        f"| {t['threshold']} | {100 * t['saving']:.1f} % | {100 * t['leak']:.1f} % | {100 * t['other_precision']:.1f} % |"
-        for t in thresholds
-    ]
-    md += ["", f"Con la regla anterior (menor umbral con fuga ≤ {100 * LEAK_TARGET:.0f} %) el umbral sería **{chosen['threshold']}**. Primera ronda: 0.9 con 19.1 % de ahorro y 2.5 % de fuga.", "", "![umbral](threshold.png)", ""]  # fmt: skip
-    md += ["## Tiempo de inferencia por oración (CPU, una oración a la vez)", "", "| paso | ms |", "|---|---|", f"| e5-small (embedding de la oración) | {e5_ms:.1f} |", f"| banderas léxicas | {lex_ms:.2f} |", f"| cabeza `{cfg['name']}` | {head_ms:.2f} |"]  # fmt: skip
-    if token_ms is not None:
-        md.append(f"| e5-small con estados por token | {token_ms:.1f} |")
-    md += ["", f"Total aproximado: {e5_ms + lex_ms + head_ms:.1f} ms por oración; lo domina e5, no la cabeza.", ""]
-    (out_dir / "lexical_attention.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
-    (out_dir / "lexical_attention.json").write_text(
-        json.dumps(
-            {
-                "auc": auc,
-                "thresholds": thresholds,
-                "examples": examples,
-                "latency_ms": {"e5": e5_ms, "lexical": lex_ms, "head": head_ms, "e5_tokens": token_ms},
-                "best": best["config"]["name"],
-                "best_attention": best_attn["config"]["name"],
-            },
-            ensure_ascii=False,
-        ),  # fmt: skip
-        encoding="utf-8",
-        newline="\n",
+    md += table(
+        ["dominio excluido", "oraciones", "F1 macro"],
+        [[d, v["n"], f"{v['macro_f1']:.3f}"] for d, v in ens["lodo"].items()],
     )
-    print(f"listo en {time.time() - started:.0f} s")
+    md += ["## Por clase (validación cruzada, ensamble)", ""]
+    md += table(
+        ["clase", "precisión", "recall", "F1", "soporte"],
+        [
+            [c, f"{v['precision']:.2f}", f"{v['recall']:.2f}", f"{v['f1']:.2f}", v["support"]]
+            for c, v in ens["cv"]["per_class"].items()
+        ],
+    )
+    md += ["## Búsqueda (3 semillas, 5 pliegues y dominio excluido; ordenada por puntaje)", ""]
+    md += table(
+        [
+            "configuración",
+            "peso sintéticos",
+            "F1 CV",
+            "F1 dominio excl. (5)",
+            "F1 dominio excl. (4)",
+            "puntaje",
+            "recall CONDITION",
+            "peso elegido",
+        ],
+        [
+            [
+                r["name"],
+                r["syn_weight"],
+                f"{r['cv']:.3f}",
+                f"{r['lodo']:.3f}",
+                f"{r['lodo4']:.3f}",
+                f"{r['score']:.3f}",
+                f"{r['recall_condition']:.2f}",
+                "sí" if r["chosen_weight"] else "",
+            ]
+            for r in sel["table"]
+        ],
+    )
+    md += [
+        "Puntaje = promedio del F1 macro de validación cruzada y del F1 macro con dominio excluido (5 dominios). "
+        f"Peso de los sintéticos: el menor cuyo puntaje queda a ≤ {tn.TIE} del mejor de su arquitectura. "
+        f"Pesos elegidos: {sel['weights']}.",
+        "",
+        "## Auditoría de etiquetas (aclaración 12 y 5 cambios del dueño)",
+        "",
+    ]
+    md += table(["de", "a", "oraciones"], [[o, n, c] for (o, n), c in sorted(pairs.items())])
+    md += [
+        f"Cambio neto por clase: {dict(net)}. Los nodos de decisión de un flujo se etiquetan CONDITION desde el etiquetado "
+        "del lote nuevo (aclaración 12). Los archivos de Claude no se reescriben: la auditoría se aplica al construir el dataset.",
+        "",
+        "## Filtro por fragmento",
+        "",
+        "Un fragmento va a Gemini si al menos una oración no es ruido ni OTHER con p ≥ umbral; se omite solo si todas lo son. "
+        "El umbral parte de 0.8 y sube de 0.05 en 0.05 hasta que la fuga sea ≤ 2 %. Fuga = fragmentos con una oración útil "
+        "etiquetada que se omitirían, entre los fragmentos con alguna.",
+        "",
+    ]
+    md += table(
+        ["umbral", "fuga", "fragmentos con oración útil perdidos", "fragmentos omitidos", "% omitido"],
+        [
+            [
+                f"{t['threshold']:.2f}",
+                f"{100 * t['leakage']:.2f} %",
+                f"{t['lost']}/{t['chunks_with_useful']}",
+                f"{t['skipped']}/{t['chunks']}",
+                f"{100 * t['saved']:.1f} %",
+            ]
+            for t in thr["tried"]
+        ],
+    )
+    md += [
+        f"Umbral elegido: **{chosen['threshold']:.2f}**. Las oraciones etiquetadas usan la probabilidad fuera de muestra del ensamble; "
+        "las demás, la del modelo final (no las vio). Con `ingest_corpus.py --classify` sobre todos los documentos se omite "
+        "10.8 % de los fragmentos, pero en los de entrenamiento el modelo final ya vio sus oraciones etiquetadas: las cifras "
+        "honestas son las de los documentos de prueba (TecNM cap. 12: 0 % omitido; SAT, fuera de dominio: ≈ 2 %). "
+        "El ahorro es modesto porque casi todo fragmento mezcla alguna oración útil.",
+        "",
+        "## Pruebas (etiquetas de Claude; la revisión humana a ciegas sigue pendiente)",
+        "",
+    ]
+    md += table(
+        ["prueba", "oraciones", "F1 macro (clases presentes)", "exactitud"] + [f"recall {c}" for c in CLASSES],
+        [
+            [name, t["n"], f"{t['macro_f1_present']:.3f}", f"{t['accuracy']:.3f}"]
+            + [f"{t['per_class'][c]['recall']:.2f}" if t["per_class"][c]["support"] else "-" for c in CLASSES]
+            for name, t in tests.items()
+        ],
+    )
+    md += ["## Atención sobre tokens (resultado negativo)", "", *attention_note(reports), ""]
+    md += [
+        "## Sintéticos",
+        "",
+        "Un clasificador sencillo separa oraciones reales de sintéticas con AUC ≈ 0.99 (primera ronda, "
+        "`lexical_attention.md`): son fáciles de reconocer y no se confunden con texto real. Peso elegido por el criterio "
+        "del dueño (puntaje; empate a ≤ 0.01 → el menor): MLP 1.0; LR + banderas 0 (sus tres pesos quedan a 0.008). "
+        "El MLP regularizado sin sintéticos (peso 0) se desploma (puntaje 0.56 contra 0.65 con peso 1): sin los sintéticos "
+        "de EXCEPTION y CONDITION esa red pequeña no aprende esas clases dentro de la paciencia del entrenamiento.",
+        "",
+        "## Metas de DECISIONS §12",
+        "",
+        f"- F1 macro ≥ 0.75 en dominio: **no se cumple** (validación cruzada {ens['cv']['macro_f1']:.3f}; prueba en dominio "
+        f"{tests['test_in']['macro_f1_present']:.3f} con etiquetas de Claude).",
+        f"- Fuera de dominio no más de ~10 puntos abajo: **no se cumple** (prueba SAT {tests['test_out']['macro_f1_present']:.3f}, "
+        f"{100 * (tests['test_in']['macro_f1_present'] - tests['test_out']['macro_f1_present']):.0f} puntos por debajo de la prueba en dominio). "
+        "En SAT, EXCEPTION y RULE son las clases que más se pierden; la revisión humana dirá cuánto de esto es del modelo y "
+        "cuánto de las etiquetas de Claude.",
+        "",
+        "## Advertencias",
+        "",
+        "- Las banderas léxicas reproducen parte del criterio con que Claude etiquetó (palabras como «salvo», «siempre que»). "
+        "Por eso el F1 en validación cruzada sobre etiquetas de Claude sobrestima: la medida independiente es la prueba "
+        "revisada a mano (0 de 180 etiquetas revisadas hasta hoy) y la referencia de Gemini Flash (pendiente).",
+        "- Los pliegues sin fuga (casi duplicados con coseno ≥ 0.95) quedan desbalanceados: un grupo de 1,158 oraciones "
+        "(34 % de las reales, encadenado entre leyes, NOM y reglamentos UNAM) cae entero en el pliegue 0 (1,271 oraciones; "
+        "los otros, ≈ 530). Subir el umbral de casi duplicado a 0.96 equilibra los pliegues pero deja fuga (2.3 % de las "
+        "filas con vecino en otro pliegue; 5.5 % con 0.97): se mantuvo 0.95.",
+        "- Hipótesis sin probar sobre por qué las redes no superan a LR: los 384 valores de e5 normalizado son pequeños frente a "
+        "las banderas 0/1 y la red aprende lento; escalar la entrada (por ejemplo × √384) o estandarizar podría ayudar. "
+        "No se corrió porque queda fuera de la lista de candidatos acordada.",
+        f"- El filtro de OTHER por fragmento omite poco (≈ {100 * chosen['saved']:.0f} %): el ahorro de llamadas a Gemini es chico con este umbral.",
+        "",
+    ]
+    out = reports / "RESULTS.md"
+    out.write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
+    print(f"escrito {out}")
     return 0
 
 

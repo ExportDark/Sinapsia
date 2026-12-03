@@ -36,13 +36,13 @@
 - [x] Auditoría ciega de etiquetas EXCEPTION/CONDITION: `reports/day3/label_audit.md` (el dueño decide los cambios)
 - [x] Rasgos léxicos y red con atención sobre tokens: LR + banderas F1 macro 0.76 CV / 0.64 dominio excluido; la atención no supera: `reports/day3/lexical_attention.md`
 - [x] Rumbo decidido por el dueño: la red neuronal es el clasificador (LR + banderas solo baseline); Wide & Deep, MLP regularizado y ensamble; DECISIONS §3 "Decisiones del día 3"
-- [ ] Fuentes nuevas con las URL verificadas y aprobadas: `standards` (NOMs de salud y seguridad laboral), UNAM (Reglamento General de Inscripciones y de Exámenes) y 2 manuales de procedimientos (IMSS o INEGI)
-- [ ] Aclaración 12 (nodos de decisión de flujo = CONDITION) en la guía, `REVIEW_GUIDE` y DECISIONS; auditoría `data/labels/audit_day3.jsonl`; muestreo estable; `build` conserva `human_label`
-- [ ] Etiquetar lo nuevo con Claude (lotes de 100) y reconstruir embeddings y pliegues
-- [ ] Búsqueda Wide & Deep / MLP regularizado / ensamble sobre el dataset ampliado; peso de los sintéticos; F1 con dominio excluido con 4 y con 5 dominios; recall de CONDITION
-- [ ] Filtro por fragmento: umbral recalculado (inicial 0.8) con fuga ≤ 2 %
-- [ ] Modelo final `trained_models/classifier_v1.pt` con metadatos + baseline; `classify_document` integrado a la ingesta; tests
-- [ ] `reports/day3/RESULTS.md`
+- [x] Fuentes nuevas con las URL verificadas y aprobadas: `standards` (4 NOM), UNAM (Reglamento General de Inscripciones y de Exámenes) y 2 manuales de procedimientos del INEGI
+- [x] Aclaración 12 (nodos de decisión de flujo = CONDITION) en la guía, `REVIEW_GUIDE` y DECISIONS; auditoría `data/labels/audit_day3.jsonl`; muestreo estable; `build` conserva `human_label`
+- [x] Etiquetar lo nuevo con Claude (lotes de 100) y reconstruir embeddings y pliegues (3,393 reales de 5 dominios; pruebas sin cambios)
+- [x] Búsqueda Wide & Deep / MLP regularizado / ensamble sobre el dataset ampliado; peso de los sintéticos; F1 con dominio excluido con 4 (0.622) y con 5 dominios (0.595); recall de CONDITION 0.51. Ninguna variante nueva supera al MLP de la primera ronda
+- [x] Filtro por fragmento: umbral 0.80 con fuga 0.18 % (8.1 % de fragmentos omitidos)
+- [x] Modelo final `trained_models/classifier_v1.pt` con metadatos + baseline; `classify_document` integrado a la ingesta (`ingest_corpus.py --classify`); tests
+- [x] `reports/day3/RESULTS.md` (metas de §12 no cumplidas: 0.664 en dominio, 0.420 fuera de dominio con etiquetas de Claude)
 
 ## Día 4 — Extracción y motor de conocimiento
 - [ ] Extracción estructurada por chunk con atributos

@@ -139,6 +139,6 @@ Reglas:
 Columnas: `id, split, domain, page, text, human_label, notes`, **sin etiquetas de modelo** (revisión a ciegas; §15.11). Filas: **todas** las oraciones sin ruido de TecNM cap. 12 (en dominio) + **100** de SAT Carta Porte (fuera de dominio, estratificadas, hasta ~20 por clase). El usuario rellena `human_label`; luego se fusiona de vuelta al JSONL.
 
 ### Modelos entrenados (`trained_models/`)
-- `mlp_eval.pt`: entrenado sin dominios de prueba; de aquí salen las métricas.
-- `mlp_final.pt`: reentrenado con todo; es el que usa la app.
-- `baseline_logreg.joblib`: regresión logística de referencia.
+- `classifier_v1.pt`: **el clasificador del sistema.** Ensamble de 3 semillas (state dicts) y metadatos: configuración, umbral del filtro por fragmento, banderas (nombres y versión), hash de la guía, modelo de embeddings, semillas y métricas fuera de muestra. Lo carga `SentenceClassifier`.
+- `baseline_logreg_lex.joblib`: regresión logística + banderas, solo de referencia.
+- `mlp_eval.pt`, `mlp_final.pt`, `baseline_logreg.joblib`: primera ronda (sin banderas); históricos.

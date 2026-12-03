@@ -55,8 +55,11 @@ python scripts/review_cli.py            # etiquetado humano a ciegas de la prueb
 python scripts/build_embeddings.py      # e5: oraciones a storage/embeddings y fragmentos a ChromaDB
 python scripts/make_folds.py            # asigna los folds sin fuga de train.jsonl (después de los embeddings)
 python scripts/build_token_embeddings.py  # estados por token de e5 (float16) para la cabeza con atención
-python scripts/train_nn.py cv [--only a,b] [--tag _x]   # compara cabezas (LR, MLP, atención; con/sin banderas léxicas) -> reports/day3/cv_results*.json
-python scripts/day3_report.py           # tabla, AUC real/sintético, atención, umbral y tiempos -> reports/day3/lexical_attention.md
+python scripts/train_nn.py cv [--only a,b] [--tag _x]   # busca la cabeza (LR, MLP, MLP regularizado, Wide & Deep) -> reports/day3/cv_results_ext*.json
+python scripts/train_nn.py select       # puntaje, ganador y ensamble de 3 semillas -> reports/day3/selection_ext.json
+python scripts/build_classifier.py      # entrena el ensamble final, umbral por fragmento -> trained_models/classifier_v1.pt
+python scripts/ingest_corpus.py --classify   # ingesta y además clasifica oraciones y filtra fragmentos (chunks.sent_to_llm)
+python scripts/day3_report.py           # reports/day3/RESULTS.md
 ```
 Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 
@@ -90,4 +93,4 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 6. Marca en `ROADMAP.md` lo terminado al cerrar cada día.
 
 ## Estado
-Día 2 de 7 (ver `docs/ROADMAP.md`): dataset armado (train 3,505 / test_in 80 / test_out 100, etiquetado por Claude); faltan la revisión humana a ciegas de la prueba y la referencia de Flash; sigue embeddings e5 y ChromaDB.
+Día 3 de 7 cerrado en lo técnico (ver `docs/ROADMAP.md`): dataset ampliado (3,393 reales de 5 dominios, etiquetado por Claude), red elegida y filtro por fragmento integrados (`classifier_v1.pt`, umbral 0.80); resultados y metas no cumplidas en `reports/day3/RESULTS.md`. Pendientes del día 2-3: revisión humana a ciegas de la prueba (`review_cli.py`) y referencia de Flash. Sigue el día 4: extracción y motor de conocimiento.
