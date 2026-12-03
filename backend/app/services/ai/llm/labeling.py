@@ -52,7 +52,7 @@ solicitud y la turna", "Registrar el trámite".
    PROCESS: "El analista recibe la solicitud y la turna al área de crédito." / \
 "Registrar el expediente en el sistema y asignar un folio."
 4. Modificadores como "previa aprobación de…" dentro de un paso no vuelven CONDITION a la oración.
-5. OTHER solo es para lo que no aporta al grafo: objetivos, alcances, referencias de flujo ("Inicio", "Fin del procedimiento", "Regresa a la actividad 6"), antecedentes y fragmentos cortados. Las competencias o responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son PROCESS, o RULE si llevan marca de deber. ANTE LA DUDA entre OTHER y otra clase, elige la otra; la duda se resuelve con las reglas 6 a 10.
+5. OTHER solo es para lo que no aporta al grafo: objetivos, alcances, referencias de flujo sin contenido ("Inicio", "Fin del procedimiento", "Regresa a la actividad 6", "Conector A"; los nodos de decisión de un flujo son CONDITION, regla 12), antecedentes y fragmentos cortados. Las competencias o responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son PROCESS, o RULE si llevan marca de deber. ANTE LA DUDA entre OTHER y otra clase, elige la otra; la duda se resuelve con las reglas 6 a 10.
    PROCESS: "Corresponde a la Dirección de Sistemas autorizar las altas de usuarios." / "La gerencia de calidad es responsable de resguardar los registros de auditoría."
 6. Montos y valores. Una norma con mecanismo o responsable (cómo, cuándo o quién fija o actualiza algo) es RULE; un enunciado que solo fija o informa un valor es OTHER, aunque esté en un transitorio.
    RULE: "La Comisión fijará cada enero el monto de la cuota con base en la inflación del año anterior." / "El monto de la penalización se actualizará cada año conforme al índice de precios."
@@ -69,6 +69,9 @@ solicitud y la turna", "Registrar el trámite".
 11. "Siempre que / siempre y cuando X, [efecto]". Si la condición va al inicio y lo principal es un efecto o consecuencia (se aplicará, procederá, retendrá, se otorgará…), es RULE (regla 1). Es CONDITION cuando la condición cierra la oración como requisito para acceder a algo, o cuando lo principal es el requisito mismo.
    RULE: "Siempre que el producto presente defectos de fábrica, el proveedor sustituirá el artículo." / "Siempre y cuando el pago se realice en los primeros cinco días, se aplicará una bonificación."
    CONDITION: "El reembolso procede siempre que el producto se devuelva sin uso." / "El soporte se prestará siempre y cuando el cliente tenga contrato vigente."
+12. Los nodos de decisión de un flujo (afirmaciones o preguntas que bifurcan un procedimiento, como "¿Cumple con los requisitos?" o "La documentación es correcta") son CONDITION. Las referencias de flujo sin contenido ("Inicio", "Fin", "Conector A") son OTHER.
+   CONDITION: "¿Cumple con los requisitos?" / "La documentación es correcta"
+   OTHER: "Inicio" / "Conector A"
 
 NOTAS
 - Juzga lo que la oración HACE, no el tema ni el formato. Ignora numerales, mayúsculas y errores de extracción.

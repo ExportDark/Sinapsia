@@ -1,0 +1,81 @@
+"""Dataset builder pieces that must stay stable when the corpus grows (DECISIONS §4, day 3 audit)."""
+
+import csv
+import json
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import build_dataset as bd  # noqa: E402
+
+
+@dataclass(frozen=True)
+class Sent:
+    id: str
+    ordinal: int
+
+
+def _doc(name: str, n: int) -> list[Sent]:
+    return [Sent(f"{name}-{i}", i) for i in range(n)]
+
+
+def test_sampling_takes_the_labeled_sentences_first_and_fills_the_rest() -> None:
+    groups = {"a": _doc("a", 30), "b": _doc("b", 30)}
+    labeled = {"a-3", "a-20", "b-11"}
+    picked = bd.stratified_by_document(groups, 20, 42, labeled)  # type: ignore[arg-type]
+    assert len(picked) == 20 and labeled <= {s.id for s in picked}
+    assert picked == bd.stratified_by_document(groups, 20, 42, labeled)  # type: ignore[arg-type]
+
+
+def test_a_new_document_moves_the_quotas_but_not_the_draw_of_the_others() -> None:
+    old = {"a": _doc("a", 50), "b": _doc("b", 50)}
+    first = bd.stratified_by_document(old, 40, 42)  # type: ignore[arg-type]
+    labeled = {s.id for s in first}
+    new = {**old, "c": _doc("c", 50)}
+    second = bd.stratified_by_document(new, 40, 42, labeled)  # type: ignore[arg-type]
+    quota = {d: sum(1 for s in second if s.id.startswith(d)) for d in new}
+    assert sum(quota.values()) == 40 and all(q > 0 for q in quota.values())
+    for d in ("a", "b"):  # what was labeled and still fits in the smaller quota stays
+        kept = {s.id for s in second if s.id.startswith(d)}
+        assert kept <= {s.id for s in first if s.id.startswith(d)}
+
+
+def test_previous_reviews_are_read_back_by_id(tmp_path: Path) -> None:
+    path = tmp_path / "test_review.csv"
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "split", "domain", "page", "text", "human_label", "notes"])
+        w.writerow(["x-1", "test_in", "academic", 1, "texto", "RULE", "duda"])
+        w.writerow(["x-2", "test_in", "academic", 1, "texto", "", ""])
+    assert bd.previous_reviews(path) == {"x-1": ("RULE", "duda")}
+    assert bd.previous_reviews(tmp_path / "missing.csv") == {}
+
+
+def _unit(doc: str, ordinal: int, uid: str) -> "bd.Unit":
+    return bd.Unit(uid, "Texto.", "train", "academic", doc, 1, None, ordinal)
+
+
+def test_the_audit_changes_the_label_and_is_counted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "audit_day3.jsonl").write_text(
+        json.dumps({"id": "doc-0001", "old": "CONDITION", "new": "RULE", "reason": "r"}) + "\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(bd, "labels_dir", lambda: tmp_path)
+    monkeypatch.setattr(bd, "mining_candidates", lambda: [])
+    units = [_unit("doc", 1, "u1"), _unit("doc", 2, "u2")]
+    labels = {u.id: {"label": "CONDITION", "garbled": False} for u in units}
+    parts = bd.assemble_real(units, labels, bd.random.Random(42))
+    assert {r["id"]: r["label"] for r in parts["train"]} == {"doc-0001": "RULE", "doc-0002": "CONDITION"}
+    assert parts["audit_changes"] == {("CONDITION", "RULE"): 1}
+
+
+def test_the_audit_refuses_a_label_it_did_not_expect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "audit_day3.jsonl").write_text(
+        json.dumps({"id": "doc-0001", "old": "EXCEPTION", "new": "OTHER", "reason": "r"}) + "\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(bd, "labels_dir", lambda: tmp_path)
+    monkeypatch.setattr(bd, "mining_candidates", lambda: [])
+    with pytest.raises(SystemExit):
+        bd.assemble_real([_unit("doc", 1, "u1")], {"u1": {"label": "RULE", "garbled": False}}, bd.random.Random(42))

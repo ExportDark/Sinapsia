@@ -49,3 +49,29 @@ def test_plain_sentences_and_order_are_untouched() -> None:
     kept = cap_list_units(items, random.Random(42))
     assert [s for s in kept if not s.is_list_unit] == plain
     assert kept == sorted(kept, key=items.index)  # original order preserved
+
+
+# --- stable version (DECISIONS §4): adding documents never changes another document's draw
+
+from app.services.ingestion.sampling import cap_list_units_stable  # noqa: E402
+
+
+def test_stable_cap_keeps_the_labeled_units_first_and_is_reproducible() -> None:
+    items = _list(40, "con:")
+    labeled = {items[30].id, items[7].id}
+    kept = cap_list_units_stable(items, 42, labeled)
+    assert len(kept) == 3 and {items[30], items[7]} <= set(kept)
+    assert kept == cap_list_units_stable(items, 42, labeled)
+
+
+def test_stable_cap_draw_of_a_group_does_not_depend_on_other_documents() -> None:
+    a = _list(40, "con:", doc="a")
+    b = _list(40, "los siguientes:", doc="b", start=1000)
+    only_a = cap_list_units_stable(a, 42)
+    both = cap_list_units_stable(a + b, 42)
+    assert [s for s in both if s.document_id == "a"] == only_a
+
+
+def test_stable_cap_leaves_short_groups_and_other_sentences_alone() -> None:
+    items = [S(0), *_list(3, "con:"), S(99)]
+    assert cap_list_units_stable(items, 42) == items

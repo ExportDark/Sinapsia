@@ -56,8 +56,9 @@ def units_for(name: str) -> list[tuple[str, str]]:
             units, _, _ = bd.plan_real(session)
         order = {"train": 0, "test_in": 1, "test_out": 2}
         return [(u.id, u.text) for u in sorted(units, key=lambda u: order[u.split])]  # stable: keeps plan order
-    if name == "mined":
-        return [(u.id, u.text) for u in bd.mining_candidates()]
+    if name == "mined":  # a candidate that is already labeled as a real sentence is not labeled twice
+        real_done = checkpoint("real").load()
+        return [(u.id, u.text) for u in bd.mining_candidates() if u.id not in real_done]
     if name == "synthetic":
         generated = JsonlCheckpoint(bd.labels_dir() / "synthetic_generated.jsonl").load()
         with bd.Session(bd.create_db_engine()) as session:

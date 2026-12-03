@@ -27,6 +27,7 @@ import sys
 import time
 import warnings
 from collections import Counter, defaultdict
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -48,7 +49,7 @@ from app.services.ai.llm.checkpoint import JsonlCheckpoint  # noqa: E402
 from app.services.ai.llm.gemini import GeminiProvider  # noqa: E402
 from app.services.ai.llm.labeling import GUIDE, MissingLabelsError, label_batch  # noqa: E402
 from app.services.ingestion.dedup import DedupReport, dedup, normalize_text  # noqa: E402
-from app.services.ingestion.sampling import cap_list_units  # noqa: E402
+from app.services.ingestion.sampling import cap_list_units_stable  # noqa: E402
 
 CLASSES = [label.value for label in Label]
 REAL_CAP = 800  # real sentences per domain (DECISIONS §4)
@@ -148,6 +149,8 @@ Abre `test_review.csv` y llena **`human_label`** en **todas** las filas con una 
 7. Permisos ("podrá") y compromisos ("se comprometen a…") son RULE. Fragmentos cortados o que solo dicen una cifra: OTHER.
 8. "Siempre que / siempre y cuando X, [efecto]": si la condición va al inicio y lo principal es una consecuencia, es RULE ("Siempre que el producto presente defectos de fábrica, el proveedor sustituirá el artículo."; "Siempre y cuando el pago se realice en los primeros cinco días, se aplicará una bonificación."). Es CONDITION si la condición cierra la oración como requisito de acceso ("El reembolso procede siempre que el producto se devuelva sin uso.").
 
+9. Los nodos de decisión de un flujo (afirmaciones o preguntas que bifurcan un procedimiento, como "¿Cumple con los requisitos?" o "La documentación es correcta") son CONDITION. Las referencias de flujo sin contenido ("Inicio", "Fin", "Conector A") son OTHER.
+
 Las filas `test_out` son de un dominio distinto al del entrenamiento; las `test_in` son todas las oraciones del capítulo 12.
 """
 
@@ -159,6 +162,34 @@ def labels_dir() -> Path:
     path = get_settings().data_dir / "labels"
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def labeled_ids() -> set[str]:
+    """Sentence ids that Claude already labeled (real or mined): the stable sampling keeps them."""
+    out: set[str] = set()
+    for name in ("claude_real_labels.jsonl", "claude_mined_labels.jsonl"):
+        out |= set(JsonlCheckpoint(labels_dir() / name).load())
+    return out
+
+
+def load_audit() -> dict[str, dict]:
+    """Label changes of the day 3 audit (`data/labels/audit_day3.jsonl`), by dataset id (`source-ordinal`).
+
+    They are applied when the dataset is built; the Claude label files are never rewritten."""
+    path = labels_dir() / "audit_day3.jsonl"
+    if not path.exists():
+        return {}
+    return {
+        r["id"]: r for r in (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+    }
+
+
+def previous_reviews(path: Path) -> dict[str, tuple[str, str]]:
+    """`human_label` and `notes` already filled in the review CSV, by id: a rebuild must never erase them."""
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return {r["id"]: (r["human_label"], r["notes"]) for r in csv.DictReader(f) if r["human_label"] or r["notes"]}
 
 
 @dataclass
@@ -173,8 +204,14 @@ class Unit:
     ordinal: int
 
 
-def stratified_by_document(groups: dict[str, list[Sentence]], total: int, rng: random.Random) -> list[Sentence]:
-    """Up to `total` sentences, proportional to each document's size (small documents are taken whole)."""
+def stratified_by_document(
+    groups: dict[str, list[Sentence]], total: int, seed: int, prefer: Collection[str] = ()
+) -> list[Sentence]:
+    """Up to `total` sentences, proportional to each document's size (small documents are taken whole).
+
+    Stable (DECISIONS §4): inside a document the sentences already labeled (`prefer`, by `id`) come first and the
+    rest is drawn with a generator of its own (seed + document), so adding documents only moves the quotas; it
+    never reshuffles another document or domain, nor drops a label that was already paid for."""
     if sum(len(g) for g in groups.values()) <= total:
         return [s for d in sorted(groups) for s in groups[d]]
     quota: dict[str, int] = {}
@@ -196,7 +233,12 @@ def stratified_by_document(groups: dict[str, list[Sentence]], total: int, rng: r
     quota.update(base)
     picked: list[Sentence] = []
     for d in sorted(groups):
-        picked += sorted(rng.sample(groups[d], quota[d]), key=lambda s: s.ordinal)
+        rng = random.Random(f"{seed}|{d}")
+        labeled = [s for s in groups[d] if s.id in prefer]
+        rest = [s for s in groups[d] if s.id not in prefer]
+        take = rng.sample(labeled, quota[d]) if len(labeled) > quota[d] else labeled
+        take = take + rng.sample(rest, quota[d] - len(take))
+        picked += sorted(take, key=lambda s: s.ordinal)
     return picked
 
 
@@ -208,7 +250,8 @@ def plan_real(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str]
 
 def _plan(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str], list[Unit]]:
     """`plan_real` plus the clean train sentences left out by the per-domain cap (the mining pool)."""
-    rng = random.Random(get_settings().seed)
+    seed = get_settings().seed
+    prefer = labeled_ids()
     docs = {d.id: d for d in session.scalars(select(Document))}
 
     def source(s: Sentence) -> str:
@@ -225,14 +268,14 @@ def _plan(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str], li
     unique, report = dedup(everything, key=lambda s: s.text, split_of=split_of, document_of=source)
 
     test_in = [s for s in unique if split_of(s) == "test_in"]  # all of them: no sampling
-    train_pool = cap_list_units([s for s in unique if split_of(s) == "train"], rng)
-    test_out = cap_list_units([s for s in unique if split_of(s) == "test_out"], rng)
+    train_pool = cap_list_units_stable([s for s in unique if split_of(s) == "train"], seed, prefer)
+    test_out = cap_list_units_stable([s for s in unique if split_of(s) == "test_out"], seed, prefer)
     by_domain: dict[str, dict[str, list[Sentence]]] = defaultdict(lambda: defaultdict(list))
     for s in train_pool:
         by_domain[domain_of(s)][source(s)].append(s)
     train: list[Sentence] = []
     for domain in sorted(by_domain):
-        train += stratified_by_document(by_domain[domain], REAL_CAP, rng)
+        train += stratified_by_document(by_domain[domain], REAL_CAP, seed, prefer)
 
     def unit(s: Sentence) -> Unit:
         return Unit(s.id, s.text, split_of(s), domain_of(s), source(s), s.page, s.section_ref, s.ordinal)
@@ -367,7 +410,7 @@ def mining_candidates() -> list[Unit]:
     requirement marker (at most MINE_PER_DOMAIN per domain, spread over documents). Fixed order."""
     with Session(create_db_engine()) as session:
         _, _, _, leftover = _plan(session)
-    rng = random.Random(get_settings().seed)
+    seed, prefer = get_settings().seed, labeled_ids()
     marked = [u for u in leftover if EXCEPTION_MARKERS.search(u.text) or REQUIREMENT_MARKERS.search(u.text)]
     out: list[Unit] = []
     for domain in sorted({u.domain for u in marked}):
@@ -378,7 +421,7 @@ def mining_candidates() -> list[Unit]:
         if sum(len(g) for g in by_doc.values()) <= MINE_PER_DOMAIN:
             out += [u for d in sorted(by_doc) for u in by_doc[d]]
         else:  # same document-proportional sampling as the main plan
-            picked = stratified_by_document(by_doc, MINE_PER_DOMAIN, rng)  # type: ignore[arg-type]
+            picked = stratified_by_document(by_doc, MINE_PER_DOMAIN, seed, prefer)  # type: ignore[arg-type]
             out += sorted(picked, key=lambda u: (u.doc_id, u.ordinal))  # type: ignore[arg-type]
     return out
 
@@ -567,18 +610,31 @@ def pick_test_out(rows: list[dict], rng: random.Random) -> list[dict]:
 def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random) -> dict:
     """Real rows by split with Claude's labels: garbled ones are dropped, test_out is stratified, val is split off."""
     garbled_by_doc: Counter = Counter()
+    audit, audit_changes = load_audit(), Counter()
+
+    def audited(row_id: str, label: str) -> str:
+        """The label after the day 3 audit; the audit file states the label it expects to replace."""
+        change = audit.get(row_id)
+        if change is None:
+            return label
+        if change["old"] != label:
+            raise SystemExit(f"auditoría: {row_id} tiene {label}, la auditoría esperaba {change['old']}")
+        audit_changes[(label, change["new"])] += 1
+        return change["new"]
+
     rows: dict[str, list[dict]] = defaultdict(list)
     for u in units:
         lab = labels[u.id]
         if lab["garbled"]:
             garbled_by_doc[u.doc_id] += 1
             continue
+        row_id = f"{u.doc_id}-{u.ordinal:04d}"
         rows[u.split].append(
             {
                 "uid": u.id,
-                "id": f"{u.doc_id}-{u.ordinal:04d}",
+                "id": row_id,
                 "text": u.text,
-                "label": lab["label"],
+                "label": audited(row_id, lab["label"]),
                 "label_source": "claude",
                 "domain": u.domain,
                 "doc_id": u.doc_id,
@@ -590,7 +646,8 @@ def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random
         )
     test_out = pick_test_out(rows["test_out"], rng)
     train = rows["train"]
-    mined_labels = JsonlCheckpoint(labels_dir() / "claude_mined_labels.jsonl").load()
+    # a mining candidate may already be labeled as a real sentence (it was in the sample before): reuse that label
+    mined_labels = {**labels, **JsonlCheckpoint(labels_dir() / "claude_mined_labels.jsonl").load()}
     mined_stats: Counter = Counter()
     for u in mining_candidates():
         lab = mined_labels.get(u.id)
@@ -601,12 +658,13 @@ def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random
             mined_stats["garbled"] += 1
         else:
             mined_stats[lab["label"]] += 1
+            row_id = f"{u.doc_id}-{u.ordinal:04d}"
             train.append(
                 {
                     "uid": u.id,
-                    "id": f"{u.doc_id}-{u.ordinal:04d}",
+                    "id": row_id,
                     "text": u.text,
-                    "label": lab["label"],
+                    "label": audited(row_id, lab["label"]),
                     "label_source": "claude_mined",
                     "domain": u.domain,
                     "doc_id": u.doc_id,
@@ -618,6 +676,7 @@ def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random
             )
     return {
         "mined_stats": mined_stats,
+        "audit_changes": audit_changes,
         "train": train,
         "test_in": rows["test_in"],
         "test_out": test_out,
@@ -718,11 +777,18 @@ def cmd_build() -> int:
 
     review_dir = settings.data_dir / "review"
     review_dir.mkdir(parents=True, exist_ok=True)
+    kept_reviews = previous_reviews(review_dir / "test_review.csv")  # what the owner already filled in
+    lost = set(kept_reviews) - {r["id"] for r in test_in + test_out}
+    if lost:
+        raise SystemExit(f"{len(lost)} filas revisadas a mano ya no están en la prueba; no se sobrescribe el CSV")
     with (review_dir / "test_review.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["id", "split", "domain", "page", "text", "human_label", "notes"])  # no model label: blind
         for r in test_in + test_out:
-            writer.writerow([r["id"], r["split"], r["domain"], r["page"], " ".join(r["text"].split()), "", ""])
+            human_label, notes = kept_reviews.get(r["id"], ("", ""))
+            writer.writerow(
+                [r["id"], r["split"], r["domain"], r["page"], " ".join(r["text"].split()), human_label, notes]
+            )
     (review_dir / "REVIEW_GUIDE.md").write_text(REVIEW_GUIDE, encoding="utf-8", newline="\n")
 
     # ------------------------------------------------------------ report
@@ -776,6 +842,18 @@ def cmd_build() -> int:
         + str({c: sum(1 for r in train_real if r["label"] == c) for c in CLASSES}),
         "",
     ]
+    changes = parts["audit_changes"]
+    md += ["", "## Auditoría del día 3 (`data/labels/audit_day3.jsonl`, aplicada al construir)", ""]
+    if changes:
+        md += table(["de", "a", "oraciones"], [[a, b, n] for (a, b), n in sorted(changes.items())])
+        md += ["", f"Total: {sum(changes.values())} etiquetas cambiadas; los JSONL de Claude no se reescriben."]
+        net = Counter()
+        for (a, b), n in changes.items():
+            net[a] -= n
+            net[b] += n
+        md += ["", "Cambio neto por clase: " + str({c: net[c] for c in CLASSES if net[c]}), ""]
+    else:
+        md += ["Sin cambios.", ""]
     ms = parts["mined_stats"]
     md += [f"Minadas: {sum(ms.values())} candidatas con marcadores; etiquetadas por Claude: {dict(ms)}.", ""]
     md += [

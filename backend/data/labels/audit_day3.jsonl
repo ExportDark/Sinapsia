@@ -1,0 +1,5 @@
+{"id": "tecnm_cap08_movilidad-0047", "old": "CONDITION", "new": "OTHER", "reason": "Fragmento corto de una lista de documentos, sin requisito ni condición explícitos (regla 10)."}
+{"id": "ley_lft_titulo3-0089", "old": "CONDITION", "new": "RULE", "reason": "El arranque 'Sólo en los casos en que…' da contexto; lo principal es un efecto (reglas 1 y 11)."}
+{"id": "ley_lfpc-0619", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es una consecuencia ('serán aprobados por la Procuraduría'); la condición es secundaria (regla 1)."}
+{"id": "ley_lfpc-0977", "old": "EXCEPTION", "new": "OTHER", "reason": "No hay exclusión explícita de una regla: solo pospone la aplicación hasta una fecha (vigencia, regla 7)."}
+{"id": "ley_lft_titulo3-0144", "old": "CONDITION", "new": "RULE", "reason": "Igual que ley_lft_titulo3-0089: el arranque 'Sólo en el caso de que…' es contexto y lo principal es un efecto."}
