@@ -32,11 +32,17 @@
 - [x] Curva de aprendizaje (25/50/75/100 %)
 - [x] En dominio vs. fuera de dominio
 - [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo): falta la referencia de Flash y la revisión humana de la prueba
-- [ ] Integración como filtro por fragmento con umbral calibrado (la tabla de umbrales está en el reporte; sugiere 0.9, a decidir)
-- [x] Reentrenamiento final con todo (`trained_models/mlp_final.pt`; las métricas salen de `mlp_eval.pt`)
+- [x] Reentrenamiento final de la primera ronda (`trained_models/mlp_final.pt`; las métricas salen de `mlp_eval.pt`); lo sustituye `classifier_v1.pt`
 - [x] Auditoría ciega de etiquetas EXCEPTION/CONDITION: `reports/day3/label_audit.md` (el dueño decide los cambios)
 - [x] Rasgos léxicos y red con atención sobre tokens: LR + banderas F1 macro 0.76 CV / 0.64 dominio excluido; la atención no supera: `reports/day3/lexical_attention.md`
-- [ ] **Decidir la configuración** (recomendación en el reporte) antes de reentrenar y de integrar el filtro
+- [x] Rumbo decidido por el dueño: la red neuronal es el clasificador (LR + banderas solo baseline); Wide & Deep, MLP regularizado y ensamble; DECISIONS §3 "Decisiones del día 3"
+- [ ] Fuentes nuevas con las URL verificadas y aprobadas: `standards` (NOMs de salud y seguridad laboral), UNAM (Reglamento General de Inscripciones y de Exámenes) y 2 manuales de procedimientos (IMSS o INEGI)
+- [ ] Aclaración 12 (nodos de decisión de flujo = CONDITION) en la guía, `REVIEW_GUIDE` y DECISIONS; auditoría `data/labels/audit_day3.jsonl`; muestreo estable; `build` conserva `human_label`
+- [ ] Etiquetar lo nuevo con Claude (lotes de 100) y reconstruir embeddings y pliegues
+- [ ] Búsqueda Wide & Deep / MLP regularizado / ensamble sobre el dataset ampliado; peso de los sintéticos; F1 con dominio excluido con 4 y con 5 dominios; recall de CONDITION
+- [ ] Filtro por fragmento: umbral recalculado (inicial 0.8) con fuga ≤ 2 %
+- [ ] Modelo final `trained_models/classifier_v1.pt` con metadatos + baseline; `classify_document` integrado a la ingesta; tests
+- [ ] `reports/day3/RESULTS.md`
 
 ## Día 4 — Extracción y motor de conocimiento
 - [ ] Extracción estructurada por chunk con atributos
@@ -65,6 +71,7 @@
 - [ ] Ensayo de la demo (TecNM cap. 12)
 - [ ] Reporte de métricas en `reports/` (JSON + PNG)
 - [ ] `README.md`
+- [ ] (Opcional) GPU: PyTorch con ROCm en la Radeon RX 6600 (gfx1032) en un venv aparte. Pospuesto: con estos volúmenes (e5-small procesa todo el corpus en ~1 min, la red entrena en segundos) la CPU basta, y ROCm de pruebas en gfx1032 puede costar horas
 
 ## Metas (DECISIONS §12)
 - F1 macro ≥ 0.75 en dominio; fuera de dominio no más de ~10 puntos abajo.

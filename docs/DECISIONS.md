@@ -71,7 +71,7 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
    - `RULE`: "El arrendador entregará el inmueble en condiciones de uso a más tardar en la fecha pactada." · "Las quejas serán atendidas por el comité de ética de la empresa."
    - `PROCESS`: "El analista recibe la solicitud y la turna al área de crédito." · "Registrar el expediente en el sistema y asignar un folio."
 4. **Modificadores** como "previa aprobación de…" dentro de un paso no vuelven `CONDITION` a la oración.
-5. **`OTHER` solo para lo que no aporta al grafo:** objetivos, alcances, referencias de flujo ("Inicio", "Fin del procedimiento", "Regresa a la actividad 6"), antecedentes y fragmentos cortados. Las competencias o responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son `PROCESS`, o `RULE` si llevan marca de deber. **Ante la duda entre `OTHER` y otra clase, elige la otra**, porque `OTHER` se filtra; esa duda se resuelve con las reglas 6 a 10.
+5. **`OTHER` solo para lo que no aporta al grafo:** objetivos, alcances, referencias de flujo sin contenido ("Inicio", "Fin del procedimiento", "Regresa a la actividad 6", "Conector A"; los nodos de decisión de un flujo son `CONDITION`, aclaración 12), antecedentes y fragmentos cortados. Las competencias o responsabilidades ("Corresponde a la Dirección autorizar…", "X es responsable de…") son `PROCESS`, o `RULE` si llevan marca de deber. **Ante la duda entre `OTHER` y otra clase, elige la otra**, porque `OTHER` se filtra; esa duda se resuelve con las reglas 6 a 10.
    - `PROCESS`: "Corresponde a la Dirección de Sistemas autorizar las altas de usuarios." · "La gerencia de calidad es responsable de resguardar los registros de auditoría."
 6. **Montos y valores.** Una norma con mecanismo o responsable (cómo, cuándo o quién fija o actualiza algo) es `RULE`; un enunciado que solo fija o informa un valor es `OTHER`, aunque esté en un transitorio.
    - `RULE`: "La Comisión fijará cada enero el monto de la cuota con base en la inflación del año anterior." · "El monto de la penalización se actualizará cada año conforme al índice de precios."
@@ -88,18 +88,21 @@ Ejemplo: "Para solicitar la residencia, el estudiante debe haber aprobado el 80 
 11. **"Siempre que / siempre y cuando X, [efecto]".** Si la condición va al inicio y lo principal es un efecto o consecuencia (se aplicará, procederá, retendrá, se otorgará…), es `RULE` (aclaración 1). Es `CONDITION` cuando la condición cierra la oración como requisito para acceder a algo, o cuando lo principal es el requisito mismo. *Nota:* se formuló al etiquetar sintéticos y minadas; el set real se etiquetó con la guía `g6c9712d8` (sin esta aclaración explícita pero con el mismo criterio de la aclaración 1).
     - `RULE`: "Siempre que el producto presente defectos de fábrica, el proveedor sustituirá el artículo." · "Siempre y cuando el pago se realice en los primeros cinco días, se aplicará una bonificación."
     - `CONDITION`: "El reembolso procede siempre que el producto se devuelva sin uso." · "El soporte se prestará siempre y cuando el cliente tenga contrato vigente."
+12. **Nodos de decisión de un flujo.** Los nodos de decisión de un flujo (afirmaciones o preguntas que bifurcan un procedimiento, como "¿Cumple con los requisitos?" o "La documentación es correcta") son `CONDITION`. Las referencias de flujo sin contenido ("Inicio", "Fin", "Conector A") son `OTHER`. *Nota:* se añadió el 3 de diciembre de 2026 a raíz de la auditoría ciega (`reports/day3/label_audit.md`): 17 de las 122 CONDITION reales eran nodos de decisión de diagramas de flujo de procedimientos administrativos y la guía no los cubría. Para el grafo, una condición que ramifica el flujo sí aporta.
+    - `CONDITION`: "¿Cumple con los requisitos?" · "La documentación es correcta"
+    - `OTHER`: "Inicio" · "Conector A"
 
 **Texto basura (`garbled`).** Además de la clase, `label_batch` devuelve un booleano `garbled`: `true` si no se entiende la oración por estar cortada, incoherente o ser restos de tabla, formulario o diagrama. Las oraciones con `garbled = true` no entran a entrenamiento, validación ni prueba (se cuentan por documento); en su lugar llevan `OTHER`. Un texto truncado pero comprensible no es `garbled`.
 
 ### Modelo
 
-- Entrada: embedding de `intfloat/multilingual-e5-small` (384 dims, congelado, normalizado, prefijo `passage: `).
-- MLP: `Linear(384→256) + ReLU + Dropout(0.3) → Linear(256→128) + ReLU + Dropout(0.3) → Linear(128→5)`.
+- **Regla base (requisito de la materia):** el clasificador del sistema es una **red neuronal propia** (PyTorch). La regresión logística + banderas léxicas es solo el **baseline** del reporte, aunque gane en las métricas. Lo que decide la red: ver "Decisiones del día 3" más abajo.
+- Entrada: embedding de `intfloat/multilingual-e5-small` (384 dims, congelado, normalizado, prefijo `passage: `) y, desde el día 3, las 17 banderas léxicas (401 números).
+- Primera ronda: MLP `Linear(384→256) + ReLU + Dropout(0.3) → Linear(256→128) + ReLU + Dropout(0.3) → Linear(128→5)` (F1 macro 0.55 / dominio excluido 0.43; quedó como punto de partida).
 - Entrenamiento: CrossEntropy con pesos por clase, Adam (lr 1e-3), early stopping por F1 macro en la partición de validación de cada pliegue (validación cruzada de 5 particiones, §4), semilla fija.
-- **Baseline:** regresión logística (scikit-learn) sobre los mismos embeddings.
-- Configuración inicial; se puede ajustar con resultados.
+- **Baseline:** regresión logística (scikit-learn) sobre los mismos números (con y sin banderas).
 
-### Resultados del día 3: rasgos léxicos y atención (pendiente de decisión del dueño)
+### Resultados del día 3: rasgos léxicos y atención (primera ronda, 4 dominios)
 
 Se compararon 18 configuraciones con los mismos pliegues sin fuga (§4) y con dominio excluido (entrenar sin un dominio real y evaluar en él), 3 semillas, pesos por clase, Adam y early stopping con el 10 % interno de las reales; los sintéticos solo entran al entrenamiento (peso 0, 0.3 o 1) y la evaluación usa solo reales. Detalle en `reports/day3/lexical_attention.md`; la primera ronda (sin banderas) en `reports/nn_report.md`.
 
@@ -110,12 +113,26 @@ Se compararon 18 configuraciones con los mismos pliegues sin fuga (§4) y con do
 - **Filtro:** con la mejor configuración, umbral 0.8 → 17.9 % de oraciones OTHER seguras con 1.8 % de fuga (útiles llamadas OTHER); 0.9 → 11.1 % y 0.5 %. Con 3 % de fuga permitido el umbral sale en 0.8 (primera ronda: 0.9). El ahorro es parecido al de la primera ronda.
 - **Tiempo en CPU por oración:** ≈ 32 ms, casi todo de e5-small; las banderas 0.12 ms y la cabeza 0.2 ms.
 - **Límites:** (1) las etiquetas de entrenamiento siguen una regla basada en marcadores (aclaración 2), así que las banderas reproducen en parte el criterio de Claude; la prueba revisada a mano es la referencia independiente. (2) Las banderas se diseñaron viendo las oraciones de los cuatro dominios reales, por lo que el dominio excluido es algo optimista; la prueba fuera de dominio (SAT) lo medirá de verdad. (3) CONDITION sigue débil (F1 0.51); 17 de sus 122 reales son nodos de decisión de diagramas de flujo cuya etiqueta es un hueco de la guía (`reports/day3/label_audit.md`).
-- **Estado:** informativo. El modelo vigente y el pipeline no cambian hasta que el dueño decida; no se reentrenó el modelo final.
+- **Estado:** informativo. Es la primera ronda, con 4 dominios y las etiquetas sin auditar; el dueño decidió el rumbo (sección siguiente) y todo se vuelve a correr una sola vez sobre el dataset ampliado.
+
+### Decisiones del día 3 (dueño): sobre el dataset ampliado
+
+Se corren **una sola vez**, con el dataset ampliado (§4, §9), las etiquetas auditadas (punto 6) y los pliegues sin fuga reconstruidos. No se hace GPU por ahora (con estos volúmenes e5-small procesa todo el corpus en ~1 min y la red entrena en segundos en CPU); queda como opcional del día 7.
+
+1. **Wide & Deep.** La parte lineal ve la entrada completa (384 de e5 + 17 banderas = 401), no solo las banderas, para que la red contenga a la regresión logística como caso particular. La parte profunda es un MLP sobre la misma entrada: oculta de 64 o 128, ReLU, dropout 0.3 o 0.5. `logits = lineal + MLP`.
+2. **MLP regularizado.** Oculta de 64, weight decay 1e-4 y 1e-3, label smoothing 0.1.
+3. **Ensamble.** Promedio de probabilidades de las 3 semillas de la mejor variante de red. Sin regresión logística en el ensamble.
+4. **Criterio de selección.** Puntaje = promedio del F1 macro de validación cruzada y del F1 macro con dominio excluido (con los 5 dominios reales). Entre redes gana el mejor puntaje. Se reporta la diferencia contra LR + banderas; si la mejor red queda a más de 0.02 por debajo, se usa igual y se documenta. Para comparar con la primera ronda se reporta también el F1 con dominio excluido sobre los 4 dominios originales (0.637) y el recall de CONDITION (0.48).
+5. **Peso de los sintéticos** (0 / 0.3 / 1) con el mismo criterio; si dos quedan a ≤ 0.01 de puntaje, el de menor peso.
+6. **Auditoría.** Se aplican los cambios de `reports/day3/label_audit.md` que siguen la guía vigente: #4 → `OTHER`; #7, #10 y #85 → `RULE`; #73 → `OTHER`. Los nodos de decisión de flujo se quedan como `CONDITION` (aclaración 12, §3), igual que #19. Los cambios viven en `data/labels/audit_day3.jsonl` y se aplican al cargar las etiquetas; los JSONL de Claude no se reescriben. Se reporta cuántas etiquetas cambiaron por clase.
+7. **Filtro a nivel de fragmento.** Un fragmento va a Gemini si al menos una de sus oraciones no es ruido ni `OTHER` con probabilidad ≥ umbral; `sent_to_llm = false` solo si todas lo son. Umbral inicial 0.8, recalculado con la red elegida; la fuga de fragmentos debe ser ≤ 2 %, si no se sube de 0.05 en 0.05 hasta cumplir.
+8. **Modelo final.** Se reentrena la red elegida con todo y se guarda como `trained_models/classifier_v1.pt` con metadatos (configuración, umbral, banderas y su versión, hash de la guía, modelo de embeddings, semillas). LR + banderas se guarda también como baseline. El filtro se integra al pipeline de ingesta (`classify_document`).
+9. **`reports/day3/RESULTS.md`.** Tabla final; la atención como resultado negativo (pesos casi uniformes, posiblemente porque los tokens de e5 ya llevan el contexto de toda la oración); el AUC de 0.99 entre reales y sintéticos; y la advertencia de que las banderas reproducen parte del criterio de etiquetado, por lo que la medida independiente es la prueba revisada a mano.
 
 ### Uso dentro del sistema
 
 - **Ruido (§2):** las oraciones con `is_noise` no pasan por la red: en inferencia se tratan como `OTHER` (`sent_to_llm = false`). No se etiquetan con Gemini ni entran a entrenamiento, validación o prueba.
-- **Filtro (a nivel de fragmento):** a Gemini se le envía un fragmento completo si al menos una de sus oraciones **no** es `OTHER` con confianza ≥ umbral (inicial 0.6, calibrar en validación). Solo se omiten los fragmentos donde **todas** las oraciones son `OTHER` seguras. Así los montos y vigencias siguen llegando como contexto de la regla vecina.
+- **Filtro (a nivel de fragmento):** a Gemini se le envía un fragmento si al menos una de sus oraciones **no** es ruido ni `OTHER` con probabilidad ≥ umbral (0.8 inicial; la fuga debe ser ≤ 2 %, punto 7 de "Decisiones del día 3"). Solo se omiten (`chunks.sent_to_llm = false`) los fragmentos donde **todas** las oraciones son ruido u `OTHER` seguras. Así los montos y vigencias siguen llegando como contexto de la regla vecina.
 - **Pista:** la clase predicha se incluye en el prompt de extracción.
 - Así, en un dominio desconocido el sistema solo pierde ahorro, nunca reglas.
 
@@ -124,7 +141,7 @@ Se compararon 18 configuraciones con los mismos pliegues sin fuga (§4) y con do
 ### Real (fuentes oficiales, ver §9)
 
 - Etiquetado por **destilación con Claude como maestro** (proyecto a $0, sin facturación): Claude etiqueta **todo el train** con la guía del §3, en **lotes de 100**, releyendo la guía al inicio de cada lote, y guarda cada lote al terminarlo (reanudable). `label_source = claude`, con la versión de la guía (hash de `GUIDE`) en cada registro; marca `garbled` igual que lo hacía Gemini. **Por qué:** Flash gratis da solo 20 solicitudes por día (≈ 4 días solo para etiquetar). Antes de empezar se validó al maestro: Claude vuelve a etiquetar las 70 oraciones de validación (50 nuevas + 20 de excepción) y se mide el acuerdo contra Flash (**≥ 90 %** para continuar). Las 350 etiquetas que alcanzó a hacer Flash se conservan aparte (`flash_real_labels.jsonl`) solo para reportar el acuerdo Claude vs. Flash; todo train queda con un solo maestro.
-- Máximo **~800 oraciones por dominio** (muestreo estratificado por documento) para que ningún dominio domine.
+- Máximo **~800 oraciones por dominio** (muestreo estratificado por documento) para que ningún dominio domine. **Documentos nuevos (día 3):** en un dominio que ya está en el tope, las fuentes nuevas no suman: **reemplazan parte de la muestra** para diversificar, manteniendo ≤ 800; en un dominio por debajo del tope (`academic`, 422) suman hasta el tope. **Muestreo estable:** la cuota por documento no cambia; dentro de cada documento se toman primero las oraciones ya etiquetadas y se rellena con un azar propio del documento (semilla + id de la fuente), así agregar un documento no rebaraja los demás ni tira etiquetas hechas.
 - **Reales minadas (clases escasas):** EXCEPTION y CONDITION casi no aparecen en los documentos, así que el train real se complementa con oraciones que **quedaron fuera por el tope** (limpias, sin ruido, deduplicadas, sin textos de la prueba) y que contienen marcadores de excepción ("salvo", "excepto", "a menos que", "con excepción de", "no estará obligado", "no será aplicable", "no aplica", "exceptuad…") o de requisito ("para … deberá/debe/se requiere", "siempre que", "siempre y cuando", "requisito", "cumplir con"); máximo ~150 por dominio. Las etiqueta Claude con la guía vigente (incluida la regla "Siempre que X, [efecto]" = `RULE`) y entran a train con `label_source = claude_mined`. **Por qué:** que la red no aprenda el estilo sintético en lugar de la clase.
 - Solo oraciones **sin ruido** (`is_noise = false`, §2): las marcadas no se etiquetan ni entran al dataset.
 - **Duplicados:** antes de cualquier muestreo se deduplica por texto normalizado (minúsculas, sin acentos, espacios colapsados; `app/services/ingestion/dedup.py`). Si un texto está en `test_in` o `test_out`, se quita de train; entre splits de prueba gana `test_in`. Nada se borra de SQLite.
@@ -288,7 +305,9 @@ El contrato final vive en `docs/API_CONTRACT.md`.
 
 - Clasificador: accuracy, precision, recall y F1 por clase; F1 macro; matriz de confusión.
 - **En dominio vs. fuera de dominio.**
-- **MLP vs. regresión logística vs. Gemini** (Flash, etiquetas de referencia) sobre el conjunto revisado a mano: F1, tiempo por oración, costo. Además, acuerdo Claude (maestro) vs. Flash en las oraciones que ambos etiquetaron.
+- **Red vs. regresión logística vs. Gemini** (Flash, etiquetas de referencia) sobre el conjunto revisado a mano: F1, tiempo por oración, costo. Además, acuerdo Claude (maestro) vs. Flash en las oraciones que ambos etiquetaron.
+- **Selección de la red (§3, "Decisiones del día 3"):** puntaje = promedio del F1 macro de validación cruzada y del F1 macro con dominio excluido; se reporta la diferencia contra LR + banderas (si la red queda a más de 0.02, se usa igual y se documenta) y el F1 con dominio excluido con los 4 dominios originales (referencia 0.637) y con todos, más el recall de CONDITION (referencia 0.48).
+- **Fuga del filtro:** fragmentos con al menos una oración útil (no `OTHER`) que el filtro omitiría, sobre los fragmentos con al menos una útil. Meta ≤ 2 %.
 - **Curva de aprendizaje** con 25 / 50 / 75 / 100 % de los datos.
 - **Ahorro del filtro:** % de oraciones que no se enviaron a Gemini.
 - **Extracción:** % de relaciones descartadas por cita inexistente; revisión manual de una muestra.
@@ -317,7 +336,7 @@ Huecos detectados al preparar la base y la decisión tomada. Si alguna se contra
 2. **Nodo DOCUMENT.** Gemini no lo extrae. Es la fila de `documents`; el vínculo con los nodos va por las evidencias. `/graph` puede pintarlo como nodo raíz sintético.
 3. **Estado de validación.** En el MVP solo las relaciones tienen `status`; los nodos no.
 4. **Clases y relaciones.** Manda este documento sobre la spec: ENTITY es solo tipo de nodo (no clase del clasificador); CONCEPT se absorbe en ENTITY; las 8 relaciones de la spec se sustituyen por las 7 del §6.
-5. **Valores de `domain`.** Reales: `academic`, `legal`, `commerce`, `administrative`. Sintéticos: el nombre del sector (`banking`, `insurance`, …). Prueba fuera de dominio: `logistics_tax`. El tope de ~800 oraciones aplica a cada dominio real.
+5. **Valores de `domain`.** Reales: `academic`, `legal`, `commerce`, `administrative` y, desde el día 3, `standards` (normas oficiales mexicanas de salud y seguridad laboral; sin transporte ni energía). Sintéticos: el nombre del sector (`banking`, `insurance`, …). Prueba fuera de dominio: `logistics_tax`. El tope de ~800 oraciones aplica a cada dominio real.
 6. **Evidencias.** Tabla `evidences` 1‑N, para nodos y relaciones; una relación `cross_chunk` guarda una evidencia por cada lado.
 7. **Rutas en disco** (relativas a `backend/`): `data/raw` (PDFs descargados), `data/uploads`, `data/cache/llm`, `storage/sqlite`, `storage/chroma`, `storage/embeddings` (`sentences.npy` + `sentences_index.json`, regenerables con `scripts/build_embeddings.py`; `tokens.npy`, `tokens_mask.npy` y `tokens_ids.npy` con los estados por token en float16, con `scripts/build_token_embeddings.py`), `datasets/`, `trained_models/`, `reports/`.
 8. **Acceso a SQLite.** SQLAlchemy 2.x con `create_all`; sin Alembic.

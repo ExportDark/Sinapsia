@@ -42,7 +42,7 @@
 | noise_reason | TEXT NULL | `too_short` \| `digits_symbols` \| `table_row` \| `no_verb_no_closing` \| `proper_names` (solo unidades de lista) |
 | predicted_label | TEXT NULL | `RULE` \| `CONDITION` \| `PROCESS` \| `EXCEPTION` \| `OTHER`; las de ruido van directo a `OTHER` sin red |
 | confidence | REAL NULL | |
-| sent_to_llm | BOOL | `false` si el filtro la omitió o es ruido |
+| sent_to_llm | BOOL | `false` si es ruido; el filtro de OTHER se decide por fragmento (`chunks.sent_to_llm`) |
 
 ### `chunks`
 | Columna | Tipo | Nota |
@@ -51,6 +51,7 @@
 | document_id | TEXT FK | |
 | ordinal | INT | |
 | text | TEXT | chunk completo (para RAG), incluye oraciones con ruido |
+| sent_to_llm | BOOL | `false` si todas sus oraciones son ruido u `OTHER` con probabilidad ≥ umbral (DECISIONS §3, filtro por fragmento); por defecto `true` |
 | sentence_start, sentence_end | INT | rango de `ordinal` de oraciones |
 | page_start, page_end | INT | |
 | section_title | TEXT NULL | el de su primera oración nueva (no la de solape) |
@@ -116,7 +117,7 @@ Una línea por oración:
 |---|---|
 | `label` | `RULE`, `CONDITION`, `PROCESS`, `EXCEPTION`, `OTHER` |
 | `label_source` | `claude` \| `claude_mined` \| `human` \| `synthetic` (las etiquetas de Gemini Flash son solo de referencia y viven en `data/labels/`) |
-| `domain` | reales: `academic`, `legal`, `commerce`, `administrative`; sintéticos: el sector (`banking`, `insurance`, `health`, …); fuera de dominio: `logistics_tax` |
+| `domain` | reales: `academic`, `legal`, `commerce`, `administrative`, `standards`; sintéticos: el sector (`banking`, `insurance`, `health`, …); fuera de dominio: `logistics_tax` |
 | `split` | `train` \| `test_in` \| `test_out` (no hay `val` fijo: se usa validación cruzada) |
 | `fold` | 0-4 en las reales de `train` (`claude`, `claude_mined`); `null` en sintéticos y pruebas |
 | `doc_id`, `page`, `section_ref` | `null` en sintéticos |
