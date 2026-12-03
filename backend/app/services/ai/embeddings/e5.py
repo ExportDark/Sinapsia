@@ -37,3 +37,28 @@ class E5Embedder:
             show_progress_bar=False,
         )
         return vectors.astype(np.float32, copy=False)
+
+    def token_states(
+        self, texts: list[str], max_len: int = 128, batch_size: int = 32, prefix: str = PASSAGE_PREFIX
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Per-token last hidden states of the frozen model (the input of the attention head).
+
+        Returns `(states, mask, ids)`: float16 (n, max_len, 384), bool (n, max_len) with True on real tokens
+        (the attention mask) and int32 (n, max_len) token ids (to show which words the head looked at)."""
+        import torch
+
+        encoder, tokenizer = self.model[0].auto_model, self.model.tokenizer
+        states = np.zeros((len(texts), max_len, DIMENSIONS), dtype=np.float16)
+        mask = np.zeros((len(texts), max_len), dtype=bool)
+        ids = np.zeros((len(texts), max_len), dtype=np.int32)
+        encoder.eval()
+        for start in range(0, len(texts), batch_size):
+            batch = [prefix + " ".join(t.split()) for t in texts[start : start + batch_size]]
+            enc = tokenizer(batch, padding=True, truncation=True, max_length=max_len, return_tensors="pt")
+            with torch.no_grad():
+                hidden = encoder(**enc).last_hidden_state.numpy()
+            width = hidden.shape[1]
+            states[start : start + len(batch), :width] = hidden.astype(np.float16)
+            mask[start : start + len(batch), :width] = enc["attention_mask"].numpy().astype(bool)
+            ids[start : start + len(batch), :width] = enc["input_ids"].numpy()
+        return states, mask, ids
