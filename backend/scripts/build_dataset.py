@@ -8,6 +8,7 @@ Usage (from backend/):
     python scripts/build_dataset.py synthetic [--round N]  # generate candidates with GEMINI_MODEL_GENERATE
     python scripts/build_dataset.py flash-test             # Flash reference labels for the test (batches of 100)
     python scripts/build_dataset.py build                  # datasets/*.jsonl, review CSV and guide, report
+                                                           # (then build_embeddings.py and make_folds.py)
 
 `synthetic` and `flash-test` save their progress after every call (data/labels/*.jsonl). If the daily
 quota runs out they stop, say when it resets, and the next run continues where it stopped. Add
@@ -51,7 +52,7 @@ from app.services.ingestion.sampling import cap_list_units  # noqa: E402
 
 CLASSES = [label.value for label in Label]
 REAL_CAP = 800  # real sentences per domain (DECISIONS §4)
-N_FOLDS = 5  # stratified cross-validation over the real train sentences (DECISIONS §4)
+N_FOLDS = 5  # cross-validation over the real train sentences; folds are set by make_folds.py (DECISIONS §4)
 FOLD_TRAIN_SHARE = 1 - 1 / N_FOLDS  # real share seen by each fold's training set
 MIN_PER_CLASS = 300  # in train, real + synthetic
 TEST_OUT_SIZE = 100
@@ -563,17 +564,6 @@ def pick_test_out(rows: list[dict], rng: random.Random) -> list[dict]:
     return sorted(picked, key=lambda r: (r["doc_id"], r["ordinal"]))
 
 
-def assign_folds(rows: list[dict], seed: int) -> None:
-    """Stratified (by class) 5-fold assignment over the real train rows; sets `fold` in place."""
-    from sklearn.model_selection import StratifiedKFold
-
-    skf = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=seed)
-    labels = [r["label"] for r in rows]
-    for fold, (_, test_idx) in enumerate(skf.split(rows, labels)):
-        for i in test_idx:
-            rows[i]["fold"] = fold
-
-
 def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random) -> dict:
     """Real rows by split with Claude's labels: garbled ones are dropped, test_out is stratified, val is split off."""
     garbled_by_doc: Counter = Counter()
@@ -626,7 +616,6 @@ def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random
                     "ordinal": u.ordinal,
                 }  # fmt: skip
             )
-    assign_folds(train, get_settings().seed)
     return {
         "mined_stats": mined_stats,
         "train": train,
@@ -789,8 +778,12 @@ def cmd_build() -> int:
     ]
     ms = parts["mined_stats"]
     md += [f"Minadas: {sum(ms.values())} candidatas con marcadores; etiquetadas por Claude: {dict(ms)}.", ""]
-    md += ["## Validación cruzada: reales por pliegue y clase (evaluación solo con reales)", ""]
-    md += table(["pliegue", *CLASSES, "total"], [[f, *[sum(1 for r in train_real if r["fold"] == f and r["label"] == c) for c in CLASSES], sum(1 for r in train_real if r["fold"] == f)] for f in range(N_FOLDS)])  # fmt: skip
+    md += [
+        "## Validación cruzada",
+        "",
+        "Los pliegues (`fold`) los asigna `scripts/make_folds.py` después de los embeddings; ver `reports/folds_report.md`.",
+        "",
+    ]
     md += ["", "Por dominio (reales):", ""]
     md += table(["dominio", "claude", "claude_mined"], [[d, sum(1 for r in train_real if r["domain"] == d and r["label_source"] == "claude"), sum(1 for r in train_real if r["domain"] == d and r["label_source"] == "claude_mined")] for d in sorted({r["domain"] for r in train_real})])  # fmt: skip
     md += ["", "Por clase y dominio (reales):", ""]

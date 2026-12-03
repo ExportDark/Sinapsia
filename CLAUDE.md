@@ -53,6 +53,7 @@ python scripts/build_dataset.py build   # datasets/*.jsonl, CSV de revisión y r
 python scripts/claude_label.py SET show|save|status   # etiquetado por lotes de Claude (SET: real, mined, synthetic, validation)
 python scripts/review_cli.py            # etiquetado humano a ciegas de la prueba en la terminal (reanudable)
 python scripts/build_embeddings.py      # e5: oraciones a storage/embeddings y fragmentos a ChromaDB
+python scripts/make_folds.py            # asigna los folds sin fuga de train.jsonl (después de los embeddings)
 ```
 Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 
