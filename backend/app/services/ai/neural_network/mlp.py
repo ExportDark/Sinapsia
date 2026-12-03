@@ -1,7 +1,8 @@
 """Neural heads over frozen e5 features (DECISIONS §3) and the shared training loop.
 
-`build_mlp`: in_dim -> 256 -> 128 -> 5, dropout 0.3. `fit_model` is the loop every head uses: Adam, class-weighted
-cross entropy, early stopping on macro F1 of a validation part (best epoch restored)."""
+`build_mlp`: in_dim -> 256 -> 128 -> 5, dropout 0.3. `build_regularized_mlp`: in_dim -> 64 -> 5 (trained with weight
+decay and label smoothing). `fit_model` is the loop every head uses: Adam, class-weighted cross entropy, early
+stopping on macro F1 of a validation part (best epoch restored)."""
 
 from __future__ import annotations
 
@@ -21,6 +22,10 @@ def build_mlp(in_dim: int = 384, dropout: float = 0.3) -> nn.Module:
         nn.Linear(256, 128), nn.ReLU(), nn.Dropout(dropout),
         nn.Linear(128, N_CLASSES),
     )  # fmt: skip
+
+
+def build_regularized_mlp(in_dim: int, hidden: int = 64, dropout: float = 0.3) -> nn.Module:
+    return nn.Sequential(nn.Linear(in_dim, hidden), nn.ReLU(), nn.Dropout(dropout), nn.Linear(hidden, N_CLASSES))
 
 
 @dataclass
@@ -62,13 +67,17 @@ def fit_model(
     patience: int = 10,
     batch_size: int = 64,
     lr: float = 1e-3,
+    weight_decay: float = 0.0,
+    label_smoothing: float = 0.0,
     seed: int = 42,
 ) -> TrainResult:
     """With a validation set: early stopping on macro F1 and the best epoch is restored; without one: exactly
     `epochs` epochs (used for the final model). `model(*batch_inputs)` must return logits."""
     rng = np.random.default_rng(seed)
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    loss_fn = nn.CrossEntropyLoss(weight=class_weights(y, sample_weight) if balanced else None, reduction="none")
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
+    loss_fn = nn.CrossEntropyLoss(
+        weight=class_weights(y, sample_weight) if balanced else None, reduction="none", label_smoothing=label_smoothing
+    )
     yt, wt = torch.from_numpy(y), torch.from_numpy(sample_weight.astype(np.float32))
     best_f1, best_epoch, best_state, stale = -1.0, 0, None, 0
     for epoch in range(1, epochs + 1):
