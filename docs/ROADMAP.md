@@ -26,13 +26,15 @@
 - [x] Embeddings e5: oraciones a `.npy` y fragmentos a ChromaDB (`chunks`; `nodes` llega con el motor de conocimiento, día 4)
 
 ## Día 3 — Red neuronal
-- [ ] MLP (384→256→128→5) y baseline de regresión logística
-- [ ] Métricas por clase, F1 macro, matriz de confusión
-- [ ] Curva de aprendizaje (25/50/75/100 %)
-- [ ] En dominio vs. fuera de dominio
-- [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo)
-- [ ] Integración como filtro por fragmento con umbral calibrado (inicial 0.6)
-- [ ] Reentrenamiento final con todo (guardar aparte)
+- [x] Folds sin fuga (grupos por ventana, introducción de lista y casi duplicados; `make_folds.py`)
+- [x] MLP (384→256→128→5) y baseline de regresión logística; comparación de 8 configuraciones (CV + dominio excluido, 3 semillas): `reports/nn_cv.md`
+- [x] Métricas por clase, F1 macro, matriz de confusión; recall y 10 errores de EXCEPTION/CONDITION: `reports/nn_report.md`, `reports/nn_errors.md`
+- [x] Curva de aprendizaje (25/50/75/100 %)
+- [x] En dominio vs. fuera de dominio
+- [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo): falta la referencia de Flash y la revisión humana de la prueba
+- [ ] Integración como filtro por fragmento con umbral calibrado (la tabla de umbrales está en el reporte; sugiere 0.9, a decidir)
+- [x] Reentrenamiento final con todo (`trained_models/mlp_final.pt`; las métricas salen de `mlp_eval.pt`)
+- [ ] **Resultado por debajo de la meta (F1 macro ≈ 0.55 vs 0.75):** decidir cómo mejorar (ver reporte) antes de integrar el filtro
 
 ## Día 4 — Extracción y motor de conocimiento
 - [ ] Extracción estructurada por chunk con atributos
