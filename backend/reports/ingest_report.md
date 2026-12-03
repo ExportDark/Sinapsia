@@ -39,6 +39,46 @@
 | unam_reglamento_examenes | train | academic | 17 | 186 | 3 | 1.6 % | 34 | 38 |
 | unam_reglamento_inscripciones | train | academic | 11 | 113 | 10 | 8.8 % | 18 | 22 |
 
+## Filtro por fragmento (umbral 0.80; se omite un fragmento si todas sus oraciones son ruido u OTHER con p ≥ umbral)
+
+| id | split | fragmentos | omitidos | % omitidos |
+|---|---|---:|---:|---:|
+| tecnm_cap12_residencia | test_in | 18 | 0 | 0.0 % |
+| sat_cartaporte_faq_aereo | test_out | 96 | 2 | 2.1 % |
+| sat_cartaporte_faq_maritimo | test_out | 113 | 2 | 1.8 % |
+| sat_cartaporte_infografia_1 | test_out | 1 | 0 | 0.0 % |
+| sat_cartaporte_infografia_2 | test_out | 2 | 0 | 0.0 % |
+| sat_cartaporte_infografia_3 | test_out | 2 | 0 | 0.0 % |
+| sat_cartaporte_infografia_4 | test_out | 1 | 0 | 0.0 % |
+| sat_cartaporte_infografia_5 | test_out | 3 | 0 | 0.0 % |
+| sat_cartaporte_infografia_6 | test_out | 1 | 0 | 0.0 % |
+| sat_cartaporte_infografia_7 | test_out | 2 | 0 | 0.0 % |
+| sat_cartaporte_infografia_8 | test_out | 1 | 0 | 0.0 % |
+| sat_cartaporte_infografia_9 | test_out | 2 | 0 | 0.0 % |
+| fonacot_recursos_materiales | train | 67 | 22 | 32.8 % |
+| inegi_mp_2011 | train | 185 | 9 | 4.9 % |
+| inegi_mp_2014 | train | 74 | 10 | 13.5 % |
+| ley_lfpc | train | 361 | 73 | 20.2 % |
+| ley_lft_titulo3 | train | 43 | 0 | 0.0 % |
+| nom004_ssa3_2012 | train | 47 | 5 | 10.6 % |
+| nom030_stps_2009 | train | 65 | 2 | 3.1 % |
+| nom035_stps_2018 | train | 173 | 26 | 15.0 % |
+| nom251_ssa1_2009 | train | 90 | 8 | 8.9 % |
+| profeco_acuerdo_nacional_consumidores | train | 90 | 45 | 50.0 % |
+| profeco_contrato_empeno | train | 52 | 3 | 5.8 % |
+| profeco_distintivo_digital | train | 28 | 3 | 10.7 % |
+| profeco_etica_ecommerce | train | 34 | 7 | 20.6 % |
+| se_ingreso_personal | train | 311 | 8 | 2.6 % |
+| se_tramites_pago | train | 440 | 36 | 8.2 % |
+| tecnm_cap05_evaluacion | train | 24 | 0 | 0.0 % |
+| tecnm_cap08_movilidad | train | 9 | 0 | 0.0 % |
+| tecnm_cap16_distancia | train | 23 | 0 | 0.0 % |
+| tecnm_cap19_especialidades | train | 14 | 0 | 0.0 % |
+| tecnm_cap20_investigacion | train | 20 | 4 | 20.0 % |
+| unam_reglamento_examenes | train | 38 | 0 | 0.0 % |
+| unam_reglamento_inscripciones | train | 22 | 0 | 0.0 % |
+| **total** | | 2452 | 265 | 10.8 % |
+
 ## Totales sin ruido por split y dominio
 
 | split | dominio | documentos | oraciones sin ruido | ruido |

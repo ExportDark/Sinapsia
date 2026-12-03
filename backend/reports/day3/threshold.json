@@ -1,0 +1,22 @@
+{
+ "chosen": {
+  "threshold": 0.8,
+  "chunks": 2210,
+  "skipped": 179,
+  "saved": 0.08099547511312218,
+  "chunks_with_useful": 1125,
+  "lost": 2,
+  "leakage": 0.0017777777777777779
+ },
+ "tried": [
+  {
+   "threshold": 0.8,
+   "chunks": 2210,
+   "skipped": 179,
+   "saved": 0.08099547511312218,
+   "chunks_with_useful": 1125,
+   "lost": 2,
+   "leakage": 0.0017777777777777779
+  }
+ ]
+}

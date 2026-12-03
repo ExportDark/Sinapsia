@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
+import numpy as np
 import pymupdf
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Chunk, Document, Sentence
+from app.services.ai.neural_network.data import CLASSES
+from app.services.ai.neural_network.filtering import chunk_goes_to_llm
 
 from .chunking import ChunkSpec, build_chunks
 from .cleaning import clean_pages
@@ -151,3 +157,47 @@ def save_ingested(
     )
     session.flush()
     return doc
+
+
+class _Classifier(Protocol):
+    threshold: float
+
+    def predict_proba(self, texts: list[str]) -> np.ndarray: ...
+
+
+def classify_document(session: Session, document_id: str, classifier: _Classifier) -> dict:
+    """Run the network over the sentences of a document and apply the chunk filter (DECISIONS §3).
+
+    Noise is OTHER without going through the network. Each non-noise sentence gets `predicted_label` and
+    `confidence`; each chunk gets `sent_to_llm = false` only if all its sentences are noise or OTHER with
+    probability >= the classifier threshold. Returns the filter statistics (also stored in `documents.stats`)."""
+    sentences = list(
+        session.scalars(select(Sentence).where(Sentence.document_id == document_id).order_by(Sentence.ordinal))
+    )
+    clean = [s for s in sentences if not s.is_noise]
+    probs = classifier.predict_proba([s.text for s in clean])
+    p_other = {s.ordinal: 1.0 for s in sentences if s.is_noise}
+    other = CLASSES.index("OTHER")
+    for s, p in zip(clean, probs, strict=True):
+        s.predicted_label, s.confidence = CLASSES[int(p.argmax())], float(p.max())
+        p_other[s.ordinal] = float(p[other])
+    for s in sentences:
+        if s.is_noise:
+            s.predicted_label, s.confidence = "OTHER", None
+    chunks = list(session.scalars(select(Chunk).where(Chunk.document_id == document_id).order_by(Chunk.ordinal)))
+    noise = {s.ordinal: s.is_noise for s in sentences}
+    for c in chunks:
+        ordinals = [o for o in range(c.sentence_start, c.sentence_end + 1) if o in noise]
+        c.sent_to_llm = chunk_goes_to_llm(
+            [noise[o] for o in ordinals], [p_other[o] for o in ordinals], classifier.threshold
+        )
+    stats = {
+        "threshold": classifier.threshold,
+        "predicted": dict(Counter(s.predicted_label for s in sentences)),
+        "chunks": len(chunks),
+        "chunks_skipped": sum(not c.sent_to_llm for c in chunks),
+    }
+    doc = session.get(Document, document_id)
+    doc.stats = {**doc.stats, "filter": stats}
+    session.flush()
+    return stats

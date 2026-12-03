@@ -78,5 +78,7 @@ class Chunk(Base):
     page_start: Mapped[int] = mapped_column(Integer)
     page_end: Mapped[int] = mapped_column(Integer)
     section_title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # False when every sentence is noise or OTHER with probability >= the classifier threshold (DECISIONS §3).
+    sent_to_llm: Mapped[bool] = mapped_column(Boolean, default=True)
 
     document: Mapped[Document] = relationship(back_populates="chunks")

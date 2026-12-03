@@ -2,6 +2,8 @@
 
 Usage (from backend/):  python scripts/ingest_corpus.py [--db URL] [--report PATH]
 
+With `--classify` the trained classifier (trained_models/classifier_v1.pt) also labels every sentence and applies the
+chunk filter (`chunks.sent_to_llm`, DECISIONS §3); the report then lists how many chunks each document skips.
 Re-running replaces each document (deterministic ids), so it is idempotent. The tables are created
 with `create_all` (no migrations): after a schema change, delete storage/sqlite/sinapsia.db first.
 A source in data/sources.yaml may declare `section: {start, end}` to keep only part of the PDF.
@@ -31,7 +33,7 @@ from app.core.database import create_db_engine, init_db  # noqa: E402
 from app.models import Document, Sentence  # noqa: E402
 from app.services.ingestion.sampling import MAX_LIST_UNITS_PER_INTRO, cap_list_units  # noqa: E402
 from app.services.ingestion.segmentation import SectionSlice  # noqa: E402
-from app.services.ingestion.service import ingest_pdf, save_ingested  # noqa: E402
+from app.services.ingestion.service import classify_document, ingest_pdf, save_ingested  # noqa: E402
 
 SOURCES_FILE = BACKEND_DIR / "data" / "sources.yaml"
 NAMESPACE = uuid.NAMESPACE_URL
@@ -62,6 +64,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", default=None, help="SQLAlchemy URL (default: settings.sqlite_path)")
     parser.add_argument("--report", default=None, help="Markdown report path (default: reports/ingest_report.md)")
+    parser.add_argument(
+        "--classify", action="store_true", help="run the classifier and the chunk filter on each document"
+    )
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -77,6 +82,11 @@ def main() -> int:
         print(f"No PDFs under {raw_dir}")
         return 1
 
+    classifier = None
+    if args.classify:
+        from app.services.ai.neural_network.classifier import SentenceClassifier
+
+        classifier = SentenceClassifier.load()
     failures: list[str] = []
     with Session(engine) as session:
         for pdf in pdfs:
@@ -89,6 +99,8 @@ def main() -> int:
                     document_id=document_id(source_id),
                     extra_stats={"source_id": source_id, "domain": domain, "split": split},
                 )
+                if classifier is not None:
+                    classify_document(session, document_id(source_id), classifier)
                 session.commit()
             except Exception as exc:  # report and continue with the rest of the corpus
                 session.rollback()
@@ -110,6 +122,24 @@ def main() -> int:
                 f"| {s['source_id']} | {s['split']} | {s['domain']} | {d.page_count} | {s['sentences']} | "
                 f"{s['noise']} | {pct(s['noise'], s['sentences'])} | {s['list_units']} | {s['chunks']} |"
             )
+
+        if classifier is not None:
+            out += [
+                "",
+                f"## Filtro por fragmento (umbral {classifier.threshold:.2f}; se omite un fragmento si todas sus oraciones son ruido u OTHER con p ≥ umbral)",
+                "",
+                "| id | split | fragmentos | omitidos | % omitidos |",
+                "|---|---|---:|---:|---:|",
+            ]
+            total_chunks = total_skipped = 0
+            for d in docs:
+                f = d.stats["filter"]
+                total_chunks, total_skipped = total_chunks + f["chunks"], total_skipped + f["chunks_skipped"]
+                out.append(
+                    f"| {d.stats['source_id']} | {d.stats['split']} | {f['chunks']} | {f['chunks_skipped']} | "
+                    f"{pct(f['chunks_skipped'], f['chunks'])} |"
+                )
+            out.append(f"| **total** | | {total_chunks} | {total_skipped} | {pct(total_skipped, total_chunks)} |")
 
         groups: dict[tuple[str, str], list[Document]] = defaultdict(list)
         for d in docs:
