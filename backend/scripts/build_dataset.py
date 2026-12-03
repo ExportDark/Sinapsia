@@ -469,7 +469,9 @@ def synthetic_targets(real_train_counts: Counter) -> dict[str, int]:
 def load_real_labels() -> tuple[list[Unit], dict[str, dict]]:
     with Session(create_db_engine()) as session:
         units, _, _ = plan_real(session)
-    return units, JsonlCheckpoint(labels_dir() / "claude_real_labels.jsonl").load()
+    # a sentence labeled as mined can later enter the stable real sample (labeled ones are preferred): same label
+    mined = JsonlCheckpoint(labels_dir() / "claude_mined_labels.jsonl").load()
+    return units, {**mined, **JsonlCheckpoint(labels_dir() / "claude_real_labels.jsonl").load()}
 
 
 def real_train_counts(units: list[Unit], labels: dict[str, dict]) -> Counter:
@@ -617,7 +619,8 @@ def assemble_real(units: list[Unit], labels: dict[str, dict], rng: random.Random
         change = audit.get(row_id)
         if change is None:
             return label
-        if change["old"] != label:
+        # `also_seen`: labels the sentence got in a later relabeling with the current guide (same decision applies)
+        if label not in (change["old"], *change.get("also_seen", [])):
             raise SystemExit(f"auditoría: {row_id} tiene {label}, la auditoría esperaba {change['old']}")
         audit_changes[(label, change["new"])] += 1
         return change["new"]

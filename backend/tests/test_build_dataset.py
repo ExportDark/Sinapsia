@@ -79,3 +79,32 @@ def test_the_audit_refuses_a_label_it_did_not_expect(tmp_path: Path, monkeypatch
     monkeypatch.setattr(bd, "mining_candidates", lambda: [])
     with pytest.raises(SystemExit):
         bd.assemble_real([_unit("doc", 1, "u1")], {"u1": {"label": "RULE", "garbled": False}}, bd.random.Random(42))
+
+
+def test_the_audit_accepts_a_label_listed_as_also_seen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    record = {"id": "doc-0001", "old": "EXCEPTION", "also_seen": ["RULE"], "new": "OTHER", "reason": "r"}
+    (tmp_path / "audit_day3.jsonl").write_text(json.dumps(record) + "\n", encoding="utf-8")
+    monkeypatch.setattr(bd, "labels_dir", lambda: tmp_path)
+    monkeypatch.setattr(bd, "mining_candidates", lambda: [])
+    parts = bd.assemble_real([_unit("doc", 1, "u1")], {"u1": {"label": "RULE", "garbled": False}}, bd.random.Random(42))
+    assert [r["label"] for r in parts["train"]] == ["OTHER"]
+
+
+def test_a_mined_label_covers_a_sentence_that_later_joined_the_real_sample(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "claude_mined_labels.jsonl").write_text(
+        json.dumps({"key": "u1", "label": "CONDITION", "garbled": False}) + "\n"
+        + json.dumps({"key": "u2", "label": "RULE", "garbled": False}) + "\n",
+        encoding="utf-8",
+    )  # fmt: skip
+    (tmp_path / "claude_real_labels.jsonl").write_text(
+        json.dumps({"key": "u2", "label": "PROCESS", "garbled": False}) + "\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(bd, "labels_dir", lambda: tmp_path)
+    monkeypatch.setattr(bd, "plan_real", lambda session: ([_unit("doc", 1, "u1")], None, None))
+    monkeypatch.setattr(bd, "create_db_engine", lambda: None)
+    monkeypatch.setattr(bd, "Session", lambda engine: __import__("contextlib").nullcontext())
+    _, labels = bd.load_real_labels()
+    assert labels["u1"]["label"] == "CONDITION"  # only in the mined file
+    assert labels["u2"]["label"] == "PROCESS"  # the newer real label wins

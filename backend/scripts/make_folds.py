@@ -83,18 +83,17 @@ def main() -> int:
     for f in range(N_FOLDS):
         counts = Counter(r["label"] for r, ff in zip(real, new, strict=True) if ff == f)
         md.append(f"| {f} | " + " | ".join(str(counts[c]) for c in CLASSES) + f" | {sum(counts.values())} |")
+    domains = sorted({r["domain"] for r in real})
     md += [
         "",
         "## Dominios por pliegue",
         "",
-        "| pliegue | academic | administrative | commerce | legal |",
-        "|---|---|---|---|---|",
+        "| pliegue | " + " | ".join(domains) + " |",
+        "|---|" + "---|" * len(domains),
     ]
     for f in range(N_FOLDS):
         counts = Counter(r["domain"] for r, ff in zip(real, new, strict=True) if ff == f)
-        md.append(
-            f"| {f} | " + " | ".join(str(counts[d]) for d in ("academic", "administrative", "commerce", "legal")) + " |"
-        )
+        md.append(f"| {f} | " + " | ".join(str(counts[d]) for d in domains) + " |")
     out = settings.reports_dir / "folds_report.md"
     out.write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
     sys.stdout.reconfigure(encoding="utf-8")

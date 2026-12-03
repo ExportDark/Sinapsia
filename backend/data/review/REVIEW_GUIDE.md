@@ -21,5 +21,8 @@ Abre `test_review.csv` y llena **`human_label`** en **todas** las filas con una 
 5. Montos: una norma con mecanismo o responsable ("La Comisión fijará cada enero la cuota…") es RULE; un enunciado que solo informa un valor ("…se actualiza para quedar en $1,850.00") es OTHER.
 6. Vigencia, entrada en vigor, derogaciones y publicación: OTHER. Principios abstractos y definiciones: OTHER (pero una lista bajo "Son obligaciones del proveedor:" es RULE en cada inciso).
 7. Permisos ("podrá") y compromisos ("se comprometen a…") son RULE. Fragmentos cortados o que solo dicen una cifra: OTHER.
+8. "Siempre que / siempre y cuando X, [efecto]": si la condición va al inicio y lo principal es una consecuencia, es RULE ("Siempre que el producto presente defectos de fábrica, el proveedor sustituirá el artículo."; "Siempre y cuando el pago se realice en los primeros cinco días, se aplicará una bonificación."). Es CONDITION si la condición cierra la oración como requisito de acceso ("El reembolso procede siempre que el producto se devuelva sin uso.").
+
+9. Los nodos de decisión de un flujo (afirmaciones o preguntas que bifurcan un procedimiento, como "¿Cumple con los requisitos?" o "La documentación es correcta") son CONDITION. Las referencias de flujo sin contenido ("Inicio", "Fin", "Conector A") son OTHER.
 
 Las filas `test_out` son de un dominio distinto al del entrenamiento; las `test_in` son todas las oraciones del capítulo 12.

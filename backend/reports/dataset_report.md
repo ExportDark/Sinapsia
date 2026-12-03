@@ -22,32 +22,35 @@ Acuerdo: 298/344 = 86.6 % (filas = Flash, columnas = Claude; solo se reporta, no
 
 ## Duplicados quitados antes de muestrear
 
-- Textos repetidos: 504; copias quitadas: 813; de train por estar en la prueba: 8
+- Textos repetidos: 684; copias quitadas: 1247; de train por estar en la prueba: 8
 
 | documento conservado | documento de la copia quitada | copias |
 |---|---|---|
 | sat_cartaporte_faq_aereo | sat_cartaporte_faq_maritimo | 309 |
+| inegi_mp_2011 | inegi_mp_2011 | 212 |
 | se_tramites_pago | se_tramites_pago | 183 |
 | se_ingreso_personal | se_ingreso_personal | 121 |
+| inegi_mp_2014 | inegi_mp_2014 | 111 |
 | se_ingreso_personal | se_tramites_pago | 72 |
+| nom035_stps_2018 | nom035_stps_2018 | 53 |
 | fonacot_recursos_materiales | fonacot_recursos_materiales | 35 |
 | sat_cartaporte_faq_aereo | sat_cartaporte_faq_aereo | 32 |
+| inegi_mp_2011 | inegi_mp_2014 | 31 |
 | ley_lfpc | ley_lfpc | 28 |
-| profeco_contrato_empeno | profeco_contrato_empeno | 3 |
-| profeco_distintivo_digital | profeco_etica_ecommerce | 2 |
-| sat_cartaporte_infografia_1 | sat_cartaporte_infografia_3 | 2 |
-| sat_cartaporte_infografia_1 | sat_cartaporte_infografia_4 | 2 |
-| sat_cartaporte_infografia_1 | sat_cartaporte_infografia_6 | 2 |
+| nom004_ssa3_2012 | nom004_ssa3_2012 | 11 |
 
 ## Basura (garbled, excluida de train y prueba) por documento
 
 | documento | garbled |
 |---|---|
-| fonacot_recursos_materiales | 4 |
+| fonacot_recursos_materiales | 2 |
+| inegi_mp_2011 | 6 |
 | ley_lfpc | 1 |
+| nom030_stps_2009 | 4 |
+| nom035_stps_2018 | 20 |
+| nom251_ssa1_2009 | 5 |
 | profeco_acuerdo_nacional_consumidores | 8 |
 | profeco_contrato_empeno | 6 |
-| profeco_distintivo_digital | 1 |
 | sat_cartaporte_faq_aereo | 12 |
 | sat_cartaporte_faq_maritimo | 3 |
 | sat_cartaporte_infografia_1 | 5 |
@@ -59,52 +62,62 @@ Acuerdo: 298/344 = 86.6 % (filas = Flash, columnas = Claude; solo se reporta, no
 | sat_cartaporte_infografia_7 | 1 |
 | sat_cartaporte_infografia_8 | 1 |
 | sat_cartaporte_infografia_9 | 1 |
-| se_ingreso_personal | 49 |
-| se_tramites_pago | 81 |
+| se_ingreso_personal | 36 |
+| se_tramites_pago | 58 |
 | tecnm_cap05_evaluacion | 6 |
+| unam_reglamento_examenes | 2 |
 
 ## Train: oraciones por clase y origen
 
 | clase | claude (real) | claude_mined (real) | synthetic | total | % real |
 |---|---|---|---|---|---|
-| RULE | 712 | 47 | 145 | 904 | 84 % |
-| CONDITION | 76 | 46 | 371 | 493 | 25 % |
-| PROCESS | 507 | 56 | 137 | 700 | 80 % |
-| EXCEPTION | 37 | 22 | 552 | 611 | 10 % |
-| OTHER | 850 | 17 | 118 | 985 | 88 % |
+| RULE | 1252 | 55 | 145 | 1452 | 90 % |
+| CONDITION | 271 | 39 | 371 | 681 | 46 % |
+| PROCESS | 544 | 38 | 137 | 719 | 81 % |
+| EXCEPTION | 62 | 8 | 552 | 622 | 11 % |
+| OTHER | 1113 | 11 | 118 | 1242 | 90 % |
 
-Reales por clase tras minar (claude + claude_mined): {'RULE': 759, 'CONDITION': 122, 'PROCESS': 563, 'EXCEPTION': 59, 'OTHER': 867}
+Reales por clase tras minar (claude + claude_mined): {'RULE': 1307, 'CONDITION': 310, 'PROCESS': 582, 'EXCEPTION': 70, 'OTHER': 1124}
 
-Minadas: 228 candidatas con marcadores; etiquetadas por Claude: {'PROCESS': 56, 'OTHER': 17, 'CONDITION': 46, 'garbled': 40, 'RULE': 47, 'EXCEPTION': 22}.
 
-## Validación cruzada: reales por pliegue y clase (evaluación solo con reales)
+## Auditoría del día 3 (`data/labels/audit_day3.jsonl`, aplicada al construir)
 
-| pliegue | RULE | CONDITION | PROCESS | EXCEPTION | OTHER | total |
-|---|---|---|---|---|---|---|
-| 0 | 152 | 25 | 112 | 11 | 174 | 474 |
-| 1 | 151 | 24 | 113 | 12 | 174 | 474 |
-| 2 | 152 | 24 | 113 | 12 | 173 | 474 |
-| 3 | 152 | 24 | 113 | 12 | 173 | 474 |
-| 4 | 152 | 25 | 112 | 12 | 173 | 474 |
+| de | a | oraciones |
+|---|---|---|
+| CONDITION | OTHER | 1 |
+| CONDITION | RULE | 3 |
+| RULE | OTHER | 1 |
+
+Total: 5 etiquetas cambiadas; los JSONL de Claude no se reescriben.
+
+Cambio neto por clase: {'RULE': 2, 'CONDITION': -4, 'OTHER': 2}
+
+Minadas: 178 candidatas con marcadores; etiquetadas por Claude: {'CONDITION': 39, 'garbled': 27, 'PROCESS': 38, 'RULE': 55, 'OTHER': 11, 'EXCEPTION': 8}.
+
+## Validación cruzada
+
+Los pliegues (`fold`) los asigna `scripts/make_folds.py` después de los embeddings; ver `reports/folds_report.md`.
+
 
 Por dominio (reales):
 
 | dominio | claude | claude_mined |
 |---|---|---|
-| academic | 402 | 0 |
-| administrative | 705 | 101 |
+| academic | 672 | 2 |
+| administrative | 724 | 67 |
 | commerce | 276 | 7 |
-| legal | 799 | 80 |
+| legal | 799 | 37 |
+| standards | 771 | 38 |
 
 Por clase y dominio (reales):
 
-| clase | academic | administrative | commerce | legal |
-|---|---|---|---|---|
-| RULE | 126 | 43 | 146 | 444 |
-| CONDITION | 22 | 35 | 13 | 52 |
-| PROCESS | 132 | 395 | 8 | 28 |
-| EXCEPTION | 6 | 2 | 2 | 49 |
-| OTHER | 116 | 331 | 114 | 306 |
+| clase | academic | administrative | commerce | legal | standards |
+|---|---|---|---|---|---|
+| RULE | 257 | 49 | 144 | 418 | 439 |
+| CONDITION | 76 | 66 | 15 | 62 | 91 |
+| PROCESS | 136 | 398 | 8 | 27 | 13 |
+| EXCEPTION | 9 | 4 | 2 | 46 | 9 |
+| OTHER | 196 | 274 | 114 | 283 | 257 |
 
 ## Sintéticos: filtro de consistencia (lo aplica Claude)
 
