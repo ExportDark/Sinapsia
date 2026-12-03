@@ -11,6 +11,8 @@ import numpy as np
 from app.core.config import BACKEND_DIR, get_settings
 from app.schemas.labeling import Label
 
+from .lexical import lexical_features
+
 CLASSES = [label.value for label in Label]
 CLASS_INDEX = {c: i for i, c in enumerate(CLASSES)}
 EMBEDDINGS_DIR = BACKEND_DIR / "storage" / "embeddings"
@@ -21,12 +23,17 @@ class Split:
     rows: list[dict]
     X: np.ndarray  # (n, 384) float32, normalized
     y: np.ndarray  # (n,) class indices
+    lex: np.ndarray  # (n, N_FLAGS) float32 binary lexical flags
+    token_rows: np.ndarray  # (n,) row of each sentence in tokens.npy / sentences.npy
 
     def __len__(self) -> int:
         return len(self.rows)
 
     def take(self, mask: np.ndarray) -> Split:
-        return Split([r for r, keep in zip(self.rows, mask, strict=True) if keep], self.X[mask], self.y[mask])
+        return Split(
+            [r for r, keep in zip(self.rows, mask, strict=True) if keep],
+            self.X[mask], self.y[mask], self.lex[mask], self.token_rows[mask],
+        )  # fmt: skip
 
 
 def _read(path: Path) -> list[dict]:
@@ -41,9 +48,9 @@ def load_splits() -> dict[str, Split]:
     out = {}
     for name in ("train", "test_in", "test_out"):
         rows = _read(get_settings().datasets_dir / f"{name}.jsonl")
-        X = matrix[[position[r["id"]] for r in rows]]
+        token_rows = np.array([position[r["id"]] for r in rows])
         y = np.array([CLASS_INDEX[r["label"]] for r in rows])
-        out[name] = Split(rows, X, y)
+        out[name] = Split(rows, matrix[token_rows], y, lexical_features([r["text"] for r in rows]), token_rows)
     return out
 
 
