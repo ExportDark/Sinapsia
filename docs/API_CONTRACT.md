@@ -24,7 +24,15 @@ Nunca expone la API key. **Implementado (día 1).**
 // 202
 {"document_id": "d1f0…", "job_id": "9a3c…"}
 ```
-422 si `text` está vacío o el título pasa de 300 caracteres; 413 si el texto pasa de 2 MB (en UTF-8). **Implementado (día 4).**
+El texto se guarda en `data/uploads/<document_id>.txt` para poder reintentarlo. 422 si `text` está vacío o el título pasa de 300 caracteres; 413 si el texto pasa de 2 MB (en UTF-8). **Implementado (día 4).**
+
+## POST /documents/{id}/retry
+Sin cuerpo. Vuelve a procesar el documento con su fuente guardada (`data/uploads/<id>.pdf`, o `<id>.txt` para el texto pegado), por ejemplo después de un job con error.
+```json
+// 202
+{"document_id": "d1f0…", "job_id": "b7e2…"}
+```
+404 si no existe; 409 si su último job sigue `pending` o `processing`, o si no se guardó la fuente (textos subidos antes de este cambio). **Implementado (día 7).**
 
 ## GET /documents
 ```json

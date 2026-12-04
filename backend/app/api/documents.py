@@ -48,17 +48,39 @@ class JobOut(BaseModel):
     error: str | None
 
 
-def _create(
-    factory: sessionmaker[Session], tasks: BackgroundTasks, pipeline, *, title: str, source_type: str,
-    filename: str | None, source: Source, document_id: str,
+ACTIVE = ("pending", "processing")
+
+
+def _enqueue(
+    factory: sessionmaker[Session], tasks: BackgroundTasks, pipeline, source: Source, document_id: str,
+    new_document: Document | None = None,
 ) -> Accepted:  # fmt: skip
     job_id = str(uuid.uuid4())
     with factory() as session:
-        session.add(Document(id=document_id, title=title, source_type=source_type, filename=filename, page_count=0))
+        if new_document is not None:
+            session.add(new_document)
         session.add(Job(id=job_id, document_id=document_id, status="pending", progress=0))
         session.commit()
     tasks.add_task(run_job, factory, job_id, source, pipeline)
     return Accepted(document_id=document_id, job_id=job_id)
+
+
+def _create(
+    factory: sessionmaker[Session], tasks: BackgroundTasks, pipeline, *, title: str, source_type: str,
+    filename: str | None, source: Source, document_id: str,
+) -> Accepted:  # fmt: skip
+    document = Document(id=document_id, title=title, source_type=source_type, filename=filename, page_count=0)
+    return _enqueue(factory, tasks, pipeline, source, document_id, new_document=document)
+
+
+def stored_source(settings: Settings, document: Document) -> Source | None:
+    """The upload kept on disk for `document` (the PDF, or the pasted text), or None if it is not there."""
+    uploads = Path(settings.uploads_dir)
+    if document.source_type == "pdf":
+        path = uploads / f"{document.id}.pdf"
+        return Source(title=document.title, pdf_path=path, filename=document.filename) if path.exists() else None
+    path = uploads / f"{document.id}.txt"
+    return Source(title=document.title, text=path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 @router.post("/documents", status_code=202, response_model=Accepted)
@@ -92,6 +114,7 @@ def upload_pdf(
 def upload_text(
     body: TextIn,
     tasks: BackgroundTasks,
+    settings: Settings = Depends(get_settings),
     factory: sessionmaker[Session] = Depends(get_session_factory),
     pipeline=Depends(get_pipeline),
 ) -> Accepted:
@@ -100,10 +123,35 @@ def upload_text(
     if not body.text.strip():
         raise HTTPException(422, "El texto está vacío")
     title = (body.title or "").strip() or "Texto pegado"
+    document_id = str(uuid.uuid4())
+    path = Path(settings.uploads_dir) / f"{document_id}.txt"  # kept so the document can be retried
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body.text, encoding="utf-8")
     return _create(
         factory, tasks, pipeline, title=title, source_type="text", filename=None,
-        source=Source(title=title, text=body.text), document_id=str(uuid.uuid4()),
+        source=Source(title=title, text=body.text), document_id=document_id,
     )  # fmt: skip
+
+
+@router.post("/documents/{document_id}/retry", status_code=202, response_model=Accepted)
+def retry_document(
+    document_id: str,
+    tasks: BackgroundTasks,
+    settings: Settings = Depends(get_settings),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+    pipeline=Depends(get_pipeline),
+) -> Accepted:
+    """Process the document again from its stored upload (DECISIONS §15.10), e.g. after a failed job."""
+    with factory() as session:
+        document = session.get(Document, document_id)
+        if document is None:
+            raise HTTPException(404, "El documento no existe")
+        if _latest_jobs(session).get(document_id) in ACTIVE:
+            raise HTTPException(409, "El documento todavía se está procesando")
+        source = stored_source(settings, document)
+    if source is None:
+        raise HTTPException(409, "No se guardó el archivo original de este documento; vuelve a subirlo")
+    return _enqueue(factory, tasks, pipeline, source, document_id)
 
 
 @router.get("/jobs/{job_id}", response_model=JobOut)
