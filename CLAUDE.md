@@ -60,6 +60,7 @@ python scripts/train_nn.py select       # puntaje, ganador y ensamble de 3 semil
 python scripts/build_classifier.py      # entrena el ensamble final, umbral por fragmento -> trained_models/classifier_v1.pt
 python scripts/ingest_corpus.py --classify   # ingesta y además clasifica oraciones y filtra fragmentos (chunks.sent_to_llm)
 python scripts/day3_report.py           # reports/day3/RESULTS.md
+python scripts/final_report.py          # día 7: red, LR y Claude contra la revisión humana -> reports/final/ (JSON, PNG, RESULTS.md)
 ```
 Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 
