@@ -15,6 +15,7 @@ Nunca expone la API key. **Implementado (día 1).**
 // 202
 {"document_id": "d1f0…", "job_id": "9a3c…"}
 ```
+422 si el archivo no empieza como PDF; 413 si pasa de 20 MB. El PDF se guarda en `data/uploads/<document_id>.pdf`. **Implementado (día 4).**
 
 ## POST /documents/text
 ```json
@@ -23,6 +24,7 @@ Nunca expone la API key. **Implementado (día 1).**
 // 202
 {"document_id": "d1f0…", "job_id": "9a3c…"}
 ```
+422 si `text` está vacío. **Implementado (día 4).**
 
 ## GET /documents
 ```json
@@ -43,7 +45,7 @@ Nunca expone la API key. **Implementado (día 1).**
 {"id": "9a3c…", "document_id": "d1f0…", "status": "processing", "stage": "extracting_knowledge",
  "progress": 62, "error": null}
 ```
-`status`: `pending | processing | done | error`. Si es `error`, `error` trae el mensaje (sin secretos).
+`status`: `pending | processing | done | error`. Si es `error`, `error` trae el mensaje (sin secretos). `stage` y sus rangos de `progress` están en `ARCHITECTURE.md`. 404 si no existe. **Implementado (día 4).** Los jobs se procesan de uno en uno.
 
 ## GET /graph?document_id=
 `document_id` opcional; sin él se devuelve el grafo completo. Formato Cytoscape:
