@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
@@ -106,3 +108,72 @@ def get_job(job_id: str, factory: sessionmaker[Session] = Depends(get_session_fa
         if job is None:
             raise HTTPException(404, "El job no existe")
         return JobOut.model_validate(job, from_attributes=True)
+
+
+class DocumentSummary(BaseModel):
+    id: str
+    title: str
+    source_type: str
+    page_count: int
+    created_at: datetime
+    job_status: str | None  # status of the latest job
+
+
+class DocumentStats(BaseModel):
+    sentences: int | None = None
+    chunks: int | None = None
+    filtered_pct: float | None = None
+    nodes: int | None = None
+    relations: int | None = None
+    relations_dropped_bad_quote: int | None = None
+
+
+class DocumentDetail(BaseModel):
+    id: str
+    title: str
+    source_type: str
+    filename: str | None
+    page_count: int
+    stats: DocumentStats
+    created_at: datetime
+    job_status: str | None
+
+
+def _utc(moment: datetime) -> datetime:
+    """SQLite drops the time zone; the stored values are UTC."""
+    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment
+
+
+def _latest_jobs(session: Session) -> dict[str, str]:
+    latest: dict[str, str] = {}
+    for job in session.scalars(select(Job).order_by(Job.created_at)):
+        latest[job.document_id] = job.status  # later jobs overwrite earlier ones
+    return latest
+
+
+@router.get("/documents", response_model=list[DocumentSummary])
+def list_documents(factory: sessionmaker[Session] = Depends(get_session_factory)) -> list[DocumentSummary]:
+    with factory() as session:
+        jobs = _latest_jobs(session)
+        docs = session.scalars(select(Document).order_by(Document.created_at.desc()))
+        return [
+            DocumentSummary(
+                id=d.id, title=d.title, source_type=d.source_type, page_count=d.page_count,
+                created_at=_utc(d.created_at), job_status=jobs.get(d.id),
+            )
+            for d in docs
+        ]  # fmt: skip
+
+
+@router.get("/documents/{document_id}", response_model=DocumentDetail)
+def get_document(document_id: str, factory: sessionmaker[Session] = Depends(get_session_factory)) -> DocumentDetail:
+    with factory() as session:
+        doc = session.get(Document, document_id)
+        if doc is None:
+            raise HTTPException(404, "El documento no existe")
+        fields = DocumentStats.model_fields
+        return DocumentDetail(
+            id=doc.id, title=doc.title, source_type=doc.source_type, filename=doc.filename,
+            page_count=doc.page_count, stats=DocumentStats(**{k: v for k, v in doc.stats.items() if k in fields}),
+            created_at=_utc(doc.created_at), job_status=_latest_jobs(session).get(doc.id),
+        )  # fmt: skip
