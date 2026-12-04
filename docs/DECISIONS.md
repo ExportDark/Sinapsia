@@ -234,6 +234,9 @@ La tabla de tipos permitidos es inicial; se ajusta si los datos lo piden.
 
 - **RAG:** embedding de `query: <pregunta>` → top-k fragmentos de ChromaDB + nodos vinculados y sus vecinos a 1 salto → Gemini responde solo con ese contexto y cita `[documento, p. N]`. Si no hay evidencia, lo dice.
 - **Estructurales:** recorrido del grafo (BFS con profundidad configurable) para "qué depende de esto" y "qué se afecta si cambia esto".
+  - **Dirección** (propuesta del día 5, a validar por el dueño): en las 7 relaciones el origen actúa sobre el destino o lo necesita, así que `dependents` sigue las relaciones que **llegan** al nodo (quien lo requiere, sus partes, los procesos que involucran a un actor) y `affected` las que **salen** (lo que limita, dispara, modifica o precede).
+  - No se recorren las relaciones `REJECTED`; las `PROPOSED` sí, porque casi todo el grafo empieza así.
+  - Profundidad por defecto 2, máximo 5. Cada nodo aparece una vez, con su distancia mínima, el camino de ids y el tipo de la última relación.
 
 ## 9. Fuentes de datos
 

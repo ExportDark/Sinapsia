@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.database import get_session_factory
 from app.models import Document, Evidence, Node, Relation
+from app.services.ai.knowledge.impact import MAX_DEPTH, walk
 
 router = APIRouter()
 
@@ -175,3 +176,42 @@ def set_relation_status(
         relation.status = body.status
         session.commit()
         return relation_out(session, relation)
+
+
+class ReachedOut(BaseModel):
+    id: str
+    name: str
+    type: str
+    distance: int
+    path: list[str]
+    relation_type: str
+
+
+class ImpactOut(BaseModel):
+    node_id: str
+    depth: int
+    dependents: list[ReachedOut]
+    affected: list[ReachedOut]
+
+
+@router.get("/nodes/{node_id}/impact", response_model=ImpactOut)
+def get_impact(
+    node_id: str,
+    depth: int = Query(default=2, ge=1, le=MAX_DEPTH),
+    direction: Literal["dependents", "affected", "both"] = "both",
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> ImpactOut:
+    """BFS from a node (DECISIONS §8): `dependents` over incoming relations, `affected` over outgoing ones."""
+    with factory() as session:
+        if session.get(Node, node_id) is None:
+            raise HTTPException(404, "El nodo no existe")
+
+        def run(way: str) -> list[ReachedOut]:
+            return [ReachedOut(**vars(r)) for r in walk(session, node_id, depth, way)]
+
+        return ImpactOut(
+            node_id=node_id,
+            depth=depth,
+            dependents=run("in") if direction in ("dependents", "both") else [],
+            affected=run("out") if direction in ("affected", "both") else [],
+        )
