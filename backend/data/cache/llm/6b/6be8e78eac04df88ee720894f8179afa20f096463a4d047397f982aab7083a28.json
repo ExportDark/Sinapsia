@@ -1,0 +1,70 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de asignacion de calificacion involucra al asesor externo.",
+      "confidence": 0.9,
+      "quote_a": "Una vez concluido el reporte de Residencia Profesional, la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX.",
+      "quote_b": "Los asesores interno y externo, asesoran y supervisan a los residentes en la solución de problemas"
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": false
+    },
+    {
+      "pair": 11,
+      "related": false
+    },
+    {
+      "pair": 12,
+      "related": false
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": false
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

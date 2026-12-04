@@ -1,0 +1,319 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Determinación de profesores asesores internos",
+          "description": "Determina el número de profesores asignados como asesores internos en proyectos interdisciplinarios, integradores y de educación dual.",
+          "quote": "Determina el número de profesores asignados como asesores internos en proyectos interdisciplinarios, integradores y de educación dual, de acuerdo con lo propuesto por la Academia."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Academia",
+          "description": "Órgano que realiza propuestas para la determinación de asesores.",
+          "quote": "de acuerdo con lo propuesto por la Academia."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Nombramiento de nuevo asesor de Residencia Profesional",
+          "description": "Nombra nuevo asesor del proyecto de Residencia Profesional bajo ciertas circunstancias de incumplimiento.",
+          "quote": "Nombra nuevo asesor del proyecto de Residencia Profesional, en caso de que el asesor interno asignado no pueda concluir con las actividades de asesoría o no cumpla con las actividades programadas de acuerdo a su función, analizando las causas."
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Promoción de convenios y detección de oportunidades",
+          "description": "Debe contribuir con la promoción de convenios y detección de oportunidades en empresas para proyectos de Residencia Profesional.",
+          "quote": "Debe contribuir con la promoción de convenios, bases de concertación y la detección de oportunidades y necesidades en las empresas, organismos o dependencias para generar proyectos pertinentes a la Residencia Profesional de los diferentes sectores a nivel nacional e internacional."
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Elaboración de base de concertación y/o convenios",
+          "description": "Es responsable de elaborar la base de concertación y/o convenios especificando los términos legales.",
+          "quote": "Es el responsable de elaborar la base de concertación y/o convenios, donde se especifican los términos legales (responsabilidades médicas y de accidentes laborales), para su autorización por el (la) Director(a) del Instituto."
+        },
+        {
+          "id": "E6",
+          "type": "ENTITY",
+          "name": "Director del Instituto",
+          "description": "Autoridad encargada de autorizar las bases de concertación y convenios.",
+          "quote": "para su autorización por el (la) Director(a) del Instituto."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La determinación de asesores involucra lo propuesto por la Academia.",
+          "confidence": 0.9,
+          "quote": "Determina el número de profesores asignados como asesores internos en proyectos interdisciplinarios, integradores y de educación dual, de acuerdo con lo propuesto por la Academia."
+        },
+        {
+          "source": "E5",
+          "target": "E6",
+          "type": "INVOLVES",
+          "explanation": "La elaboración de convenios requiere la autorización del Director del Instituto.",
+          "confidence": 0.9,
+          "quote": "Es el responsable de elaborar la base de concertación y/o convenios... para su autorización por el (la) Director(a) del Instituto."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Promoción de proyectos de Residencia Profesional",
+          "description": "Promueve los proyectos de Residencia Profesional a través de departamentos académicos y de gestión tecnológica.",
+          "quote": "Es responsable de promover los proyectos de Residencia Profesional, a través de los Departamentos Académicos y con el apoyo del Departamento de Gestión Tecnológica y Vinculación o su equivalente en los Institutos Tecnológicos Descentralizados."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Departamento de Gestión Tecnológica y Vinculación",
+          "description": "Departamento que apoya en la promoción de proyectos.",
+          "quote": "Departamento de Gestión Tecnológica y Vinculación o su equivalente en los Institutos Tecnológicos Descentralizados."
+        },
+        {
+          "id": "E3",
+          "type": "RULE",
+          "name": "Informe sobre número de residencias requeridas",
+          "description": "Debe informar el número de residencias profesionales requeridas por carrera en cada semestre.",
+          "quote": "Debe informar al Departamento de Gestión Tecnológica y Vinculación o su equivalente en los Institutos Tecnológicos Descentralizados y a los Departamentos Académicos, del número de Residencias Profesionales requeridas por carrera en cada semestre."
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Asesoría al estudiante en la elección de proyecto",
+          "description": "Debe asesorar al estudiante en la elección de su proyecto para que sea acorde con sus competencias y perfil de egreso.",
+          "quote": "A través de la coordinación de carrera, debe de asesorar al estudiante en la elección de su proyecto, para que éste sea acorde con las competencias adquiridas, expectativas de desarrollo del estudiante y el perfil de egreso de su carrera."
+        },
+        {
+          "id": "E5",
+          "type": "RULE",
+          "name": "Elaboración y resguardo de expediente de proyecto",
+          "description": "Responsable de elaborar y resguardar el expediente por cada proyecto propuesto y administrado en un banco de proyectos.",
+          "quote": "Es responsable de elaborar el expediente por cada proyecto propuesto por la Academia y avalado por el (la) Jefe(a) de Departamento Académico, resguardándolos y administrándolos, a través de un banco de proyectos de Residencias Profesionales relativos a su carrera"
+        },
+        {
+          "id": "E6",
+          "type": "ENTITY",
+          "name": "Estudiante",
+          "description": "Persona que recurre al banco de proyectos para seleccionar su proyecto.",
+          "quote": "al cual pueden recurrir los estudiantes para seleccionar su proyecto."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La promoción de proyectos se realiza con el apoyo del Departamento de Gestión Tecnológica y Vinculación.",
+          "confidence": 0.9,
+          "quote": "Es responsable de promover los proyectos de Residencia Profesional... con el apoyo del Departamento de Gestión Tecnológica y Vinculación"
+        },
+        {
+          "source": "E3",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "Se debe informar al Departamento de Gestión Tecnológica y Vinculación sobre las residencias requeridas.",
+          "confidence": 0.9,
+          "quote": "Debe informar al Departamento de Gestión Tecnológica y Vinculación... del número de Residencias Profesionales requeridas"
+        },
+        {
+          "source": "E5",
+          "target": "E6",
+          "type": "INVOLVES",
+          "explanation": "El banco de proyectos resguardado involucra a los estudiantes que recurren a él.",
+          "quote": "banco de proyectos de Residencias Profesionales... al cual pueden recurrir los estudiantes para seleccionar su proyecto."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Elaboración y resguardo de expediente de proyecto",
+          "description": "Responsable de elaborar y resguardar el expediente por cada proyecto propuesto y administrado en un banco de proyectos.",
+          "quote": "Es responsable de elaborar el expediente por cada proyecto propuesto por la Academia y avalado por el (la) Jefe(a) de Departamento Académico, resguardándolos y administrándolos, a través de un banco de proyectos de Residencias Profesionales relativos a su carrera"
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Requisitos para realizar la Residencia Profesional",
+          "description": "Verificar que el candidato cumpla con los requisitos establecidos.",
+          "quote": "Debe verificar que el candidato para realizar la Residencia Profesional cumpla con los siguientes requisitos:"
+        },
+        {
+          "id": "E3",
+          "type": "RULE",
+          "name": "Aprobación mínima de créditos del plan de estudios",
+          "description": "Tener aprobado al menos el 80% de créditos de su plan de estudios.",
+          "attributes": [
+            {
+              "key": "porcentaje_minimo",
+              "value": "80%"
+            }
+          ],
+          "quote": "Tener aprobado al menos el 80% de créditos de su plan de estudios."
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Asignación de proyectos de Residencia Profesional",
+          "description": "Realizar la asignación de proyectos a través de la coordinación de carrera por mecanismos específicos.",
+          "quote": "Debe de realizar la asignación de proyectos de Residencia Profesional a través de la coordinación de carrera, por cualquiera de los siguientes mecanismos:"
+        },
+        {
+          "id": "E5",
+          "type": "RULE",
+          "name": "Aval y autorización de propuesta de proyecto del estudiante",
+          "description": "Las propuestas de proyectos presentadas por estudiantes deben ser avaladas por la Academia y autorizadas por el Jefe del Departamento Académico.",
+          "quote": "Si existe una propuesta de un proyecto por parte del estudiante al (a la) coordinador(a) de carrera, debe ser avalado por la Academia y autorizado por el (la) Jefe(a) del Departamento Académico."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E3",
+          "type": "REQUIRES",
+          "explanation": "Los requisitos para realizar la residencia incluyen tener aprobado al menos el 80% de créditos.",
+          "confidence": 0.9,
+          "quote": "Debe verificar que el candidato para realizar la Residencia Profesional cumpla con los siguientes requisitos:... Tener aprobado al menos el 80% de créditos de su plan de estudios."
+        }
+      ]
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Aval y autorización de propuesta de proyecto del estudiante",
+          "description": "Las propuestas de proyectos presentadas por estudiantes deben ser avaladas por la Academia y autorizadas por el Jefe del Departamento Académico.",
+          "quote": "Si existe una propuesta de un proyecto por parte del estudiante al (a la) coordinador(a) de carrera, debe ser avalado por la Academia y autorizado por el (la) Jefe(a) del Departamento Académico."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Propuesta de proyecto por trabajador",
+          "description": "Los estudiantes que sean trabajadores pueden proponer su propio proyecto sujeto a aval y autorización.",
+          "quote": "En el caso de que el estudiante sea trabajador de alguna empresa, organismo o dependencia puede proponer su propio proyecto de Residencia Profesional a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados, el cual debe ser avalado por la Academia y autorizado por el (la) Jefe(a) del Departamento Académico."
+        },
+        {
+          "id": "E3",
+          "type": "RULE",
+          "name": "Periodo de asignación de proyectos de Residencia Profesional",
+          "description": "La asignación de proyectos se realiza en periodos previos a la elección de la carga académica.",
+          "quote": "La asignación de proyectos de Residencia Profesional se debe realizar en periodos previos a la elección de la carga académica del inicio al periodo escolar."
+        },
+        {
+          "id": "E4",
+          "type": "CONDITION",
+          "name": "Autorización de Residencia Profesional en periodos intermedios",
+          "description": "La residencia se autoriza en periodos intermedios solo si la empresa demanda participación y hay tiempo y asesor disponible.",
+          "quote": "La Residencia Profesional sólo se autoriza en periodos intermedios si la empresa, organismo o dependencia demanda la participación de residentes;"
+        },
+        {
+          "id": "E5",
+          "type": "CONDITION",
+          "name": "Disponibilidad de tiempo y asesor para periodos intermedios",
+          "description": "Sujeto a tener tiempo suficiente y asesor interno disponible con competencias acordes.",
+          "quote": "quedando sujeto a que se tenga el tiempo suficiente para no afectar su desempeño y se cuente con asesor interno disponible que tenga las competencias profesionales acordes al proyecto que se le asigne para atender la demanda."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E4",
+          "target": "E5",
+          "type": "REQUIRES",
+          "explanation": "La autorización en periodos intermedios requiere contar con tiempo suficiente y asesor disponible.",
+          "confidence": 0.9,
+          "quote": "La Residencia Profesional sólo se autoriza en periodos intermedios si la empresa, organismo o dependencia demanda la participación de residentes; quedando sujeto a que se tenga el tiempo suficiente..."
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Disponibilidad de tiempo y asesor para proyecto",
+          "description": "Sujeto a que se tenga el tiempo suficiente y se cuente con asesor interno disponible con competencias acordes.",
+          "quote": "quedando sujeto a que se tenga el tiempo suficiente para no afectar su desempeño y se cuente con asesor interno disponible que tenga las competencias profesionales acordes al proyecto que se le asigne para atender la demanda."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Designación y evaluación del asesor externo",
+          "description": "La empresa designa al asesor externo quien participa en la evaluación asentando la calificación en formatos.",
+          "quote": "La empresa, organismo o dependencia designa al asesor externo, quien participará en la evaluación de la Residencia Profesional, asentando la calificación en los formatos de evaluación (ver Anexo XXIX y Anexo XXX)."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Empresa, organismo o dependencia",
+          "description": "Entidad externa que designa al asesor externo.",
+          "quote": "La empresa, organismo o dependencia designa al asesor externo"
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Determinación de cantidad de estudiantes y perfil académico",
+          "description": "Los asesores interno y externo determinan la cantidad de estudiantes y perfil requerido con autorización del Jefe de Departamento.",
+          "quote": "El asesor interno en conjunto con el asesor externo determinan la cantidad de estudiantes y el perfil académico requerido para el desarrollo del proyecto, con la autorización del (de la) Jefe(a) de Departamento Académico."
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Supervisión de reporte preliminar",
+          "description": "Los asesores supervisan el reporte preliminar mediante formato electrónico.",
+          "quote": "Los asesores interno y externo supervisan el reporte preliminar mediante el formato electrónico que elabora el estudiante, de acuerdo con la estructura del Anexo XXVII."
+        },
+        {
+          "id": "E6",
+          "type": "RULE",
+          "name": "Competencias profesionales del asesor interno",
+          "description": "El asesor interno debe tener las competencias profesionales acordes al proyecto asignado.",
+          "quote": "El asesor interno debe tener las competencias profesionales acordes al proyecto que se le asigne."
+        },
+        {
+          "id": "E7",
+          "type": "PROCESS",
+          "name": "Asesoría y supervisión de residentes",
+          "description": "Asesoran y supervisan a los residentes en la solución de problemas en horarios establecidos.",
+          "quote": "Los asesores interno y externo, asesoran y supervisan a los residentes en la solución de problemas y explicación de temas relacionados con el proyecto y en los horarios previamente establecidos y autorizados en su plan de trabajo."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "La designación del asesor externo involucra a la empresa, organismo o dependencia.",
+          "confidence": 0.9,
+          "quote": "La empresa, organismo o dependencia designa al asesor externo"
+        },
+        {
+          "source": "E4",
+          "target": "E1",
+          "type": "REQUIRES",
+          "explanation": "El desarrollo del proyecto requiere cumplir con las condiciones de asesores y perfil académico.",
+          "confidence": 0.8,
+          "quote": "El asesor interno en conjunto con el asesor externo determinan la cantidad de estudiantes y el perfil académico requerido para el desarrollo del proyecto..."
+        }
+      ]
+    }
+  ]
+}

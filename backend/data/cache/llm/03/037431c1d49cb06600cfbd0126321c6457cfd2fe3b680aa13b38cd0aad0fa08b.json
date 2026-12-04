@@ -1,0 +1,244 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Modalidades de realización del proyecto",
+          "description": "El proyecto de Residencia Profesional puede realizarse de manera individual, grupal o interdisciplinaria.",
+          "attributes": [],
+          "quote": "El proyecto de Residencia Profesional puede realizarse de manera individual, grupal o interdisciplinaria; dependiendo de los requerimientos, condiciones y características del proyecto de la empresa, organismo o dependencia."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Residencia Profesional",
+          "description": "Estrategia educativa de carácter curricular para resolver un problema específico.",
+          "attributes": [],
+          "quote": "La Residencia Profesional es una estrategia educativa de carácter curricular, que permite al estudiante emprender un proyecto teórico-práctico"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La regla de modalidad involucra a la residencia profesional.",
+          "confidence": 0.9,
+          "quote": "El proyecto de Residencia Profesional puede realizarse de manera individual, grupal o interdisciplinaria"
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Valor curricular y duración de la Residencia Profesional",
+          "description": "Establece los créditos y el tiempo mínimo y máximo de duración de la residencia.",
+          "attributes": [
+            {"key": "créditos", "value": "10 créditos"},
+            {"key": "tiempo mínimo", "value": "cuatro meses"},
+            {"key": "tiempo máximo", "value": "seis meses"},
+            {"key": "horas mínimas", "value": "500 horas"}
+          ],
+          "quote": "El valor curricular para la Residencia Profesional es de 10 créditos, y su duración queda determinada por un período de cuatro meses como tiempo mínimo y seis meses como tiempo máximo, debiendo acumularse 500 horas."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Cursar la Residencia Profesional por única ocasión",
+          "description": "La residencia profesional solo se puede cursar una vez salvo excepciones.",
+          "attributes": [],
+          "quote": "La Residencia Profesional se cursa por una única ocasión."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Causas justificadas para segunda asignación",
+          "description": "Requisito de causas justificadas para proponer una segunda asignación de proyecto.",
+          "attributes": [],
+          "quote": "En el caso de existir causas justificadas fuera del alcance del residente, es necesario proponer una segunda asignación de proyecto de Residencia Profesional"
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Formulación, operación y evaluación del programa semestral",
+          "description": "Responsabilidad de la Subdirección Académica y de Planeación sobre el programa semestral.",
+          "attributes": [],
+          "quote": "La Subdirección Académica en conjunto con la Subdirección de Planeación y Vinculación, a través de la División de Estudios Profesionales o sus equivalentes en los Institutos Tecnológicos Descentralizados, son los responsables de formular, operar y evaluar el programa semestral de Residencia Profesional"
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Subdirección Académica",
+          "description": "Área responsable de formular, operar y evaluar el programa.",
+          "attributes": [],
+          "quote": "La Subdirección Académica en conjunto con la Subdirección de Planeación y Vinculación"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E4",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El proceso involucra a la subdirección académica.",
+          "confidence": 0.95,
+          "quote": "La Subdirección Académica en conjunto con la Subdirección de Planeación y Vinculación... son los responsables de formular, operar y evaluar el programa"
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Formulación, operación y evaluación del programa semestral",
+          "description": "Proceso de gestión del programa semestral de residencia.",
+          "attributes": [],
+          "quote": "La Subdirección Académica en conjunto con la Subdirección de Planeación y Vinculación, a través de la División de Estudios Profesionales o sus equivalentes en los Institutos Tecnológicos Descentralizados, son los responsables de formular, operar y evaluar el programa semestral de Residencia Profesional"
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Identificación de necesidades de proyectos en empresas",
+          "description": "Identificación de necesidades para generar proyectos pertinentes.",
+          "attributes": [],
+          "quote": "El Departamento de Gestión Tecnológica y Vinculación o el su equivalente en los Institutos Tecnológicos Descentralizados en colaboración con la Academia identifican necesidades en las empresas, organismos o dependencias para generar proyectos pertinentes a la Residencia Profesional."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Departamento de Gestión Tecnológica y Vinculación",
+          "description": "Departamento encargado de la vinculación y difusión.",
+          "attributes": [],
+          "quote": "El Departamento de Gestión Tecnológica y Vinculación o el su equivalente en los Institutos Tecnológicos Descentralizados"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso de identificación involucra al departamento de gestión tecnológica y vinculación.",
+          "confidence": 0.95,
+          "quote": "El Departamento de Gestión Tecnológica y Vinculación o el su equivalente en los Institutos Tecnológicos Descentralizados en colaboración con la Academia identifican necesidades"
+        }
+      ]
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Autorización del proyecto de Residencia Profesional",
+          "description": "El proyecto debe ser autorizado por el Jefe del Departamento Académico.",
+          "attributes": [],
+          "quote": "El proyecto de Residencia Profesional debe ser autorizado por el (la) Jefe(a) del Departamento Académico, previo análisis de la Academia."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Jefe del Departamento Académico",
+          "description": "Autoridad responsable de autorizar el proyecto.",
+          "attributes": [],
+          "quote": "Jefe(a) del Departamento Académico"
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Autorización para dependencias internacionales",
+          "description": "Se necesita previa autorización del Director General del TecNM para dependencias internacionales.",
+          "attributes": [],
+          "quote": "Para el caso de dependencias internacionales se necesita previa autorización del Director General del TecNM."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Director General del TecNM",
+          "description": "Máxima autoridad para autorizar dependencias internacionales.",
+          "attributes": [],
+          "quote": "Director General del TecNM"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La regla involucra al jefe del departamento académico.",
+          "confidence": 0.95,
+          "quote": "El proyecto de Residencia Profesional debe ser autorizado por el (la) Jefe(a) del Departamento Académico"
+        },
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "La condición involucra al director general del TecNM.",
+          "confidence": 0.95,
+          "quote": "Para el caso de dependencias internacionales se necesita previa autorización del Director General del TecNM."
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Autorización para dependencias internacionales",
+          "description": "Requisito de autorización previa para dependencias internacionales.",
+          "attributes": [],
+          "quote": "Para el caso de dependencias internacionales se necesita previa autorización del Director General del TecNM."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Comisionar integrantes de la Academia",
+          "description": "Comisionar personal para identificar necesidades en empresas.",
+          "attributes": [],
+          "quote": "Comisiona a integrantes de la Academia para que en colaboración con los Departamentos Académicos y del Departamento de Gestión Tecnológica y Vinculación... identifiquen necesidades"
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Emisión de relación de proyectos internos y externos",
+          "description": "Emitir la relación de proyectos propuestos por la Academia.",
+          "attributes": [],
+          "quote": "Es el responsable de emitir la relación de proyectos internos y externos propuestos por la Academia y entregarla al Departamento de Gestión Tecnológica y Vinculación"
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Asignación de asesor interno",
+          "description": "Asignar al asesor interno basado en la lista de proyectos.",
+          "attributes": [],
+          "quote": "Asigna al asesor interno con base en la lista de proyectos internos y externos propuestos por la Academia"
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Determinación de número de asesores internos",
+          "description": "Determinar profesores asignados como asesores internos en proyectos especiales.",
+          "attributes": [],
+          "quote": "Determina el número de profesores asignados como asesores internos en proyectos interdisciplinarios, integradores y de educación dual"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E4",
+          "target": "E3",
+          "type": "REQUIRES",
+          "explanation": "La asignación del asesor interno requiere la lista de proyectos propuestos.",
+          "confidence": 0.9,
+          "quote": "Asigna al asesor interno con base en la lista de proyectos internos y externos propuestos por la Academia"
+        }
+      ]
+    }
+  ]
+}

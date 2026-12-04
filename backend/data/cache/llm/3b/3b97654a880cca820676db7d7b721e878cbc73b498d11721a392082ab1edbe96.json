@@ -1,0 +1,88 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "El proceso de realización exclusiva de la residencia profesional involucra a la entidad de la Residencia Profesional.",
+      "confidence": 0.8,
+      "quote_a": "Exclusiva de la Residencia profesional si se realiza a tiempo completo.",
+      "quote_b": "La Residencia Profesional es una estrategia educativa de carácter curricular..."
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": false
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "A_TO_B",
+      "explanation": "La regla del valor curricular y duración limita y define aspectos clave de la Residencia Profesional.",
+      "confidence": 0.85,
+      "quote_a": "El valor curricular para la Residencia Profesional es de 10 créditos, y su duración queda determinada por un período de cuatro meses como tiempo mínimo y seis meses como tiempo máximo, debiendo acumularse 500 horas.",
+      "quote_b": "La Residencia Profesional es una estrategia educativa de carácter curricular..."
+    },
+    {
+      "pair": 12,
+      "related": false
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "El proceso de promoción involucra directamente a la entidad de la Residencia Profesional.",
+      "confidence": 0.9,
+      "quote_a": "Es responsable de promover los proyectos de Residencia Profesional...",
+      "quote_b": "La Residencia Profesional es una estrategia educativa de carácter curricular..."
+    },
+    {
+      "pair": 15,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "Comisionar integrantes para identificar necesidades forma parte del proceso global de identificación de necesidades.",
+      "confidence": 0.8,
+      "quote_a": "Comisiona a integrantes de la Academia para que en colaboración con los Departamentos Académicos... identifiquen necesidades",
+      "quote_b": "El Departamento de Gestión Tecnológica y Vinculación... en colaboración con la Academia identifican necesidades en las empresas..."
+    }
+  ]
+}

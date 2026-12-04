@@ -53,7 +53,7 @@
 - [x] Segunda pasada entre chunks (coseno ≥ 0.80, top‑k, tope de pares)
 - [x] Jobs asíncronos con estado y avance
 - [x] `POST /documents`, `POST /documents/text`, `GET /jobs/{id}`
-- [ ] Prueba de punta a punta con `tecnm_cap12_residencia` y Lite (`python scripts/day4_e2e.py`, necesita la API key): `reports/day4/`
+- [x] Prueba de punta a punta con `tecnm_cap12_residencia` y Lite (`python scripts/day4_e2e.py`): `reports/day4/e2e_tecnm_cap12_residencia.md`. 56 nodos y 25 relaciones (22 `INVOLVES`); 15.6 % de relaciones descartadas por cita inexistente. Pendiente de decidir: casi todas son `INVOLVES`, la confianza siempre sale 1.00 y hubo una fusión equivocada ("Director(a) del Instituto" con "Director General del TecNM")
 - [ ] Partir los ~12 fragmentos de más de 512 tokens (se truncan al generar su embedding)
 
 ## Día 5 — Consultas, cierre del backend, inicio de Android
