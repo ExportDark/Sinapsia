@@ -62,7 +62,7 @@ def _create(
 
 
 @router.post("/documents", status_code=202, response_model=Accepted)
-async def upload_pdf(
+def upload_pdf(
     tasks: BackgroundTasks,
     file: UploadFile = File(...),
     title: str | None = Form(default=None, max_length=MAX_TITLE_CHARS),
@@ -70,7 +70,8 @@ async def upload_pdf(
     factory: sessionmaker[Session] = Depends(get_session_factory),
     pipeline=Depends(get_pipeline),
 ) -> Accepted:
-    data = await file.read(MAX_PDF_BYTES + 1)
+    # a plain `def`: FastAPI runs it in a worker thread, so the file write and SQLite do not block the event loop
+    data = file.file.read(MAX_PDF_BYTES + 1)
     if len(data) > MAX_PDF_BYTES:
         raise HTTPException(413, "El PDF pasa de 20 MB")
     if not data.startswith(b"%PDF"):
