@@ -1,0 +1,271 @@
+"""Knowledge engine (DECISIONS §7): from validated extractions to nodes, relations and evidences in SQLite.
+
+For each chunk: quotes are verified against the whole chunk text, relation types against the table of §6, and
+each element is fused with an existing node of the same type when the normalized name is equal or the cosine
+of "name. description" is >= 0.92. Aliases, attributes and every evidence are kept. Everything enters as
+PROPOSED. Similarity alone never creates a relation: relations only come from the LLM, with a quote.
+
+Chroma is not touched here: the caller loads the node vectors into a `NodeIndex` and stores the new ones."""
+
+from __future__ import annotations
+
+import uuid
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
+
+import numpy as np
+from sqlalchemy import delete, exists, select
+from sqlalchemy.orm import Session
+
+from app.models import Evidence, Node, Relation
+from app.schemas.extraction import ExtractedElement, FragmentExtraction
+from app.services.ingestion.dedup import normalize_text
+
+from .evidence import QUOTE_THRESHOLD, quote_page, verify_quote
+from .ontology import relation_allowed
+
+FUSION_THRESHOLD = 0.92
+
+
+class Embedder(Protocol):
+    def embed(self, texts: list[str]) -> np.ndarray: ...
+
+
+@dataclass
+class ChunkContext:
+    """What the engine needs from a chunk: its whole text and its sentences with their pages."""
+
+    id: str
+    document_id: str
+    text: str
+    page_start: int
+    sentences: list[tuple[str, int]] = field(default_factory=list)  # (text, page)
+
+
+class NodeIndex:
+    """In-memory cosine index of node vectors (normalized e5), searched within one node type."""
+
+    def __init__(self, dim: int = 384) -> None:
+        self.ids: list[str] = []
+        self.types: list[str] = []
+        self.vectors = np.zeros((0, dim), dtype=np.float32)
+
+    def add(self, node_id: str, node_type: str, vector: np.ndarray) -> None:
+        self.ids.append(node_id)
+        self.types.append(node_type)
+        self.vectors = np.vstack([self.vectors, np.asarray(vector, dtype=np.float32)[None, :]])
+
+    def remove(self, node_ids: set[str]) -> None:
+        keep = [i for i, nid in enumerate(self.ids) if nid not in node_ids]
+        self.ids = [self.ids[i] for i in keep]
+        self.types = [self.types[i] for i in keep]
+        self.vectors = self.vectors[keep]
+
+    def best(self, node_type: str, vector: np.ndarray) -> tuple[str | None, float]:
+        mask = np.array([t == node_type for t in self.types], dtype=bool)
+        if not mask.any():
+            return None, 0.0
+        scores = self.vectors[mask] @ np.asarray(vector, dtype=np.float32)
+        i = int(scores.argmax())
+        return [nid for nid, m in zip(self.ids, mask) if m][i], float(scores[i])
+
+
+@dataclass
+class GraphResult:
+    stats: Counter = field(default_factory=Counter)
+    new_nodes: list[tuple[str, str, str, np.ndarray]] = field(default_factory=list)  # id, type, text, vector
+    node_ids: set[str] = field(default_factory=set)  # every node with evidence from these chunks
+    node_chunks: dict[str, set[str]] = field(default_factory=dict)  # node id -> chunk ids where it appears
+    node_vectors: dict[str, np.ndarray] = field(default_factory=dict)  # vector of each touched node
+
+
+def node_text(name: str, description: str) -> str:
+    return f"{name}. {description}".strip() if description else name
+
+
+def _merge(node: Node, element: ExtractedElement) -> None:
+    if normalize_text(element.name) != node.normalized_name:
+        known = {normalize_text(a) for a in node.aliases}
+        if normalize_text(element.name) not in known:
+            node.aliases = [*node.aliases, element.name]  # reassign: JSON columns track assignment, not mutation
+    new_attrs = {a.key: a.value for a in element.attributes if a.key and a.key not in node.attributes}
+    if new_attrs:
+        node.attributes = {**node.attributes, **new_attrs}
+    if not node.description and element.description:
+        node.description = element.description
+
+
+def _find_node(session: Session, index: NodeIndex, element: ExtractedElement, vector, threshold: float):
+    same_name = session.scalars(
+        select(Node).where(Node.type == element.type.value, Node.normalized_name == normalize_text(element.name))
+    ).first()
+    if same_name is not None:
+        return same_name
+    node_id, score = index.best(element.type.value, vector)
+    return session.get(Node, node_id) if node_id is not None and score >= threshold else None
+
+
+def build_graph(
+    session: Session,
+    chunks: Sequence[ChunkContext],
+    extractions: dict[str, FragmentExtraction],
+    embedder: Embedder,
+    index: NodeIndex,
+    *,
+    fusion_threshold: float = FUSION_THRESHOLD,
+    quote_threshold: float = QUOTE_THRESHOLD,
+) -> GraphResult:
+    result = GraphResult()
+    stats = result.stats
+    by_id = {c.id: c for c in chunks}
+
+    # 1. elements whose quote exists in their chunk
+    kept: list[tuple[ChunkContext, ExtractedElement]] = []
+    for chunk_id, fragment in extractions.items():
+        chunk = by_id[chunk_id]
+        for element in fragment.elements:
+            stats["elements"] += 1
+            if not element.name.strip() or not verify_quote(element.quote, chunk.text, quote_threshold):
+                stats["elements_dropped_bad_quote"] += 1
+                continue
+            kept.append((chunk, element))
+    vectors = embedder.embed([node_text(e.name, e.description) for _, e in kept]) if kept else []
+
+    # 2. fuse or create nodes; every kept element leaves an evidence
+    local: dict[tuple[str, str], str] = {}  # (chunk id, element id) -> node id
+    for (chunk, element), vector in zip(kept, vectors):
+        node = _find_node(session, index, element, vector, fusion_threshold)
+        if node is not None:
+            _merge(node, element)
+            stats["nodes_merged"] += 1
+        else:
+            node = Node(
+                id=str(uuid.uuid4()),
+                type=element.type.value,
+                name=element.name.strip(),
+                normalized_name=normalize_text(element.name),
+                description=element.description.strip(),
+                attributes={a.key: a.value for a in element.attributes if a.key},
+                aliases=[],
+            )
+            session.add(node)
+            session.flush()
+            index.add(node.id, node.type, vector)
+            result.new_nodes.append((node.id, node.type, node_text(node.name, node.description), vector))
+            stats["nodes_created"] += 1
+        session.add(
+            Evidence(
+                id=str(uuid.uuid4()),
+                node_id=node.id,
+                document_id=chunk.document_id,
+                chunk_id=chunk.id,
+                page=quote_page(element.quote, chunk.sentences, chunk.page_start),
+                quote=element.quote,
+            )
+        )
+        local[(chunk.id, element.id)] = node.id
+        result.node_ids.add(node.id)
+        result.node_chunks.setdefault(node.id, set()).add(chunk.id)
+        result.node_vectors.setdefault(node.id, np.asarray(vector, dtype=np.float32))
+
+    # 3. relations inside each chunk
+    for chunk_id, fragment in extractions.items():
+        chunk = by_id[chunk_id]
+        for rel in fragment.relations:
+            stats["relations"] += 1
+            source_id, target_id = local.get((chunk_id, rel.source)), local.get((chunk_id, rel.target))
+            if source_id is None or target_id is None:
+                stats["relations_dropped_unknown_element"] += 1
+                continue
+            if not verify_quote(rel.quote, chunk.text, quote_threshold):
+                stats["relations_dropped_bad_quote"] += 1
+                continue
+            if source_id == target_id:
+                stats["relations_dropped_self"] += 1
+                continue
+            source, target = session.get(Node, source_id), session.get(Node, target_id)
+            if not relation_allowed(rel.type.value, source.type, target.type):
+                stats["relations_dropped_bad_type"] += 1
+                continue
+            add_relation(
+                session,
+                stats,
+                source_id=source_id,
+                target_id=target_id,
+                relation_type=rel.type.value,
+                explanation=rel.explanation,
+                confidence=rel.confidence,
+                origin="chunk",
+                evidences=[(chunk, rel.quote)],
+            )
+    session.flush()
+    return result
+
+
+def add_relation(
+    session: Session,
+    stats: Counter,
+    *,
+    source_id: str,
+    target_id: str,
+    relation_type: str,
+    explanation: str,
+    confidence: float,
+    origin: str,
+    evidences: Sequence[tuple[ChunkContext, str]],
+) -> Relation:
+    """Create the relation (PROPOSED) or, if the same (source, type, target) exists, add the evidence to it."""
+    confidence = min(max(float(confidence), 0.0), 1.0)
+    relation = session.scalars(
+        select(Relation).where(
+            Relation.source_id == source_id, Relation.target_id == target_id, Relation.type == relation_type
+        )
+    ).first()
+    if relation is None:
+        relation = Relation(
+            id=str(uuid.uuid4()),
+            type=relation_type,
+            source_id=source_id,
+            target_id=target_id,
+            explanation=explanation.strip(),
+            confidence=confidence,
+            origin=origin,
+            status="PROPOSED",
+        )
+        session.add(relation)
+        session.flush()
+        stats[f"relations_created_{origin}"] += 1
+    else:
+        relation.confidence = max(relation.confidence, confidence)
+        stats["relations_merged"] += 1
+    for chunk, quote in evidences:
+        session.add(
+            Evidence(
+                id=str(uuid.uuid4()),
+                relation_id=relation.id,
+                document_id=chunk.document_id,
+                chunk_id=chunk.id,
+                page=quote_page(quote, chunk.sentences, chunk.page_start),
+                quote=quote,
+            )
+        )
+    return relation
+
+
+def remove_orphans(session: Session) -> set[str]:
+    """Delete nodes and relations left without evidence (e.g. after re-processing a document).
+
+    Returns the ids of the removed nodes, so the caller can drop them from Chroma and from the `NodeIndex`."""
+    has_node_evidence = exists().where(Evidence.node_id == Node.id)
+    orphan_nodes = set(session.scalars(select(Node.id).where(~has_node_evidence)))
+    if orphan_nodes:
+        session.execute(
+            delete(Relation).where(Relation.source_id.in_(orphan_nodes) | Relation.target_id.in_(orphan_nodes))
+        )
+        session.execute(delete(Node).where(Node.id.in_(orphan_nodes)))
+    session.execute(delete(Relation).where(~exists().where(Evidence.relation_id == Relation.id)))
+    session.flush()
+    session.expire_all()
+    return orphan_nodes
