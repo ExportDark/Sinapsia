@@ -1,7 +1,7 @@
 # Contrato de la API
 
 > Basado en `DECISIONS.md` §10 y §15.10. Todos los endpoints están implementados (días 4 y 5); el congelamiento como v1 queda pendiente de que el dueño apruebe el PR del día 5. Los ejemplos son ilustrativos: los reales saldrán de la prueba con la API key. Base: `http://<host>:8000`. JSON en UTF-8.
-> Errores: formato de FastAPI `{"detail": "mensaje"}` (404 no existe, 413 PDF > 20 MB, 422 validación, 503 el modelo de lenguaje no respondió: sin key, cuota agotada o respuestas inválidas).
+> Errores: formato de FastAPI `{"detail": "mensaje"}` (404 no existe, 413 PDF > 20 MB o texto > 2 MB, 422 validación, 503 el modelo de lenguaje no respondió: sin key, cuota agotada o respuestas inválidas).
 
 ## GET /health
 ```json
@@ -15,7 +15,7 @@ Nunca expone la API key. **Implementado (día 1).**
 // 202
 {"document_id": "d1f0…", "job_id": "9a3c…"}
 ```
-422 si el archivo no empieza como PDF; 413 si pasa de 20 MB. El PDF se guarda en `data/uploads/<document_id>.pdf`. **Implementado (día 4).**
+422 si el archivo no empieza como PDF o el título pasa de 300 caracteres; 413 si pasa de 20 MB. El PDF se guarda en `data/uploads/<document_id>.pdf`. **Implementado (día 4).**
 
 ## POST /documents/text
 ```json
@@ -24,7 +24,7 @@ Nunca expone la API key. **Implementado (día 1).**
 // 202
 {"document_id": "d1f0…", "job_id": "9a3c…"}
 ```
-422 si `text` está vacío. **Implementado (día 4).**
+422 si `text` está vacío o el título pasa de 300 caracteres; 413 si el texto pasa de 2 MB (en UTF-8). **Implementado (día 4).**
 
 ## GET /documents
 ```json

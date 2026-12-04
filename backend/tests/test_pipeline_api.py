@@ -5,7 +5,7 @@ import pymupdf
 from pipeline_fakes import TEXT, BrokenProvider, FakePipeline
 from sqlalchemy import select
 
-from app.api.documents import MAX_PDF_BYTES, get_pipeline
+from app.api.documents import MAX_PDF_BYTES, MAX_TEXT_BYTES, get_pipeline
 from app.main import app
 from app.models import Document, Evidence, Job, Node, Relation, Sentence
 from app.services.pipeline import Source, run_job
@@ -78,6 +78,12 @@ def test_input_errors(env) -> None:
     assert client.post("/documents", files={"file": ("a.pdf", big, "application/pdf")}).status_code == 413
     assert client.post("/documents/text", json={"text": "   "}).status_code == 422
     assert client.post("/documents/text", json={"text": ""}).status_code == 422
+    too_long = "ñ" * (MAX_TEXT_BYTES // 2 + 1)  # under the limit in characters, over it in UTF-8 bytes
+    assert client.post("/documents/text", json={"text": too_long}).status_code == 413
+    long_title = "t" * 301
+    assert client.post("/documents/text", json={"title": long_title, "text": "Hola."}).status_code == 422
+    pdf = ("a.pdf", b"%PDF-1.4", "application/pdf")
+    assert client.post("/documents", files={"file": pdf}, data={"title": long_title}).status_code == 422
     assert client.get("/jobs/nope").status_code == 404
 
 

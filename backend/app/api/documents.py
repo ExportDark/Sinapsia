@@ -20,6 +20,8 @@ from app.services.pipeline import Pipeline, Source, run_job
 router = APIRouter()
 
 MAX_PDF_BYTES = 20 * 1024 * 1024  # §15.10
+MAX_TEXT_BYTES = 2 * 1024 * 1024  # §15.10 (pasted text, UTF-8)
+MAX_TITLE_CHARS = 300
 
 
 @lru_cache
@@ -33,7 +35,7 @@ class Accepted(BaseModel):
 
 
 class TextIn(BaseModel):
-    title: str | None = Field(default=None, max_length=300)
+    title: str | None = Field(default=None, max_length=MAX_TITLE_CHARS)
     text: str = Field(min_length=1)
 
 
@@ -63,7 +65,7 @@ def _create(
 async def upload_pdf(
     tasks: BackgroundTasks,
     file: UploadFile = File(...),
-    title: str | None = Form(default=None),
+    title: str | None = Form(default=None, max_length=MAX_TITLE_CHARS),
     settings: Settings = Depends(get_settings),
     factory: sessionmaker[Session] = Depends(get_session_factory),
     pipeline=Depends(get_pipeline),
@@ -92,6 +94,8 @@ def upload_text(
     factory: sessionmaker[Session] = Depends(get_session_factory),
     pipeline=Depends(get_pipeline),
 ) -> Accepted:
+    if len(body.text.encode("utf-8")) > MAX_TEXT_BYTES:
+        raise HTTPException(413, "El texto pasa de 2 MB")
     if not body.text.strip():
         raise HTTPException(422, "El texto está vacío")
     title = (body.title or "").strip() or "Texto pegado"
