@@ -60,6 +60,7 @@ python scripts/train_nn.py select       # puntaje, ganador y ensamble de 3 semil
 python scripts/build_classifier.py      # entrena el ensamble final, umbral por fragmento -> trained_models/classifier_v1.pt
 python scripts/ingest_corpus.py --classify   # ingesta y además clasifica oraciones y filtra fragmentos (chunks.sent_to_llm)
 python scripts/day3_report.py           # reports/day3/RESULTS.md
+python scripts/day4_e2e.py [--source ID]  # un PDF por el pipeline completo (Gemini Lite + caché) -> reports/day4/e2e_ID.md
 ```
 Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 

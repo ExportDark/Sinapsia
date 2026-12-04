@@ -198,3 +198,19 @@ def test_input_errors(env) -> None:
     assert client.post("/documents/text", json={"text": "   "}).status_code == 422
     assert client.post("/documents/text", json={"text": ""}).status_code == 422
     assert client.get("/jobs/nope").status_code == 404
+
+
+def test_the_day4_report_summarizes_the_document(env) -> None:
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from day4_e2e import report
+
+    client, factory, _ = env
+    body = client.post("/documents/text", json={"title": "Becas", "text": TEXT}).json()
+    with factory() as s:
+        text = report(s, s.get(Document, body["document_id"]), s.get(Job, body["job_id"]), "becas")
+    assert "Job: `done`" in text and "| RULE | 1 |" in text and "| INVOLVES | 1 |" in text
+    assert "descartadas por cita inexistente: 0 (0.0 %)" in text
+    assert "—INVOLVES→ **Comité** (ENTITY)" in text and "Evidencia: p. 1: «El comité revisa»" in text

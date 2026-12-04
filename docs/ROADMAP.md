@@ -45,12 +45,16 @@
 - [x] `reports/day3/RESULTS.md` (metas de §12 no cumplidas: 0.664 en dominio, 0.420 fuera de dominio con etiquetas de Claude)
 
 ## Día 4 — Extracción y motor de conocimiento
-- [ ] Extracción estructurada por chunk con atributos
-- [ ] Verificación de evidencia (rapidfuzz ≥ 0.9)
-- [ ] Validación de tipos y fusión de nodos (coseno ≥ 0.92)
-- [ ] Segunda pasada entre chunks (coseno ≥ 0.80, top‑k, tope de pares)
-- [ ] Jobs asíncronos con estado y avance
-- [ ] `POST /documents`, `POST /documents/text`, `GET /jobs/{id}`
+- [x] Decisión: el fragmento que pasa el filtro va completo a Gemini, con la clase de cada oración como pista (DECISIONS §15.1)
+- [x] Tablas `nodes`, `relations`, `evidences` y `jobs`
+- [x] Extracción estructurada por chunk con atributos (`extract_chunk`, varios fragmentos por llamada)
+- [x] Verificación de evidencia (rapidfuzz ≥ 0.9)
+- [x] Validación de tipos y fusión de nodos (coseno ≥ 0.92)
+- [x] Segunda pasada entre chunks (coseno ≥ 0.80, top‑k, tope de pares)
+- [x] Jobs asíncronos con estado y avance
+- [x] `POST /documents`, `POST /documents/text`, `GET /jobs/{id}`
+- [ ] Prueba de punta a punta con `tecnm_cap12_residencia` y Lite (`python scripts/day4_e2e.py`, necesita la API key): `reports/day4/`
+- [ ] Partir los ~12 fragmentos de más de 512 tokens (se truncan al generar su embedding)
 
 ## Día 5 — Consultas, cierre del backend, inicio de Android
 - [ ] RAG con referencias `[documento, p. N]`
