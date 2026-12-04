@@ -38,3 +38,16 @@ def test_relative_paths_in_env_are_relative_to_backend() -> None:
     settings = Settings(_env_file=None, sqlite_path="storage/sqlite/x.db", chroma_dir=BACKEND_DIR / "abs")
     assert settings.sqlite_path == BACKEND_DIR / "storage" / "sqlite" / "x.db"
     assert settings.chroma_dir == BACKEND_DIR / "abs"
+
+
+def test_cors_origins_come_from_settings() -> None:
+    assert Settings(_env_file=None).cors_origin_list == ["*"]
+    settings = Settings(_env_file=None, cors_origins="http://localhost:3000, http://192.168.1.5:8000,")
+    assert settings.cors_origin_list == ["http://localhost:3000", "http://192.168.1.5:8000"]
+    response = client.options(
+        "/health", headers={"Origin": "http://example.com", "Access-Control-Request-Method": "GET"}
+    )
+    assert response.status_code == 200 and response.headers["access-control-allow-origin"] in (
+        "*",
+        "http://example.com",
+    )

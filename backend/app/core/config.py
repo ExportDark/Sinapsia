@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     gemini_model_generate: str = "gemini-3.5-flash-lite"  # synthetic sentences
     gemini_rpm: int = 10
 
+    # API: origins allowed by CORS, comma-separated ("*" = any). The Android app does not need it; a browser does.
+    cors_origins: str = "*"
+
     # Reproducibility (CLAUDE.md: fixed seeds in ML).
     seed: int = 42
 
@@ -53,6 +56,10 @@ class Settings(BaseSettings):
         """A relative path in .env (e.g. SQLITE_PATH=storage/sqlite/x.db) is relative to backend/, not to the
         folder the command runs from."""
         return value if value.is_absolute() else BACKEND_DIR / value
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def llm_configured(self) -> bool:

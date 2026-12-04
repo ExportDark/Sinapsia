@@ -57,10 +57,12 @@
 - [ ] Partir los ~12 fragmentos de más de 512 tokens (se truncan al generar su embedding)
 
 ## Día 5 — Consultas, cierre del backend, inicio de Android
-- [ ] RAG con referencias `[documento, p. N]`
-- [ ] Recorridos del grafo (`/nodes/{id}/impact`)
-- [ ] Endpoints `/graph`, `/nodes`, `/relations` (+ PATCH), `/documents`, `/ask`
-- [ ] API congelada en `API_CONTRACT.md`
+- [x] RAG con referencias `[documento, p. N]` (citas verificadas; sin cita verificada, "sin evidencia")
+- [x] Recorridos del grafo (`/nodes/{id}/impact`; dirección propuesta en DECISIONS §8, a validar)
+- [x] Endpoints `/graph`, `/nodes`, `/relations` (+ PATCH), `/documents`, `/ask`
+- [x] CORS configurable (`CORS_ORIGINS`) y acceso desde el celular documentado en `API_CONTRACT.md`
+- [ ] API congelada en `API_CONTRACT.md` (pendiente de la aprobación del dueño)
+- [ ] Prueba con 5 preguntas sobre la residencia y 3 sobre otros documentos en `reports/day5/` (necesita la API key y la prueba del día 4)
 - [ ] Proyecto Android: Retrofit, navegación, URL configurable
 
 ## Día 6 — App Android
