@@ -39,6 +39,9 @@ class ChromaStore:
                 metadatas=list(metas[start:end]),
             )
 
+    def delete_document_chunks(self, document_id: str) -> None:
+        self.chunks.delete(where={"document_id": document_id})
+
     def query_chunks(self, vector: np.ndarray, k: int, document_id: str | None = None) -> list[str]:
         """Ids of the `k` chunks closest to `vector` (a "query: " embedding), optionally within one document."""
         total = self.chunks.count()

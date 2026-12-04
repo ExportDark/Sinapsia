@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings, get_settings
 from app.core.database import get_session_factory
 from app.models import Document, Job
-from app.services.pipeline import Pipeline, Source, run_job
+from app.services.ai.knowledge.engine import remove_orphans
+from app.services.pipeline import PROCESSING_LOCK, Pipeline, Source, run_job
 
 router = APIRouter()
 
@@ -152,6 +153,39 @@ def retry_document(
     if source is None:
         raise HTTPException(409, "No se guardó el archivo original de este documento; vuelve a subirlo")
     return _enqueue(factory, tasks, pipeline, source, document_id)
+
+
+@router.delete("/documents/{document_id}", status_code=204)
+def delete_document(
+    document_id: str,
+    settings: Settings = Depends(get_settings),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+    pipeline=Depends(get_pipeline),
+) -> None:
+    """Delete a document and everything that only it supported (DECISIONS §15.10).
+
+    Sentences, chunks, jobs and evidences go with the document (ON DELETE CASCADE); nodes and relations left without
+    evidence are removed, in SQLite and in Chroma; the stored upload is deleted. Refused while any job runs: node
+    fusion reads the whole graph."""
+    if not PROCESSING_LOCK.acquire(blocking=False):
+        raise HTTPException(409, "Se está procesando un documento; inténtalo cuando termine")
+    try:
+        with factory() as session:
+            document = session.get(Document, document_id)
+            if document is None:
+                raise HTTPException(404, "El documento no existe")
+            if _latest_jobs(session).get(document_id) in ACTIVE:  # queued: its job would run on a missing row
+                raise HTTPException(409, "El documento todavía se está procesando")
+            session.delete(document)
+            session.flush()
+            removed = remove_orphans(session)
+            session.commit()
+        pipeline.store.delete_document_chunks(document_id)
+        pipeline.store.delete_nodes(sorted(removed))
+        for suffix in (".pdf", ".txt"):
+            (Path(settings.uploads_dir) / f"{document_id}{suffix}").unlink(missing_ok=True)
+    finally:
+        PROCESSING_LOCK.release()
 
 
 @router.get("/jobs/{job_id}", response_model=JobOut)

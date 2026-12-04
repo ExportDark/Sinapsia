@@ -26,7 +26,7 @@ from app.services.ai.llm.extraction import ChunkInput, extract_batch, make_batch
 from app.services.ingestion.service import classify_document, ingest_pdf, ingest_text, save_ingested
 
 log = logging.getLogger(__name__)
-_LOCK = threading.Lock()
+PROCESSING_LOCK = threading.Lock()  # one job at a time; deleting a document takes it too
 
 # stage -> (progress at start, progress at end); see docs/ARCHITECTURE.md
 STAGES = {
@@ -91,7 +91,7 @@ def _set(session: Session, job: Job, stage: str, fraction: float = 0.0) -> None:
 
 def run_job(session_factory: Callable[[], Session], job_id: str, source: Source, pipeline) -> None:
     """Entry point of the background task. Never raises: errors end in the job row, without secrets."""
-    with _LOCK, session_factory() as session:
+    with PROCESSING_LOCK, session_factory() as session:
         job = session.get(Job, job_id)
         try:
             process_document(session, job, source, pipeline)

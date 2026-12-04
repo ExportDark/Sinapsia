@@ -51,6 +51,9 @@ Del más nuevo al más viejo; `job_status` es el del último job del documento. 
 ```
 Una estadística que todavía no existe (job sin terminar) va en `null`. 404 si no existe. **Implementado (día 5).**
 
+## DELETE /documents/{id}
+Sin cuerpo; 204 sin contenido. Borra el documento con sus oraciones, fragmentos, jobs y evidencias; los nodos y relaciones que solo sostenía ese documento (los que tienen evidencia en otros se quedan, con sus otras evidencias); sus vectores en Chroma y el archivo subido. 404 si no existe; 409 si su último job sigue `pending` o `processing`, o mientras se procesa cualquier otro documento (el grafo es compartido). **Implementado (día 7).**
+
 ## GET /jobs/{id}
 ```json
 {"id": "9a3c…", "document_id": "d1f0…", "status": "processing", "stage": "extracting_knowledge",

@@ -61,6 +61,9 @@ class FakeStore:
         self.chunk_vectors = {k: v for k, v in self.chunk_vectors.items() if k in self.chunks}
         self.chunk_vectors.update({i: np.asarray(v) for i, v in zip(ids, vectors)})
 
+    def delete_document_chunks(self, document_id):
+        self.replace_document_chunks(document_id, [], [], [], [])
+
     def query_chunks(self, vector, k, document_id=None):
         ids = [i for i, m in self.chunks.items() if document_id is None or m["document_id"] == document_id]
         return sorted(ids, key=lambda i: -float(self.chunk_vectors[i] @ vector))[:k]

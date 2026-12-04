@@ -24,6 +24,8 @@ def test_chunks_are_replaced_per_document_and_nodes_reload_into_an_index() -> No
     store.replace_document_chunks("d2", ["c"], ["tres"], np.stack([_vec(2)]), [{**meta, "document_id": "d2"}])
     store.replace_document_chunks("d1", ["a"], ["uno bis"], np.stack([_vec(0)]), [meta])
     assert sorted(store.chunks.get()["ids"]) == ["a", "c"]
+    store.delete_document_chunks("d1")
+    assert store.chunks.get()["ids"] == ["c"]
 
     assert store.load_node_index().ids == []
     store.add_nodes([("n1", "RULE", "Regla", _vec(3)), ("n2", "ENTITY", "Actor", _vec(4))])
