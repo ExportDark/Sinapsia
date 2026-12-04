@@ -46,9 +46,22 @@ fun SinapsiaApp(container: AppContainer) {
         composable(
             "graph?documentId={documentId}",
             arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
-        ) { Placeholder("Grafo") }
+        ) { entry ->
+            GraphScreen(
+                repository = repository,
+                documentId = entry.arguments?.getString("documentId"),
+                onNode = { nav.navigate("node/$it") },
+                onRelation = { nav.navigate("relation/$it") },
+                onAsk = { docId -> nav.navigate(if (docId != null) "ask?documentId=$docId" else "ask") },
+                onBack = { nav.popBackStack() },
+            )
+        }
         composable("node/{nodeId}") { Placeholder("Detalle") }
-        composable("ask") { Placeholder("Preguntas") }
+        composable("relation/{relationId}") { Placeholder("Relación") }
+        composable(
+            "ask?documentId={documentId}",
+            arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
+        ) { Placeholder("Preguntas") }
         composable("settings") {
             SettingsScreen(
                 settings = container.settings,
