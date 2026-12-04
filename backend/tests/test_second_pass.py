@@ -1,0 +1,146 @@
+"""Second pass between chunks: pair selection, the LLM decides, both quotes verified. Fake provider and vectors."""
+
+import re
+
+import numpy as np
+import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.database import create_db_engine, init_db
+from app.models import Chunk, Document, Relation
+from app.schemas.extraction import FragmentExtraction, RelationType
+from app.schemas.relating import RelatePairsResponse
+from app.services.ai.knowledge.engine import ChunkContext, NodeIndex, build_graph
+from app.services.ai.knowledge.second_pass import run_second_pass, select_pairs
+from app.services.ai.llm.base import LLMProvider
+from app.services.ai.llm.relating import GUIDE, NodeSide, PairInput, build_prompt
+
+T1 = "La empresa cobrará una comisión mensual por manejo de cuenta. El área de cobranza aplica el cargo."
+T2 = "Los clientes con nómina no pagarán la comisión por manejo de cuenta. El cliente presenta su comprobante."
+
+
+def _unit(*weights: float) -> np.ndarray:
+    v = np.zeros(384, dtype=np.float32)
+    v[: len(weights)] = weights
+    return v / np.linalg.norm(v)
+
+
+class Embedder:
+    VECTORS = {
+        "Cobro de comisión": _unit(1, 0.1),
+        "Exención por nómina": _unit(1, 0.3),  # cosine ~0.98 with the rule
+        "Área de cobranza": _unit(0, 1),
+        "Cliente": _unit(0, 1, 0.6),  # cosine ~0.86 with the area: a pair, not a fusion (< 0.92)
+    }
+
+    def embed(self, texts):
+        return np.stack([next(v for k, v in self.VECTORS.items() if t.startswith(k)) for t in texts])
+
+
+class FakeProvider(LLMProvider):
+    def __init__(self, decide) -> None:
+        super().__init__()
+        self.decide = decide
+        self.prompts: list[str] = []
+
+    def generate(self, prompt, response_model):
+        assert response_model is RelatePairsResponse
+        self.prompts.append(prompt)
+        numbers = [int(n) for n in re.findall(r"### PAR (\d+)", prompt)]
+        return response_model.model_validate({"pairs": [self.decide(n, prompt) for n in numbers]})
+
+
+@pytest.fixture
+def setup():
+    engine = create_db_engine("sqlite://")
+    init_db(engine)
+    with Session(engine) as s:
+        s.add(Document(id="d1", title="Doc", source_type="text"))
+        for i, text in enumerate([T1, T2], start=1):
+            s.add(Chunk(id=f"c{i}", document_id="d1", ordinal=i, text=text, sentence_start=0, sentence_end=1,
+                        page_start=i, page_end=i))  # fmt: skip
+        s.flush()
+        chunks = [
+            ChunkContext("c1", "d1", T1, 1, [(t + ".", 1) for t in T1.rstrip(".").split(". ")]),
+            ChunkContext("c2", "d1", T2, 2, [(t + ".", 2) for t in T2.rstrip(".").split(". ")]),
+        ]
+        extractions = {
+            "c1": FragmentExtraction.model_validate({"fragment": 1, "elements": [
+                {"id": "E1", "type": "RULE", "name": "Cobro de comisión", "quote": "cobrará una comisión mensual"},
+                {"id": "E2", "type": "ENTITY", "name": "Área de cobranza", "quote": "El área de cobranza"}]}),
+            "c2": FragmentExtraction.model_validate({"fragment": 1, "elements": [
+                {"id": "E1", "type": "EXCEPTION", "name": "Exención por nómina", "quote": "no pagarán la comisión"},
+                {"id": "E2", "type": "ENTITY", "name": "Cliente", "quote": "El cliente presenta"}]}),
+        }  # fmt: skip
+        result = build_graph(s, chunks, extractions, Embedder(), NodeIndex())
+        yield s, chunks, result
+
+
+def _ids(s: Session) -> dict[str, str]:
+    from app.models import Node
+
+    return {n.name: n.id for n in s.scalars(select(Node))}
+
+
+def test_pairs_come_from_different_chunks_with_an_allowed_type_and_high_cosine(setup) -> None:
+    s, _, result = setup
+    ids = _ids(s)
+    pairs = select_pairs(s, result)
+    names = {frozenset((a, b)) for a, b, _ in pairs}
+    assert frozenset((ids["Cobro de comisión"], ids["Exención por nómina"])) in names
+    assert frozenset((ids["Área de cobranza"], ids["Cliente"])) in names  # PART_OF is allowed ENTITY-ENTITY
+    assert all(score >= 0.8 for *_, score in pairs)
+    assert select_pairs(s, result, threshold=0.999) == []
+    assert len(select_pairs(s, result, max_pairs=1)) == 1
+
+
+def test_the_model_decides_and_the_relation_keeps_one_evidence_per_side(setup) -> None:
+    s, chunks, result = setup
+
+    def decide(n, prompt):
+        block = prompt.split(f"### PAR {n}")[1].split("### PAR")[0]
+        if "Exención" not in block:
+            return {"pair": n, "related": False}
+        exception_is_a = block.index("Exención") < block.index("Cobro")
+        return {"pair": n, "related": True, "type": "EXCEPTION_TO",
+                "direction": "A_TO_B" if exception_is_a else "B_TO_A", "confidence": 0.8,
+                "quote_a": "no pagarán la comisión" if exception_is_a else "cobrará una comisión mensual",
+                "quote_b": "cobrará una comisión mensual" if exception_is_a else "no pagarán la comisión"}  # fmt: skip
+
+    provider = FakeProvider(decide)
+    stats = run_second_pass(s, provider, result, chunks, "d1")
+    assert stats["pairs_proposed"] == 2 and stats["requests"] == 1 and stats["relations_created_cross_chunk"] == 1
+    relation = s.scalars(select(Relation)).one()
+    ids = _ids(s)
+    assert (relation.source_id, relation.target_id) == (ids["Exención por nómina"], ids["Cobro de comisión"])
+    assert (relation.origin, relation.status) == ("cross_chunk", "PROPOSED")
+    assert sorted(e.chunk_id for e in relation.evidences) == ["c1", "c2"]
+    remaining = {frozenset((a, b)) for a, b, _ in select_pairs(s, result)}
+    assert frozenset((ids["Exención por nómina"], ids["Cobro de comisión"])) not in remaining  # related: not again
+    assert len(remaining) == 1
+
+
+def test_bad_quotes_or_types_from_the_model_create_nothing(setup) -> None:
+    s, chunks, result = setup
+    answers = iter(
+        [
+            {"related": True, "type": "EXCEPTION_TO", "quote_a": "texto inventado por el modelo", "quote_b": "x"},
+            {"related": True, "type": "PRECEDES", "quote_a": "El área de cobranza", "quote_b": "El cliente"},
+        ]
+    )
+    stats = run_second_pass(s, FakeProvider(lambda n, _: {"pair": n, **next(answers)}), result, chunks, "d1")
+    assert stats["relations_dropped_bad_quote"] + stats["relations_dropped_bad_type"] == 2
+    assert s.scalars(select(Relation)).all() == []
+
+
+def test_prompt_shows_both_sides_with_their_context_and_no_reserved_domain() -> None:
+    a = NodeSide("n1", "RULE", "Cobro", "Se cobra.", "La empresa cobrará una comisión.")
+    b = NodeSide("n2", "EXCEPTION", "Exención", "", "Los clientes con nómina no pagarán.")
+    prompt = build_prompt([(1, PairInput(a, b))])
+    assert '### PAR 1\nA = RULE "Cobro" — Se cobra.' in prompt and 'contexto B: "Los clientes' in prompt
+    assert "n1" not in prompt.split("PARES")[1]
+    for name in RelationType.__members__:
+        assert name in GUIDE
+    for banned in ("transport", "paquete", "carga", "fiscal", "impuesto", "logíst"):
+        assert banned not in GUIDE.lower()
