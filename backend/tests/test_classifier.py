@@ -1,6 +1,8 @@
 """Wide & Deep head, regularized training, chunk filter, seed-ensemble classifier and its integration with
 ingestion. Fake embedder and fake classifier: no model download, no network, no dataset."""
 
+import re
+
 import numpy as np
 import pytest
 import torch
@@ -9,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import create_db_engine, init_db
 from app.models import Chunk, Document, Sentence
-from app.services.ai.neural_network import mlp
+from app.services.ai.neural_network import lexical, mlp
 from app.services.ai.neural_network.classifier import SentenceClassifier, build_head, flags_version
 from app.services.ai.neural_network.data import CLASSES
 from app.services.ai.neural_network.filtering import ChunkView, chunk_goes_to_llm, find_threshold, simulate
@@ -127,6 +129,25 @@ def test_a_classifier_trained_with_other_flags_is_refused(tmp_path) -> None:
     _save(tmp_path / "c.pt", {"kind": "mlpreg", "hidden": 64, "dropout": 0.3}, "0123456789ab")
     with pytest.raises(ValueError, match="flags"):
         SentenceClassifier.load(tmp_path / "c.pt", embedder=FakeEmbedder())
+
+
+def test_the_committed_classifier_loads_with_the_current_flags() -> None:
+    """trained_models/classifier_v1.pt is the system's classifier: a change to the flags that would refuse it
+    must fail here, in CI, and not when the app starts."""
+    clf = SentenceClassifier.load(embedder=FakeEmbedder())  # default path: trained_models/classifier_v1.pt
+    assert clf.metadata["flags"]["names"] == list(lexical.FLAGS)
+    assert clf.metadata["in_dim"] == IN_DIM and 0.5 < clf.threshold < 1.0
+    probs = clf.predict_proba(["El alumno deberá inscribirse.", "Se envía el oficio."])
+    assert probs.shape == (2, 5) and np.allclose(probs.sum(1), 1.0, atol=1e-5)
+
+
+def test_the_flags_version_hashes_the_patterns_not_the_file(monkeypatch) -> None:
+    before = flags_version()
+    name = next(iter(lexical.FLAGS))
+    changed = dict(lexical.FLAGS)
+    changed[name] = re.compile(changed[name].pattern + "|otra_cosa", changed[name].flags)
+    monkeypatch.setattr(lexical, "FLAGS", changed)
+    assert flags_version() != before
 
 
 # ------------------------------------------------------------------ integration with ingestion

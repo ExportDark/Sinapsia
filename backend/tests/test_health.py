@@ -30,3 +30,11 @@ def test_health_with_key_never_exposes_it() -> None:
     assert response.status_code == 200
     assert response.json()["llm_configured"] is True
     assert "fake-key-for-test" not in response.text
+
+
+def test_relative_paths_in_env_are_relative_to_backend() -> None:
+    from app.core.config import BACKEND_DIR
+
+    settings = Settings(_env_file=None, sqlite_path="storage/sqlite/x.db", chroma_dir=BACKEND_DIR / "abs")
+    assert settings.sqlite_path == BACKEND_DIR / "storage" / "sqlite" / "x.db"
+    assert settings.chroma_dir == BACKEND_DIR / "abs"
