@@ -6,6 +6,8 @@ interface SinapsiaRepository {
     suspend fun uploadText(title: String?, text: String): Accepted
     suspend fun documents(): List<DocumentSummary>
     suspend fun document(id: String): DocumentDetail
+    suspend fun retryDocument(id: String): Accepted
+    suspend fun deleteDocument(id: String)
     suspend fun job(id: String): JobOut
     suspend fun graph(documentId: String?): GraphOut
     suspend fun node(id: String): NodeOut

@@ -82,7 +82,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 - **Ajustes** (engrane): URL del backend. Emulador: `http://10.0.2.2:8000`. Celular: `http://<IP de la PC>:8000`, en la misma red Wi-Fi y con la API corriendo con `--host 0.0.0.0` (ver `docs/API_CONTRACT.md`).
 - **Modo demo**: datos de ejemplo de la residencia (TecNM cap. 12) sin backend ni API key, para probar las pantallas.
-- Pantallas: Documentos (subir PDF o pegar texto), Procesamiento, Grafo (toca un nodo o una flecha), Detalle con aceptar/rechazar y Preguntas con referencias.
+- Pantallas: Documentos (subir PDF o pegar texto; reintentar los que fallaron y borrar, con los endpoints de `feature/api-fixes`), Procesamiento, Grafo (toca un nodo o una flecha), Detalle con aceptar/rechazar y Preguntas con referencias.
 
 ## Tests y calidad
 

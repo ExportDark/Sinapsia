@@ -8,15 +8,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -29,6 +32,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -72,6 +76,7 @@ fun DocumentsScreen(
     var menu by remember { mutableStateOf(false) }
     var pasting by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<DocumentSummary?>(null) }
 
     fun submit(action: suspend () -> Accepted) {
         sending = true
@@ -148,10 +153,45 @@ fun DocumentsScreen(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(list, key = { it.id }) { doc -> DocumentCard(doc) { onOpenDocument(doc) } }
+                    items(list, key = { it.id }) { doc ->
+                        DocumentCard(
+                            doc,
+                            onClick = { onOpenDocument(doc) },
+                            onRetry = { if (!sending) submit { repository.retryDocument(doc.id) } },
+                            onDelete = { deleting = doc },
+                        )
+                    }
                 }
             }
         }
+    }
+
+    deleting?.let { doc ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("¿Borrar el documento?") },
+            text = {
+                Text(
+                    "Se borra «${doc.title}» con sus fragmentos y los nodos y relaciones que solo vienen de él. " +
+                        "Lo que otros documentos también respaldan se queda.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = null
+                    scope.launch {
+                        try {
+                            repository.deleteDocument(doc.id)
+                            documents.reload()
+                            snackbar.showSnackbar("Documento borrado")
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(userMessage(e))
+                        }
+                    }
+                }) { Text("Borrar", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } },
+        )
     }
 
     if (pasting) {
@@ -163,11 +203,17 @@ fun DocumentsScreen(
 }
 
 @Composable
-private fun DocumentCard(doc: DocumentSummary, onClick: () -> Unit) {
+private fun DocumentCard(doc: DocumentSummary, onClick: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit) {
+    val busy = doc.job_status == "pending" || doc.job_status == "processing"
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(doc.title, style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 16.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(doc.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (!busy) {
+                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Borrar documento") }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (doc.source_type == "pdf") "PDF · ${doc.page_count} p." else "Texto", style = MaterialTheme.typography.bodySmall)
                 val status = doc.job_status
                 Text(
@@ -175,6 +221,11 @@ private fun DocumentCard(doc: DocumentSummary, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = if (status == "error") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 )
+                if (status == "error") {
+                    Spacer(Modifier.weight(1f))
+                    OutlinedButton(onClick = onRetry) { Text("Reintentar") }
+                    Spacer(Modifier.width(12.dp))
+                }
             }
         }
     }

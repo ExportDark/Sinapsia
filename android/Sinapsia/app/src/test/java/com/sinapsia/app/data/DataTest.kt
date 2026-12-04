@@ -50,4 +50,19 @@ class DataTest {
         assertTrue(repo.ask("¿Qué requisitos hay para la residencia?", null).has_evidence)
         assertFalse(repo.ask("¿Cuánto cuesta el estacionamiento?", null).has_evidence)
     }
+
+    @Test
+    fun aFailedDemoDocumentIsRetriedAndThenDeleted() = runTest {
+        val repo = DemoRepository(latencyMs = 0)
+        val failed = repo.documents().first { it.job_status == "error" }
+        val accepted = repo.retryDocument(failed.id)
+        assertEquals(failed.id, accepted.document_id)
+        assertEquals("pending", repo.documents().first { it.id == failed.id }.job_status)
+        val busy = runCatching { repo.deleteDocument(failed.id) }
+        assertTrue(busy.isFailure) // still processing
+        while (!repo.job(accepted.job_id).finished) Unit
+        repo.deleteDocument(failed.id)
+        assertFalse(repo.documents().any { it.id == failed.id })
+        assertTrue(runCatching { repo.retryDocument(failed.id) }.isFailure)
+    }
 }

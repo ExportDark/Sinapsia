@@ -4,6 +4,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
@@ -31,6 +32,11 @@ class RemoteRepository(baseUrl: String) : SinapsiaRepository {
     override suspend fun uploadText(title: String?, text: String) = api.uploadText(TextIn(title, text))
     override suspend fun documents() = api.documents()
     override suspend fun document(id: String) = api.document(id)
+    override suspend fun retryDocument(id: String) = api.retryDocument(id)
+    override suspend fun deleteDocument(id: String) {
+        val response = api.deleteDocument(id) // 204 has no body: Retrofit needs Response<Unit> to read it
+        if (!response.isSuccessful) throw HttpException(response)
+    }
     override suspend fun job(id: String) = api.job(id)
     override suspend fun graph(documentId: String?) = api.graph(documentId)
     override suspend fun node(id: String) = api.node(id)

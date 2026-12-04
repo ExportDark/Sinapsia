@@ -2,7 +2,9 @@ package com.sinapsia.app.data
 
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
@@ -25,6 +27,12 @@ interface SinapsiaApi {
 
     @GET("documents/{id}")
     suspend fun document(@Path("id") id: String): DocumentDetail
+
+    @POST("documents/{id}/retry")
+    suspend fun retryDocument(@Path("id") id: String): Accepted
+
+    @DELETE("documents/{id}")
+    suspend fun deleteDocument(@Path("id") id: String): Response<Unit>
 
     @GET("jobs/{id}")
     suspend fun job(@Path("id") id: String): JobOut

@@ -12,6 +12,8 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
     private val title = "TecNM cap. 12 Residencia Profesional"
     private val documents = mutableListOf(
         DocumentSummary(docId, title, "pdf", 24, "2026-12-01T10:30:00Z", "done"),
+        // a failed upload, to try "Reintentar" without a backend
+        DocumentSummary("demo-biblioteca", "Reglamento de la biblioteca", "text", 1, "2026-12-02T09:00:00Z", "error"),
     )
     private val jobs = mutableMapOf<String, JobOut>()
 
@@ -44,8 +46,7 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
         return RelationOut(r.id, r.type, NodeRef(s.id, s.name, s.type), NodeRef(t.id, t.name, t.type), r.explanation, r.confidence, "chunk", r.status, listOf(evidence(r.page, r.quote)))
     }
 
-    private fun newJob(): Accepted {
-        val doc = UUID.randomUUID().toString()
+    private fun newJob(doc: String = UUID.randomUUID().toString()): Accepted {
         val job = UUID.randomUUID().toString()
         jobs[job] = JobOut(job, doc, "pending", null, 0, null)
         return Accepted(doc, job)
@@ -75,6 +76,25 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
         val d = documents.firstOrNull { it.id == id } ?: error("El documento no existe")
         val stats = if (id == docId) DocumentStats(412, 58, 8.1, nodes.size, relations.size, 3) else DocumentStats(null, null, null, 0, 0, 0)
         return DocumentDetail(d.id, d.title, d.source_type, null, d.page_count, stats, d.created_at, d.job_status)
+    }
+
+    private fun requireIdle(id: String): Int {
+        val i = documents.indexOfFirst { it.id == id }
+        if (i < 0) error("El documento no existe")
+        if (documents[i].job_status in setOf("pending", "processing")) error("El documento todavía se está procesando")
+        return i
+    }
+
+    override suspend fun retryDocument(id: String): Accepted {
+        delay(latencyMs)
+        val i = requireIdle(id)
+        documents[i] = documents[i].copy(job_status = "pending")
+        return newJob(id)
+    }
+
+    override suspend fun deleteDocument(id: String) {
+        delay(latencyMs)
+        documents.removeAt(requireIdle(id))
     }
 
     override suspend fun job(id: String): JobOut {
