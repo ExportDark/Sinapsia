@@ -109,6 +109,22 @@ def run_job(session_factory: Callable[[], Session], job_id: str, source: Source,
             session.commit()
 
 
+INTERRUPTED = "El servidor se reinició mientras se procesaba el documento; vuelve a subirlo"
+
+
+def fail_interrupted_jobs(session_factory: Callable[[], Session]) -> int:
+    """At startup: jobs run inside the server process, so a `pending` or `processing` job left by a previous run
+    will never finish. Mark them as errors so the app stops waiting. Assumes a single server process."""
+    with session_factory() as session:
+        jobs = list(session.scalars(select(Job).where(Job.status.in_(("pending", "processing")))))
+        for job in jobs:
+            job.status, job.error = "error", INTERRUPTED
+        session.commit()
+    if jobs:
+        log.warning("%d interrupted job(s) marked as error", len(jobs))
+    return len(jobs)
+
+
 def _chunk_contexts(session: Session, document_id: str) -> tuple[list[Chunk], list[ChunkContext], dict]:
     sentences = list(
         session.scalars(select(Sentence).where(Sentence.document_id == document_id).order_by(Sentence.ordinal))

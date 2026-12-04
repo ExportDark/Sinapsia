@@ -48,7 +48,7 @@ Una estadística que todavía no existe (job sin terminar) va en `null`. 404 si 
 {"id": "9a3c…", "document_id": "d1f0…", "status": "processing", "stage": "extracting_knowledge",
  "progress": 62, "error": null}
 ```
-`status`: `pending | processing | done | error`. Si es `error`, `error` trae el mensaje (sin secretos). `stage` y sus rangos de `progress` están en `ARCHITECTURE.md`. 404 si no existe. **Implementado (día 4).** Los jobs se procesan de uno en uno.
+`status`: `pending | processing | done | error`. Si es `error`, `error` trae el mensaje (sin secretos). `stage` y sus rangos de `progress` están en `ARCHITECTURE.md`. 404 si no existe. **Implementado (día 4).** Los jobs se procesan de uno en uno. Los jobs corren dentro del proceso del servidor (uno solo, sin `--workers`): si se reinicia a mitad de un documento, al arrancar ese job pasa a `error` con el mensaje "El servidor se reinició mientras se procesaba el documento; vuelve a subirlo".
 
 ## GET /graph?document_id=
 `document_id` opcional; sin él se devuelve el grafo completo. Formato Cytoscape:
