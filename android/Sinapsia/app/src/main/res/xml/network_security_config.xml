@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The backend runs on the local network over plain HTTP (DECISIONS §11): http://10.0.2.2:8000 in the emulator,
+     http://<IP de la PC>:8000 on a phone. Cleartext is allowed because the address is configurable at runtime. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
