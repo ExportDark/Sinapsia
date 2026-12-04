@@ -1,15 +1,10 @@
 package com.sinapsia.app.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -76,7 +71,13 @@ fun SinapsiaApp(container: AppContainer) {
         composable(
             "ask?documentId={documentId}",
             arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
-        ) { Placeholder("Preguntas") }
+        ) { entry ->
+            AskScreen(
+                repository = repository,
+                documentId = entry.arguments?.getString("documentId"),
+                onBack = { nav.popBackStack() },
+            )
+        }
         composable("settings") {
             SettingsScreen(
                 settings = container.settings,
@@ -88,9 +89,4 @@ fun SinapsiaApp(container: AppContainer) {
             )
         }
     }
-}
-
-@Composable
-private fun Placeholder(name: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(name) }
 }
