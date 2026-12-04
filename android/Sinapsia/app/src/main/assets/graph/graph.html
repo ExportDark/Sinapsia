@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
-  html, body, #cy { margin: 0; width: 100%; height: 100%; background: transparent; }
+  html, body, #cy { margin: 0; width: 100%; height: 100%; }
   #empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
            font: 16px sans-serif; color: #777; text-align: center; padding: 24px; }
 </style>
@@ -21,11 +21,16 @@
                  ENTITY: "#7A55B3", DOCUMENT: "#666666" };
   var cy = null;
 
+  // The WebView can get its final size after the first render: keep the graph fitted to the view.
+  window.addEventListener("resize", function () { if (cy) { cy.resize(); cy.fit(undefined, 30); } });
+
   function bridge(name, id) {
     if (window.Android && window.Android[name]) { window.Android[name](id); }
   }
 
-  function renderGraph(json, dark) {
+  // The WebView is opaque (a transparent WebView is not drawn on some devices): Kotlin passes the theme background.
+  function renderGraph(json, dark, background) {
+    document.body.style.background = background;
     var data = JSON.parse(json);
     var elements = data.elements || { nodes: [], edges: [] };
     document.getElementById("empty").style.display = elements.nodes.length ? "none" : "flex";
@@ -34,7 +39,6 @@
     cy = cytoscape({
       container: document.getElementById("cy"),
       elements: elements,
-      wheelSensitivity: 0.3,
       style: [
         { selector: "node", style: {
             "background-color": function (n) { return COLORS[n.data("type")] || "#999999"; },
@@ -45,12 +49,13 @@
             "curve-style": "bezier", "target-arrow-shape": "triangle", "width": 2,
             "line-color": "#9E9E9E", "target-arrow-color": "#9E9E9E",
             "label": "data(type)", "font-size": 8, "color": text, "text-rotation": "autorotate",
-            "text-background-color": dark ? "#121212" : "#FFFFFF", "text-background-opacity": 0.7 } },
+            "text-background-color": background, "text-background-opacity": 0.7 } },
         { selector: "edge[status = 'PROPOSED']", style: { "line-style": "dashed" } },
         { selector: "edge[status = 'ACCEPTED']", style: { "line-color": "#2E9E5B", "target-arrow-color": "#2E9E5B", "width": 3 } },
         { selector: "edge[status = 'REJECTED']", style: { "line-color": "#CC3344", "target-arrow-color": "#CC3344", "opacity": 0.35 } }
       ],
-      layout: { name: "cose", animate: false, nodeRepulsion: 9000, idealEdgeLength: 90, padding: 30, randomize: false }
+      layout: { name: "cose", animate: false, nodeDimensionsIncludeLabels: true, nodeRepulsion: 400000,
+                idealEdgeLength: 110, nodeOverlap: 40, componentSpacing: 80, gravity: 0.5, padding: 30 }
     });
     cy.on("tap", "node", function (e) { bridge("onNodeTap", e.target.id()); });
     cy.on("tap", "edge", function (e) { bridge("onEdgeTap", e.target.id()); });

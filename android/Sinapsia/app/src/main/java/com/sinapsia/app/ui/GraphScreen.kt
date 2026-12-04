@@ -37,6 +37,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.gson.Gson
@@ -133,6 +134,8 @@ private fun CytoscapeView(graph: GraphOut, onNode: (String) -> Unit, onEdge: (St
     val bridge = remember { GraphBridge({ currentNode(it) }, { currentEdge(it) }) }
     val json = remember(graph) { JSONObject.quote(Gson().toJson(graph)) }
     val dark = isSystemInDarkTheme()
+    val background = MaterialTheme.colorScheme.background.toArgb()
+    val cssBackground = "\"#%06X\"".format(background and 0xFFFFFF)
     var ready by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
 
@@ -140,7 +143,13 @@ private fun CytoscapeView(graph: GraphOut, onNode: (String) -> Unit, onEdge: (St
         modifier = modifier,
         factory = { context ->
             WebView(context).apply {
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                layoutParams = android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                setBackgroundColor(background)
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
                 settings.javaScriptEnabled = true
                 settings.allowFileAccess = false // only file:///android_asset, which this does not block
                 settings.allowContentAccess = false
@@ -156,7 +165,7 @@ private fun CytoscapeView(graph: GraphOut, onNode: (String) -> Unit, onEdge: (St
         },
     )
     LaunchedEffect(ready, json, dark) {
-        if (ready) webView?.evaluateJavascript("renderGraph($json, $dark)", null)
+        if (ready) webView?.evaluateJavascript("renderGraph($json, $dark, $cssBackground)", null)
     }
     DisposableEffect(Unit) { onDispose { webView?.destroy() } }
 }

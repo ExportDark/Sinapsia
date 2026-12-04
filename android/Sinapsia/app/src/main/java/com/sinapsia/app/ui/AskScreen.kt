@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Card
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.sinapsia.app.data.AskOut
 import com.sinapsia.app.data.SinapsiaRepository
@@ -101,8 +104,10 @@ fun AskScreen(repository: SinapsiaRepository, documentId: String?, onBack: () ->
             if (asking) LinearProgressIndicator(Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
-                    question, { question = it }, placeholder = { Text("Escribe tu pregunta") },
+                    question, { question = it.replace('\n', ' ') }, placeholder = { Text("Escribe tu pregunta") },
                     modifier = Modifier.weight(1f), maxLines = 4,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { if (question.isNotBlank() && !asking) send() }),
                 )
                 IconButton(onClick = ::send, enabled = question.isNotBlank() && !asking) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar")
