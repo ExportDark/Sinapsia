@@ -39,6 +39,18 @@ class ChromaStore:
                 metadatas=list(metas[start:end]),
             )
 
+    def query_chunks(self, vector: np.ndarray, k: int, document_id: str | None = None) -> list[str]:
+        """Ids of the `k` chunks closest to `vector` (a "query: " embedding), optionally within one document."""
+        total = self.chunks.count()
+        if total == 0:
+            return []
+        result = self.chunks.query(
+            query_embeddings=[np.asarray(vector, dtype=np.float32).tolist()],
+            n_results=min(k, total),
+            where={"document_id": document_id} if document_id else None,
+        )
+        return list(result["ids"][0])
+
     # ------------------------------------------------------------------ nodes
 
     def add_nodes(self, nodes: Sequence[tuple[str, str, str, np.ndarray]]) -> None:
