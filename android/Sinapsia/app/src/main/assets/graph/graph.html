@@ -21,8 +21,22 @@
                  ENTITY: "#7A55B3", DOCUMENT: "#666666" };
   var cy = null;
 
+  // Below this zoom the labels cannot be read on a phone.
+  var MIN_READABLE_ZOOM = 0.75;
+
+  // Fit the whole graph; if that leaves the labels too small (a real document has dozens of nodes), zoom to a
+  // readable level centered on the most connected node. Pinch and drag to see the rest.
+  function fitReadable() {
+    if (!cy || cy.nodes().length === 0) { return; }
+    cy.fit(undefined, 30);
+    if (cy.zoom() >= MIN_READABLE_ZOOM) { return; }
+    var hub = cy.nodes().max(function (n) { return n.degree(false); }).ele;
+    cy.zoom(MIN_READABLE_ZOOM);
+    cy.center(hub);
+  }
+
   // The WebView can get its final size after the first render: keep the graph fitted to the view.
-  window.addEventListener("resize", function () { if (cy) { cy.resize(); cy.fit(undefined, 30); } });
+  window.addEventListener("resize", function () { if (cy) { cy.resize(); fitReadable(); } });
 
   function bridge(name, id) {
     if (window.Android && window.Android[name]) { window.Android[name](id); }
@@ -57,6 +71,7 @@
       layout: { name: "cose", animate: false, nodeDimensionsIncludeLabels: true, nodeRepulsion: 400000,
                 idealEdgeLength: 110, nodeOverlap: 40, componentSpacing: 80, gravity: 0.5, padding: 30 }
     });
+    fitReadable();
     cy.on("tap", "node", function (e) { bridge("onNodeTap", e.target.id()); });
     cy.on("tap", "edge", function (e) { bridge("onEdgeTap", e.target.id()); });
   }
