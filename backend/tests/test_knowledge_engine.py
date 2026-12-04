@@ -146,7 +146,7 @@ def test_bad_quotes_unknown_elements_self_loops_and_bad_types_are_dropped_and_co
 
 
 def test_same_normalized_name_fuses_and_keeps_every_evidence_and_new_attributes(session) -> None:
-    other_cond = {**COND, "name": "PAGO DE CUOTA", "attributes": [{"key": "monto", "value": "otro"},
+    other_cond = {**COND, "name": "PAGO DE CUOTA", "quote": "debe pagar la cuota", "attributes": [{"key": "monto", "value": "otro"},
                   {"key": "plazo", "value": "5 días"}]}  # fmt: skip
     build_graph(
         session, [_ctx("c1"), _ctx("c2")], {"c1": _extraction([COND]), "c2": _extraction([other_cond])},
@@ -173,7 +173,7 @@ def test_similar_vectors_of_different_types_do_not_fuse(session) -> None:
 
 def test_a_repeated_relation_gets_one_more_evidence_instead_of_a_copy(session) -> None:
     rel = {"source": "E1", "target": "E4", "type": "INVOLVES", "confidence": 0.4, "quote": "El alumno deberá"}
-    stronger = {**rel, "confidence": 0.9}
+    stronger = {**rel, "confidence": 0.9, "quote": "El alumno deberá inscribirse"}
     build_graph(
         session, [_ctx("c1"), _ctx("c2")],
         {"c1": _extraction([RULE, ALUMNO], [rel]), "c2": _extraction([RULE, ALUMNO], [stronger])},
@@ -181,6 +181,20 @@ def test_a_repeated_relation_gets_one_more_evidence_instead_of_a_copy(session) -
     )  # fmt: skip
     relation = session.scalars(select(Relation)).one()
     assert relation.confidence == 0.9 and len(relation.evidences) == 2
+
+
+def test_the_same_quote_twice_in_a_document_is_one_evidence(session) -> None:
+    rel = {"source": "E1", "target": "E4", "type": "INVOLVES", "confidence": 0.8, "quote": "El alumno deberá"}
+    again = {**RULE, "id": "E5"}  # the model repeated the element, and the relation with the same quote
+    build_graph(
+        session, [_ctx("c1"), _ctx("c2")],  # c2 repeats the text, like the sentence two chunks share
+        {"c1": _extraction([RULE, ALUMNO, again], [rel, {**rel, "source": "E5"}]),
+         "c2": _extraction([RULE, ALUMNO], [rel])},
+        FakeEmbedder(), NodeIndex(),
+    )  # fmt: skip
+    node = session.scalars(select(Node).where(Node.type == "RULE")).one()
+    relation = session.scalars(select(Relation)).one()
+    assert len(node.evidences) == 1 and len(relation.evidences) == 1
 
 
 def test_orphans_left_after_deleting_evidences_are_removed(session) -> None:

@@ -52,16 +52,20 @@ def select_pairs(
     top_k: int = TOP_K,
     max_pairs: int = MAX_PAIRS,
 ) -> list[tuple[str, str, float]]:
-    ids = sorted(result.node_ids)
-    if len(ids) < 2:
+    if len(result.node_ids) < 2:
         return []
-    types = {n.id: n.type for n in session.scalars(select(Node).where(Node.id.in_(ids)))}
+    nodes = {n.id: n for n in session.scalars(select(Node).where(Node.id.in_(result.node_ids)))}
+    # order by what the extraction decides (type and name), not by the random uuids: the same document gives the
+    # same pairs and the same prompts, so a second run is served by the cache
+    ids = sorted(result.node_ids, key=lambda i: (nodes[i].type, nodes[i].normalized_name, nodes[i].name, i))
+    position = {node_id: k for k, node_id in enumerate(ids)}
+    types = {i: nodes[i].type for i in ids}
     matrix = np.stack([result.node_vectors[i] for i in ids])
     sims = matrix @ matrix.T
     chosen: dict[tuple[str, str], float] = {}
     for i, a in enumerate(ids):
         candidates = []
-        for j in np.argsort(-sims[i]):
+        for j in np.argsort(-sims[i], kind="stable"):
             b = ids[int(j)]
             score = float(sims[i, j])
             if score < threshold:
@@ -72,9 +76,9 @@ def select_pairs(
             if len(candidates) == top_k:
                 break
         for b, score in candidates:
-            key = (a, b) if a < b else (b, a)
+            key = (a, b) if position[a] < position[b] else (b, a)
             chosen[key] = max(chosen.get(key, 0.0), score)
-    ranked = sorted(chosen.items(), key=lambda kv: -kv[1])
+    ranked = sorted(chosen.items(), key=lambda kv: (-kv[1], position[kv[0][0]], position[kv[0][1]]))
     pairs = [(a, b, s) for (a, b), s in ranked if not _related(session, a, b)]
     return pairs[:max_pairs]
 

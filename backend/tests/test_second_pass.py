@@ -51,30 +51,37 @@ class FakeProvider(LLMProvider):
         return response_model.model_validate({"pairs": [self.decide(n, prompt) for n in numbers]})
 
 
-@pytest.fixture
-def setup():
+def _fresh():
+    """A new in-memory database with the two chunks and their graph (new random node ids every time)."""
     engine = create_db_engine("sqlite://")
     init_db(engine)
-    with Session(engine) as s:
-        s.add(Document(id="d1", title="Doc", source_type="text"))
-        for i, text in enumerate([T1, T2], start=1):
-            s.add(Chunk(id=f"c{i}", document_id="d1", ordinal=i, text=text, sentence_start=0, sentence_end=1,
-                        page_start=i, page_end=i))  # fmt: skip
-        s.flush()
-        chunks = [
-            ChunkContext("c1", "d1", T1, 1, [(t + ".", 1) for t in T1.rstrip(".").split(". ")]),
-            ChunkContext("c2", "d1", T2, 2, [(t + ".", 2) for t in T2.rstrip(".").split(". ")]),
-        ]
-        extractions = {
-            "c1": FragmentExtraction.model_validate({"fragment": 1, "elements": [
-                {"id": "E1", "type": "RULE", "name": "Cobro de comisión", "quote": "cobrará una comisión mensual"},
-                {"id": "E2", "type": "ENTITY", "name": "Área de cobranza", "quote": "El área de cobranza"}]}),
-            "c2": FragmentExtraction.model_validate({"fragment": 1, "elements": [
-                {"id": "E1", "type": "EXCEPTION", "name": "Exención por nómina", "quote": "no pagarán la comisión"},
-                {"id": "E2", "type": "ENTITY", "name": "Cliente", "quote": "El cliente presenta"}]}),
-        }  # fmt: skip
-        result = build_graph(s, chunks, extractions, Embedder(), NodeIndex())
-        yield s, chunks, result
+    s = Session(engine)
+    s.add(Document(id="d1", title="Doc", source_type="text"))
+    for i, text in enumerate([T1, T2], start=1):
+        s.add(Chunk(id=f"c{i}", document_id="d1", ordinal=i, text=text, sentence_start=0, sentence_end=1,
+                    page_start=i, page_end=i))  # fmt: skip
+    s.flush()
+    chunks = [
+        ChunkContext("c1", "d1", T1, 1, [(t + ".", 1) for t in T1.rstrip(".").split(". ")]),
+        ChunkContext("c2", "d1", T2, 2, [(t + ".", 2) for t in T2.rstrip(".").split(". ")]),
+    ]
+    extractions = {
+        "c1": FragmentExtraction.model_validate({"fragment": 1, "elements": [
+            {"id": "E1", "type": "RULE", "name": "Cobro de comisión", "quote": "cobrará una comisión mensual"},
+            {"id": "E2", "type": "ENTITY", "name": "Área de cobranza", "quote": "El área de cobranza"}]}),
+        "c2": FragmentExtraction.model_validate({"fragment": 1, "elements": [
+            {"id": "E1", "type": "EXCEPTION", "name": "Exención por nómina", "quote": "no pagarán la comisión"},
+            {"id": "E2", "type": "ENTITY", "name": "Cliente", "quote": "El cliente presenta"}]}),
+    }  # fmt: skip
+    result = build_graph(s, chunks, extractions, Embedder(), NodeIndex())
+    return s, chunks, result
+
+
+@pytest.fixture
+def setup():
+    s, chunks, result = _fresh()
+    yield s, chunks, result
+    s.close()
 
 
 def _ids(s: Session) -> dict[str, str]:
@@ -93,6 +100,15 @@ def test_pairs_come_from_different_chunks_with_an_allowed_type_and_high_cosine(s
     assert all(score >= 0.8 for *_, score in pairs)
     assert select_pairs(s, result, threshold=0.999) == []
     assert len(select_pairs(s, result, max_pairs=1)) == 1
+
+
+def test_pairs_do_not_depend_on_the_random_node_ids() -> None:
+    def named_pairs():
+        s, _, result = _fresh()
+        names = {v: k for k, v in _ids(s).items()}
+        return [(names[a], names[b], round(score, 6)) for a, b, score in select_pairs(s, result)]
+
+    assert named_pairs() == named_pairs()  # same order and orientation: the same prompt, served by the cache
 
 
 def test_the_model_decides_and_the_relation_keeps_one_evidence_per_side(setup) -> None:

@@ -155,16 +155,7 @@ def build_graph(
             index.add(node.id, node.type, vector)
             result.new_nodes.append((node.id, node.type, node_text(node.name, node.description), vector))
             stats["nodes_created"] += 1
-        session.add(
-            Evidence(
-                id=str(uuid.uuid4()),
-                node_id=node.id,
-                document_id=chunk.document_id,
-                chunk_id=chunk.id,
-                page=quote_page(element.quote, chunk.sentences, chunk.page_start),
-                quote=element.quote,
-            )
-        )
+        _add_evidence(session, chunk, element.quote, node_id=node.id)
         local[(chunk.id, element.id)] = node.id
         result.node_ids.add(node.id)
         result.node_chunks.setdefault(node.id, set()).add(chunk.id)
@@ -241,17 +232,31 @@ def add_relation(
         relation.confidence = max(relation.confidence, confidence)
         stats["relations_merged"] += 1
     for chunk, quote in evidences:
-        session.add(
-            Evidence(
-                id=str(uuid.uuid4()),
-                relation_id=relation.id,
-                document_id=chunk.document_id,
-                chunk_id=chunk.id,
-                page=quote_page(quote, chunk.sentences, chunk.page_start),
-                quote=quote,
-            )
-        )
+        _add_evidence(session, chunk, quote, relation_id=relation.id)
     return relation
+
+
+def _add_evidence(
+    session: Session, chunk: ChunkContext, quote: str, *, node_id: str | None = None, relation_id: str | None = None
+) -> None:
+    """One evidence per (owner, document, quote). The model may extract the same element or relation twice, and
+    neighbouring chunks share a sentence (the chunk overlap), so the same quote would show up twice in the app."""
+    owner = Evidence.node_id == node_id if node_id is not None else Evidence.relation_id == relation_id
+    if session.scalars(
+        select(Evidence.id).where(owner, Evidence.document_id == chunk.document_id, Evidence.quote == quote)
+    ).first():
+        return
+    session.add(
+        Evidence(
+            id=str(uuid.uuid4()),
+            node_id=node_id,
+            relation_id=relation_id,
+            document_id=chunk.document_id,
+            chunk_id=chunk.id,
+            page=quote_page(quote, chunk.sentences, chunk.page_start),
+            quote=quote,
+        )
+    )
 
 
 def remove_orphans(session: Session) -> set[str]:
