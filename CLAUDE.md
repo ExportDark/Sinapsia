@@ -61,6 +61,7 @@ python scripts/build_classifier.py      # entrena el ensamble final, umbral por 
 python scripts/ingest_corpus.py --classify   # ingesta y además clasifica oraciones y filtra fragmentos (chunks.sent_to_llm)
 python scripts/day3_report.py           # reports/day3/RESULTS.md
 python scripts/day4_e2e.py [--source ID]  # un PDF por el pipeline completo (Gemini Lite + caché) -> reports/day4/e2e_ID.md
+python scripts/final_report.py          # día 7: red, LR y Claude contra la revisión humana -> reports/final/ (JSON, PNG, RESULTS.md)
 ```
 Android (desde `android/Sinapsia/`, con `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"`):
 ```
