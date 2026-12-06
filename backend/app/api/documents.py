@@ -1,0 +1,266 @@
+"""Upload a PDF or pasted text and follow its job (DECISIONS §10, §15.10; docs/API_CONTRACT.md)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.config import Settings, get_settings
+from app.core.database import get_session_factory
+from app.models import Document, Job
+from app.services.ai.knowledge.engine import remove_orphans
+from app.services.pipeline import PROCESSING_LOCK, Pipeline, Source, run_job
+
+router = APIRouter()
+
+MAX_PDF_BYTES = 20 * 1024 * 1024  # §15.10
+MAX_TEXT_BYTES = 2 * 1024 * 1024  # §15.10 (pasted text, UTF-8)
+MAX_TITLE_CHARS = 300
+
+
+@lru_cache
+def get_pipeline() -> Pipeline:
+    return Pipeline(get_settings())
+
+
+class Accepted(BaseModel):
+    document_id: str
+    job_id: str
+
+
+class TextIn(BaseModel):
+    title: str | None = Field(default=None, max_length=MAX_TITLE_CHARS)
+    text: str = Field(min_length=1)
+
+
+class JobOut(BaseModel):
+    id: str
+    document_id: str
+    status: str
+    stage: str | None
+    progress: int
+    error: str | None
+
+
+ACTIVE = ("pending", "processing")
+
+
+def _enqueue(
+    factory: sessionmaker[Session], tasks: BackgroundTasks, pipeline, source: Source, document_id: str,
+    new_document: Document | None = None,
+) -> Accepted:  # fmt: skip
+    job_id = str(uuid.uuid4())
+    with factory() as session:
+        if new_document is not None:
+            session.add(new_document)
+        session.add(Job(id=job_id, document_id=document_id, status="pending", progress=0))
+        session.commit()
+    tasks.add_task(run_job, factory, job_id, source, pipeline)
+    return Accepted(document_id=document_id, job_id=job_id)
+
+
+def _create(
+    factory: sessionmaker[Session], tasks: BackgroundTasks, pipeline, *, title: str, source_type: str,
+    filename: str | None, source: Source, document_id: str,
+) -> Accepted:  # fmt: skip
+    document = Document(id=document_id, title=title, source_type=source_type, filename=filename, page_count=0)
+    return _enqueue(factory, tasks, pipeline, source, document_id, new_document=document)
+
+
+def stored_source(settings: Settings, document: Document) -> Source | None:
+    """The upload kept on disk for `document` (the PDF, or the pasted text), or None if it is not there."""
+    uploads = Path(settings.uploads_dir)
+    if document.source_type == "pdf":
+        path = uploads / f"{document.id}.pdf"
+        return Source(title=document.title, pdf_path=path, filename=document.filename) if path.exists() else None
+    path = uploads / f"{document.id}.txt"
+    return Source(title=document.title, text=path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+@router.post("/documents", status_code=202, response_model=Accepted)
+def upload_pdf(
+    tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    title: str | None = Form(default=None, max_length=MAX_TITLE_CHARS),
+    settings: Settings = Depends(get_settings),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+    pipeline=Depends(get_pipeline),
+) -> Accepted:
+    # a plain `def`: FastAPI runs it in a worker thread, so the file write and SQLite do not block the event loop
+    data = file.file.read(MAX_PDF_BYTES + 1)
+    if len(data) > MAX_PDF_BYTES:
+        raise HTTPException(413, "El PDF pasa de 20 MB")
+    if not data.startswith(b"%PDF"):
+        raise HTTPException(422, "El archivo no es un PDF")
+    document_id = str(uuid.uuid4())
+    path = Path(settings.uploads_dir) / f"{document_id}.pdf"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    name = Path(file.filename or "documento.pdf").name
+    title = (title or "").strip() or Path(name).stem
+    return _create(
+        factory, tasks, pipeline, title=title, source_type="pdf", filename=name,
+        source=Source(title=title, pdf_path=path, filename=name), document_id=document_id,
+    )  # fmt: skip
+
+
+@router.post("/documents/text", status_code=202, response_model=Accepted)
+def upload_text(
+    body: TextIn,
+    tasks: BackgroundTasks,
+    settings: Settings = Depends(get_settings),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+    pipeline=Depends(get_pipeline),
+) -> Accepted:
+    if len(body.text.encode("utf-8")) > MAX_TEXT_BYTES:
+        raise HTTPException(413, "El texto pasa de 2 MB")
+    if not body.text.strip():
+        raise HTTPException(422, "El texto está vacío")
+    title = (body.title or "").strip() or "Texto pegado"
+    document_id = str(uuid.uuid4())
+    path = Path(settings.uploads_dir) / f"{document_id}.txt"  # kept so the document can be retried
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body.text, encoding="utf-8")
+    return _create(
+        factory, tasks, pipeline, title=title, source_type="text", filename=None,
+        source=Source(title=title, text=body.text), document_id=document_id,
+    )  # fmt: skip
+
+
+@router.post("/documents/{document_id}/retry", status_code=202, response_model=Accepted)
+def retry_document(
+    document_id: str,
+    tasks: BackgroundTasks,
+    settings: Settings = Depends(get_settings),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+    pipeline=Depends(get_pipeline),
+) -> Accepted:
+    """Process the document again from its stored upload (DECISIONS §15.10), e.g. after a failed job."""
+    with factory() as session:
+        document = session.get(Document, document_id)
+        if document is None:
+            raise HTTPException(404, "El documento no existe")
+        if _latest_jobs(session).get(document_id) in ACTIVE:
+            raise HTTPException(409, "El documento todavía se está procesando")
+        source = stored_source(settings, document)
+    if source is None:
+        raise HTTPException(409, "No se guardó el archivo original de este documento; vuelve a subirlo")
+    return _enqueue(factory, tasks, pipeline, source, document_id)
+
+
+@router.delete("/documents/{document_id}", status_code=204)
+def delete_document(
+    document_id: str,
+    settings: Settings = Depends(get_settings),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+    pipeline=Depends(get_pipeline),
+) -> None:
+    """Delete a document and everything that only it supported (DECISIONS §15.10).
+
+    Sentences, chunks, jobs and evidences go with the document (ON DELETE CASCADE); nodes and relations left without
+    evidence are removed, in SQLite and in Chroma; the stored upload is deleted. Refused while any job runs: node
+    fusion reads the whole graph."""
+    if not PROCESSING_LOCK.acquire(blocking=False):
+        raise HTTPException(409, "Se está procesando un documento; inténtalo cuando termine")
+    try:
+        with factory() as session:
+            document = session.get(Document, document_id)
+            if document is None:
+                raise HTTPException(404, "El documento no existe")
+            if _latest_jobs(session).get(document_id) in ACTIVE:  # queued: its job would run on a missing row
+                raise HTTPException(409, "El documento todavía se está procesando")
+            session.delete(document)
+            session.flush()
+            removed = remove_orphans(session)
+            session.commit()
+        pipeline.store.delete_document_chunks(document_id)
+        pipeline.store.delete_nodes(sorted(removed))
+        for suffix in (".pdf", ".txt"):
+            (Path(settings.uploads_dir) / f"{document_id}{suffix}").unlink(missing_ok=True)
+    finally:
+        PROCESSING_LOCK.release()
+
+
+@router.get("/jobs/{job_id}", response_model=JobOut)
+def get_job(job_id: str, factory: sessionmaker[Session] = Depends(get_session_factory)) -> JobOut:
+    with factory() as session:
+        job = session.get(Job, job_id)
+        if job is None:
+            raise HTTPException(404, "El job no existe")
+        return JobOut.model_validate(job, from_attributes=True)
+
+
+class DocumentSummary(BaseModel):
+    id: str
+    title: str
+    source_type: str
+    page_count: int
+    created_at: datetime
+    job_status: str | None  # status of the latest job
+
+
+class DocumentStats(BaseModel):
+    sentences: int | None = None
+    chunks: int | None = None
+    filtered_pct: float | None = None
+    nodes: int | None = None
+    relations: int | None = None
+    relations_dropped_bad_quote: int | None = None
+
+
+class DocumentDetail(BaseModel):
+    id: str
+    title: str
+    source_type: str
+    filename: str | None
+    page_count: int
+    stats: DocumentStats
+    created_at: datetime
+    job_status: str | None
+
+
+def _utc(moment: datetime) -> datetime:
+    """SQLite drops the time zone; the stored values are UTC."""
+    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment
+
+
+def _latest_jobs(session: Session) -> dict[str, str]:
+    latest: dict[str, str] = {}
+    for job in session.scalars(select(Job).order_by(Job.created_at)):
+        latest[job.document_id] = job.status  # later jobs overwrite earlier ones
+    return latest
+
+
+@router.get("/documents", response_model=list[DocumentSummary])
+def list_documents(factory: sessionmaker[Session] = Depends(get_session_factory)) -> list[DocumentSummary]:
+    with factory() as session:
+        jobs = _latest_jobs(session)
+        docs = session.scalars(select(Document).order_by(Document.created_at.desc()))
+        return [
+            DocumentSummary(
+                id=d.id, title=d.title, source_type=d.source_type, page_count=d.page_count,
+                created_at=_utc(d.created_at), job_status=jobs.get(d.id),
+            )
+            for d in docs
+        ]  # fmt: skip
+
+
+@router.get("/documents/{document_id}", response_model=DocumentDetail)
+def get_document(document_id: str, factory: sessionmaker[Session] = Depends(get_session_factory)) -> DocumentDetail:
+    with factory() as session:
+        doc = session.get(Document, document_id)
+        if doc is None:
+            raise HTTPException(404, "El documento no existe")
+        fields = DocumentStats.model_fields
+        return DocumentDetail(
+            id=doc.id, title=doc.title, source_type=doc.source_type, filename=doc.filename,
+            page_count=doc.page_count, stats=DocumentStats(**{k: v for k, v in doc.stats.items() if k in fields}),
+            created_at=_utc(doc.created_at), job_status=_latest_jobs(session).get(doc.id),
+        )  # fmt: skip

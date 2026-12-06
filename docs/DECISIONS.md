@@ -141,7 +141,7 @@ Detalle y tablas en `reports/day3/RESULTS.md`. Dataset: 3,393 oraciones reales d
 - **Pliegues:** con el umbral de casi duplicado en 0.95 (sin fuga) un grupo de 1,158 oraciones queda en un solo pliegue (1,271 oraciones contra ≈ 530 en los demás). Con 0.96 hay 2.3 % de filas con vecino en otro pliegue; se mantuvo 0.95.
 - **Atención:** resultado negativo (pesos casi uniformes; posiblemente los tokens de e5 ya llevan el contexto de toda la oración). Sintéticos: AUC ≈ 0.99 contra reales. Las banderas reproducen parte del criterio de etiquetado: la medida independiente es la prueba revisada a mano (0 de 180 etiquetas revisadas).
 - **Hipótesis sin probar:** escalar la entrada de la red (los 384 valores de e5 normalizado son pequeños frente a las banderas 0/1) podría acercarla a LR; no se corrió porque quedaba fuera de la lista acordada.
-- **Pendiente de decidir (día 4):** qué contiene lo que se envía a Gemini cuando un fragmento pasa el filtro. §15.1 dice que solo las oraciones no filtradas, cada una con su clase como pista; la descripción de "Uso dentro del sistema" dice que el fragmento completo, para que montos y vigencias lleguen como contexto de la regla vecina. La implementación solo marca `chunks.sent_to_llm`; no depende de esa elección.
+- **Decidido (día 4):** cuando un fragmento pasa el filtro se envía completo a Gemini, con la clase predicha de cada oración como pista (§15.1).
 
 ### Uso dentro del sistema
 
@@ -234,6 +234,9 @@ La tabla de tipos permitidos es inicial; se ajusta si los datos lo piden.
 
 - **RAG:** embedding de `query: <pregunta>` → top-k fragmentos de ChromaDB + nodos vinculados y sus vecinos a 1 salto → Gemini responde solo con ese contexto y cita `[documento, p. N]`. Si no hay evidencia, lo dice.
 - **Estructurales:** recorrido del grafo (BFS con profundidad configurable) para "qué depende de esto" y "qué se afecta si cambia esto".
+  - **Dirección** (propuesta del día 5, a validar por el dueño): en las 7 relaciones el origen actúa sobre el destino o lo necesita, así que `dependents` sigue las relaciones que **llegan** al nodo (quien lo requiere, sus partes, los procesos que involucran a un actor) y `affected` las que **salen** (lo que limita, dispara, modifica o precede).
+  - No se recorren las relaciones `REJECTED`; las `PROPOSED` sí, porque casi todo el grafo empieza así.
+  - Profundidad por defecto 2, máximo 5. Cada nodo aparece una vez, con su distancia mínima, el camino de ids y el tipo de la última relación.
 
 ## 9. Fuentes de datos
 
@@ -371,7 +374,7 @@ PDFs escaneados, tablas, .docx, detección de contradicciones, actualización au
 
 Huecos detectados al preparar la base y la decisión tomada. Si alguna se contradice con los resultados, se cambia aquí primero.
 
-1. **Filtro por oración vs. extracción por fragmento.** El fragmento que se envía a Gemini contiene solo las oraciones no filtradas, cada una con su clase predicha como pista. Si no queda ninguna, el fragmento se omite. La cita se verifica contra el texto realmente enviado. RAG usa el fragmento completo.
+1. **Filtro por fragmento, extracción por fragmento completo** (cambiado el 3 de diciembre de 2026, día 4; antes: "solo las oraciones no filtradas"). El filtro decide por fragmento (§3, punto 7 de "Decisiones del día 3"): si `chunks.sent_to_llm = false`, el fragmento no se envía. Si pasa, se envía **completo**, con cada oración numerada y su clase predicha como pista (las de ruido van como `OTHER`), para que montos, plazos y vigencias lleguen como contexto de la regla vecina. La cita se verifica contra el texto completo del fragmento. RAG usa el mismo fragmento completo. **Por qué:** quitar oraciones `OTHER` deja reglas sin sus valores concretos y la diferencia de costo es chica (el filtro solo omite ≈ 8 % de fragmentos).
 2. **Nodo DOCUMENT.** Gemini no lo extrae. Es la fila de `documents`; el vínculo con los nodos va por las evidencias. `/graph` puede pintarlo como nodo raíz sintético.
 3. **Estado de validación.** En el MVP solo las relaciones tienen `status`; los nodos no.
 4. **Clases y relaciones.** Manda este documento sobre la spec: ENTITY es solo tipo de nodo (no clase del clasificador); CONCEPT se absorbe en ENTITY; las 8 relaciones de la spec se sustituyen por las 7 del §6.
@@ -380,7 +383,7 @@ Huecos detectados al preparar la base y la decisión tomada. Si alguna se contra
 7. **Rutas en disco** (relativas a `backend/`): `data/raw` (PDFs descargados), `data/uploads`, `data/cache/llm`, `storage/sqlite`, `storage/chroma`, `storage/embeddings` (`sentences.npy` + `sentences_index.json`, regenerables con `scripts/build_embeddings.py`; `tokens.npy`, `tokens_mask.npy` y `tokens_ids.npy` con los estados por token en float16, con `scripts/build_token_embeddings.py`), `datasets/`, `trained_models/`, `reports/`.
 8. **Acceso a SQLite.** SQLAlchemy 2.x con `create_all`; sin Alembic.
 9. **ChromaDB.** Dos colecciones, `chunks` y `nodes`, espacio coseno, embeddings calculados por nosotros (no por Chroma).
-10. **API.** `POST /documents` y `POST /documents/text` devuelven `{document_id, job_id}`. Errores en el formato de FastAPI (`{"detail": ...}`). `document_id` es opcional en `/graph` (sin él, grafo completo). Tamaño máximo de PDF: 20 MB.
+10. **API.** `POST /documents` y `POST /documents/text` devuelven `{document_id, job_id}`. Errores en el formato de FastAPI (`{"detail": ...}`). `document_id` es opcional en `/graph` (sin él, grafo completo). Tamaño máximo de PDF: 20 MB. Texto pegado: máximo 2 MB en UTF-8 (413 si pasa); título: máximo 300 caracteres (422). (Aprobado por el dueño el 3 de diciembre de 2026.) **Reintentar y borrar** (aprobado el 3 de diciembre de 2026): `POST /documents/{id}/retry` vuelve a procesar el documento con su fuente guardada (`data/uploads/<id>.pdf`, o `<id>.txt` para el texto pegado, que desde ahora también se guarda); 409 si su último job sigue `pending` o `processing`, o si no hay fuente guardada. `DELETE /documents/{id}` borra el documento, sus oraciones, fragmentos, jobs y evidencias, los nodos y relaciones que se quedan sin evidencia, sus vectores en Chroma y el archivo subido; 409 mientras se procesa cualquier documento (el grafo es compartido). **Sin autenticación** en el MVP: la API se usa en la red local de la demo (decisión del dueño).
 11. **CSV de prueba.** Columnas `id, domain, text, gemini_label, human_label`, para poder unirlo de vuelta al JSONL.
 12. **Configuración.** `GEMINI_MODEL`, `GEMINI_MODEL_LABEL` y `GEMINI_MODEL_GENERATE` los elige el usuario en `.env` (ejemplos: `gemini-3.5-flash-lite`, `gemini-3.5-flash`; `gemini-2.5-flash` ya no está disponible para cuentas nuevas); `GEMINI_RPM=10` por defecto.
 13. **Métricas vs. modelo final.** Las métricas reportadas salen siempre del modelo entrenado sin los dominios de prueba. El reentrenamiento con todo solo produce el modelo que se usa en la app.

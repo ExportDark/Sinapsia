@@ -7,6 +7,7 @@ Input: e5 embedding (384) + lexical flags (17); output: probabilities over the 5
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -34,8 +35,11 @@ def build_head(config: dict, in_dim: int) -> nn.Module:
 
 
 def flags_version() -> str:
-    """Hash of the lexical flags source: the classifier was trained with exactly these flags."""
-    return hashlib.sha256(Path(lexical.__file__).read_bytes()).hexdigest()[:12]
+    """Hash of what the lexical flags compute (names, regex sources and regex options, in order): the classifier
+    was trained with exactly these flags. It hashes the patterns, not the file, so comments or formatting in
+    lexical.py do not invalidate the model; changing a pattern does (retrain)."""
+    spec = [[name, pattern.pattern, int(pattern.flags)] for name, pattern in lexical.FLAGS.items()]
+    return hashlib.sha256(json.dumps(spec, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
 
 
 class SentenceClassifier:

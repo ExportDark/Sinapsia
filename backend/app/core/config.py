@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     gemini_model_generate: str = "gemini-3.5-flash-lite"  # synthetic sentences
     gemini_rpm: int = 10
 
+    # API: origins allowed by CORS, comma-separated ("*" = any). The Android app does not need it; a browser does.
+    cors_origins: str = "*"
+
     # Reproducibility (CLAUDE.md: fixed seeds in ML).
     seed: int = 42
 
@@ -36,6 +39,27 @@ class Settings(BaseSettings):
     datasets_dir: Path = BACKEND_DIR / "datasets"
     trained_models_dir: Path = BACKEND_DIR / "trained_models"
     reports_dir: Path = BACKEND_DIR / "reports"
+
+    @field_validator(
+        "data_dir",
+        "raw_dir",
+        "uploads_dir",
+        "llm_cache_dir",
+        "sqlite_path",
+        "chroma_dir",
+        "datasets_dir",
+        "trained_models_dir",
+        "reports_dir",
+    )
+    @classmethod
+    def _relative_to_backend(cls, value: Path) -> Path:
+        """A relative path in .env (e.g. SQLITE_PATH=storage/sqlite/x.db) is relative to backend/, not to the
+        folder the command runs from."""
+        return value if value.is_absolute() else BACKEND_DIR / value
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def llm_configured(self) -> bool:

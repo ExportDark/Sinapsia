@@ -26,7 +26,7 @@ PDF o texto pegado
   → segmentación             oraciones (+ unidades de lista) y chunks de ~800–1,200 caracteres
   → embeddings (e5)          "passage: <texto>", 384 dims, normalizados
   → clasificador (MLP)       RULE | CONDITION | PROCESS | EXCEPTION | OTHER
-  → filtro (por fragmento)   se omite un fragmento solo si TODAS sus oraciones son OTHER con confianza ≥ umbral (0.6 inicial)
+  → filtro (por fragmento)   se omite un fragmento solo si TODAS sus oraciones son ruido u OTHER con probabilidad ≥ umbral (0.80, en classifier_v1.pt)
   → extracción (Gemini)      por chunk, con la clase predicha como pista
   → motor de conocimiento    verificar evidencia → validar tipos → fusionar nodos → 2.ª pasada
   → SQLite + ChromaDB
@@ -50,7 +50,7 @@ Los porcentajes son orientativos; se ajustan al implementar.
 
 - **Embeddings antes de clasificar**: son la entrada de la red y se reutilizan para Chroma.
 - **El filtro nunca pierde reglas en dominios desconocidos**: solo se omiten los fragmentos cuyas oraciones son todas `OTHER` con alta confianza; todo lo demás va a Gemini (los montos y vigencias llegan como contexto de la regla vecina). Lo peor que pasa es perder ahorro.
-- **Filtro por oración, extracción por chunk** (DECISIONS §15.1): al chunk enviado a Gemini se le quitan las oraciones filtradas y cada oración restante lleva su clase como pista. Si no queda ninguna, el chunk no se envía. La cita se verifica contra ese texto. RAG usa el chunk completo.
+- **Filtro por fragmento, extracción por fragmento completo** (DECISIONS §15.1): si el fragmento pasa el filtro se envía completo, con cada oración numerada y su clase predicha como pista. La cita se verifica contra el texto completo del fragmento. RAG usa el mismo fragmento.
 - **LLM detrás de una interfaz** (`LLMProvider`): `label_batch`, `generate_synthetic`, `extract_chunk`, `relate_pair`, `answer_question`. Salida con esquema JSON validada con Pydantic, reintentos con backoff, caché en disco por hash (modelo + prompt), límite de RPM.
 - **La similitud no crea relaciones**: la 2.ª pasada propone pares con coseno ≥ 0.80 (top-k por nodo, tope de pares) y Gemini decide si hay relación, con evidencia de ambos lados. Todo entra como `PROPOSED`.
 - **Fusión de nodos**: mismo tipo y (`normalized_name` igual o coseno ≥ 0.92 sobre nombre + descripción). Se conservan alias y evidencias.

@@ -60,6 +60,7 @@ python scripts/train_nn.py select       # puntaje, ganador y ensamble de 3 semil
 python scripts/build_classifier.py      # entrena el ensamble final, umbral por fragmento -> trained_models/classifier_v1.pt
 python scripts/ingest_corpus.py --classify   # ingesta y además clasifica oraciones y filtra fragmentos (chunks.sent_to_llm)
 python scripts/day3_report.py           # reports/day3/RESULTS.md
+python scripts/day4_e2e.py [--source ID]  # un PDF por el pipeline completo (Gemini Lite + caché) -> reports/day4/e2e_ID.md
 ```
 Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 
@@ -72,7 +73,7 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC.
 - **Código, identificadores y commits en inglés. Docs y textos de la app en español.**
 - **Toda salida del LLM se valida con Pydantic** antes de usarse; si no valida, se reintenta o se descarta y se cuenta.
 - **No crear módulos que el MVP no use.** Nada de carpetas o abstracciones "por si acaso".
-- **Ruido:** `is_noise(text, *, is_list_unit=False)` (`services/ingestion/noise.py`) es la única función de ruido: la usan igual la preparación del dataset y la inferencia. Marca (`sentences.is_noise`), nunca borra. Las oraciones con ruido no se etiquetan ni entran a train/val/test.
+- **Ruido:** `is_noise(text, *, is_list_unit=False, list_intro=None)` (`services/ingestion/noise.py`) es la única función de ruido: la usan igual la preparación del dataset y la inferencia. Marca (`sentences.is_noise`), nunca borra. Las oraciones con ruido no se etiquetan ni entran a train/val/test.
 - Semillas fijas en todo lo de ML (`settings.seed`, por defecto 42): splits, muestreos, init, DataLoader.
 - Todo lo generado por IA entra como `PROPOSED`. La similitud semántica nunca crea una relación por sí sola.
 - Toda relación guarda su evidencia (cita textual, chunk, documento, página); la cita se verifica contra el fragmento.

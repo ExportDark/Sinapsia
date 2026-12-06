@@ -4,6 +4,8 @@ Usage (from backend/):  python scripts/download_sources.py
 
 - Saves to data/raw/<split>/<domain>/<id>.pdf; skips files that already exist.
 - Records id, url, sha256, bytes, pages, text chars and date in data/raw/manifest.json.
+- If a source already had a sha256 in the versioned manifest and the PDF differs, it is reported and counted as a
+  failure, and the manifest keeps the old entry (with `sha256_local`): the labels are tied to the old PDF.
 - Never looks for substitutes: a failed source is reported and left for the user to decide.
 """
 
@@ -94,6 +96,7 @@ def main() -> int:
 
     rows: list[dict] = []
     hard_failures = 0
+    sha_mismatches: list[str] = []
     for src in sources:
         sid, url = src["id"], src["url"]
         dest = raw_dir / src["split"] / src["domain"] / f"{sid}.pdf"
@@ -112,18 +115,25 @@ def main() -> int:
                 status += " / SIN TEXTO"
                 hard_failures += 1
             prev = manifest.get(sid, {})
-            manifest[sid] = {
-                "id": sid,
-                "url": url,
-                "split": src["split"],
-                "domain": src["domain"],
-                "path": dest.relative_to(BACKEND_DIR).as_posix(),
-                **info,
-                "status": status,
-                "downloaded_at": prev.get("downloaded_at")
-                if status.startswith("existente") and prev.get("downloaded_at")
-                else datetime.now(UTC).isoformat(timespec="seconds"),
-            }
+            if sha_changed(prev, info):
+                status += " / SHA256 DISTINTO"
+                hard_failures += 1
+                sha_mismatches.append(sid)
+                # keep the versioned entry: the labels were made on that PDF, not on this one
+                manifest[sid] = {**prev, "sha256_local": info["sha256"], "status": status}
+            else:
+                manifest[sid] = {
+                    "id": sid,
+                    "url": url,
+                    "split": src["split"],
+                    "domain": src["domain"],
+                    "path": dest.relative_to(BACKEND_DIR).as_posix(),
+                    **info,
+                    "status": status,
+                    "downloaded_at": prev.get("downloaded_at")
+                    if status.startswith("existente") and prev.get("downloaded_at")
+                    else datetime.now(UTC).isoformat(timespec="seconds"),
+                }
             row.update(pages=info["pages"], text_chars=info["text_chars"], status=status)
         except Exception as exc:  # report, never substitute
             reason = f"{exc}"
@@ -149,7 +159,20 @@ def main() -> int:
         f"\nManifest: {manifest_path.relative_to(BACKEND_DIR).as_posix()} "
         f"({len(manifest)} entradas). Fallos: {hard_failures}"
     )
+    if sha_mismatches:
+        print(
+            f"\nAVISO: {len(sha_mismatches)} PDF no coinciden con el sha256 del manifiesto versionado "
+            f"({', '.join(sha_mismatches)}). La fuente cambió desde que se etiquetó: las etiquetas de "
+            "data/labels/ van por número de oración y podrían caer en otra oración. Avisa al dueño antes de "
+            "ingerir o reconstruir el dataset."
+        )
     return 1 if hard_failures else 0
+
+
+def sha_changed(prev: dict, info: dict) -> bool:
+    """True if the manifest already had a sha256 for this source and the file on disk has a different one."""
+    expected = prev.get("sha256")
+    return expected is not None and expected != info["sha256"]
 
 
 if __name__ == "__main__":

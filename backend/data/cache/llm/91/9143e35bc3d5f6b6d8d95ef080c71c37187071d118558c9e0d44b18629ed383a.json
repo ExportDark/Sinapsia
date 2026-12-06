@@ -1,0 +1,76 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": false
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La regla sobre el valor curricular y duración se aplica directamente a la entidad Residencia Profesional.",
+      "confidence": 0.9,
+      "quote_a": "La Residencia Profesional es una estrategia educativa de carácter curricular",
+      "quote_b": "El valor curricular para la Residencia Profesional es de 10 créditos"
+    },
+    {
+      "pair": 12,
+      "related": false
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "El proceso de promoción involucra directamente a la entidad Residencia Profesional.",
+      "confidence": 0.9,
+      "quote_a": "Es responsable de promover los proyectos de Residencia Profesional",
+      "quote_b": "La Residencia Profesional es una estrategia educativa de carácter curricular"
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

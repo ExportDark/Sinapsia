@@ -11,7 +11,7 @@ from typing import Protocol
 
 import numpy as np
 import pymupdf
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models import Chunk, Document, Sentence
@@ -105,23 +105,24 @@ def save_ingested(
     document_id: str | None = None,
     extra_stats: dict | None = None,
 ) -> Document:
-    """Persist a result. If `document_id` already exists it is replaced (idempotent re-ingestion)."""
+    """Persist a result. If `document_id` already exists its sentences and chunks are replaced (idempotent
+    re-ingestion); the document row itself is kept, so its jobs survive. The evidences of the old chunks go with
+    them (ON DELETE CASCADE); the knowledge engine removes the nodes and relations left without evidence."""
     doc_id = document_id or str(uuid.uuid4())
     namespace = uuid.UUID(doc_id)
-    existing = session.get(Document, doc_id)
-    if existing is not None:
-        session.delete(existing)
-        session.flush()
-
-    doc = Document(
-        id=doc_id,
-        title=result.title,
-        source_type=result.source_type,
-        filename=result.filename,
-        page_count=result.page_count,
-        stats={**result.stats, **(extra_stats or {})},
-    )
-    session.add(doc)
+    doc = session.get(Document, doc_id)
+    if doc is not None:
+        session.execute(delete(Sentence).where(Sentence.document_id == doc_id))
+        session.execute(delete(Chunk).where(Chunk.document_id == doc_id))
+        session.expire(doc, ["sentences", "chunks"])
+    else:
+        doc = Document(id=doc_id)
+        session.add(doc)
+    doc.title = result.title
+    doc.source_type = result.source_type
+    doc.filename = result.filename
+    doc.page_count = result.page_count
+    doc.stats = {**result.stats, **(extra_stats or {})}
     session.flush()
     flags = noise_flags(result.units)
     session.add_all(

@@ -1,0 +1,154 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Los textos tratan sobre cancelaciones y causas justificadas de proyectos pero no establecen una relación operativa directa entre ambos fragmentos.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 2,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "A menciona una regla sobre la residencia y B la define, pero no hay una relación directa de requerimiento o restricción entre ellos en el texto normativo.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 3,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Aunque ambos hablan de la residencia profesional, no existe una relación directa descrita en los fragmentos que vincule la regla de única ocasión con los requisitos.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 4,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre actores y procesos del instituto pero no se relacionan directamente en el contexto.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 5,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No se establece una relación directa entre cursar por única ocasión y la residencia en el extranjero.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 6,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Son menciones a diferentes autoridades sin relación directa entre sí en los extractos.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 7,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre obligaciones de reinscripción e informes, pero no están directamente relacionados.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 8,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "La determinación de asesores y la calificación por asesores externos son conceptos distintos sin una conexión directa de dependencia en los textos.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 9,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "El nombramiento de un nuevo asesor y la autorización del proyecto son eventos normativos independientes en los fragmentos proporcionados.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 10,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "La promoción de convenios y los requisitos generales no tienen un vínculo directo explícito en los fragmentos.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 11,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "El nombramiento de nuevo asesor y el periodo de asignación son independientes en el texto.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 12,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "La determinación del número de asesores no está conectada directamente con la entrega del informe semestral en estos fragmentos.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 13,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Las actividades de asesoría y los requisitos de ingreso no muestran una relación directa en el texto.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 14,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Describen funciones administrativas generales sin una relación de dependencia directa entre ambas partes.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 15,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "La promoción de proyectos generales y la residencia en el extranjero son temas separados sin conexión directa.",
+      "confidence": 0.1,
+      "quote_a": "",
+      "quote_b": ""
+    }
+  ]
+}

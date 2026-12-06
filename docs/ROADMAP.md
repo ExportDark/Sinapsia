@@ -45,18 +45,24 @@
 - [x] `reports/day3/RESULTS.md` (metas de §12 no cumplidas: 0.664 en dominio, 0.420 fuera de dominio con etiquetas de Claude)
 
 ## Día 4 — Extracción y motor de conocimiento
-- [ ] Extracción estructurada por chunk con atributos
-- [ ] Verificación de evidencia (rapidfuzz ≥ 0.9)
-- [ ] Validación de tipos y fusión de nodos (coseno ≥ 0.92)
-- [ ] Segunda pasada entre chunks (coseno ≥ 0.80, top‑k, tope de pares)
-- [ ] Jobs asíncronos con estado y avance
-- [ ] `POST /documents`, `POST /documents/text`, `GET /jobs/{id}`
+- [x] Decisión: el fragmento que pasa el filtro va completo a Gemini, con la clase de cada oración como pista (DECISIONS §15.1)
+- [x] Tablas `nodes`, `relations`, `evidences` y `jobs`
+- [x] Extracción estructurada por chunk con atributos (`extract_chunk`, varios fragmentos por llamada)
+- [x] Verificación de evidencia (rapidfuzz ≥ 0.9)
+- [x] Validación de tipos y fusión de nodos (coseno ≥ 0.92)
+- [x] Segunda pasada entre chunks (coseno ≥ 0.80, top‑k, tope de pares)
+- [x] Jobs asíncronos con estado y avance
+- [x] `POST /documents`, `POST /documents/text`, `GET /jobs/{id}`
+- [x] Prueba de punta a punta con `tecnm_cap12_residencia` y Lite (`python scripts/day4_e2e.py`): `reports/day4/e2e_tecnm_cap12_residencia.md`. 56 nodos y 25 relaciones (22 `INVOLVES`); 15.6 % de relaciones descartadas por cita inexistente. Pendiente de decidir: casi todas son `INVOLVES`, la confianza siempre sale 1.00 y hubo una fusión equivocada ("Director(a) del Instituto" con "Director General del TecNM")
+- [ ] Partir los ~12 fragmentos de más de 512 tokens (se truncan al generar su embedding)
 
 ## Día 5 — Consultas, cierre del backend, inicio de Android
-- [ ] RAG con referencias `[documento, p. N]`
-- [ ] Recorridos del grafo (`/nodes/{id}/impact`)
-- [ ] Endpoints `/graph`, `/nodes`, `/relations` (+ PATCH), `/documents`, `/ask`
-- [ ] API congelada en `API_CONTRACT.md`
+- [x] RAG con referencias `[documento, p. N]` (citas verificadas; sin cita verificada, "sin evidencia")
+- [x] Recorridos del grafo (`/nodes/{id}/impact`; dirección propuesta en DECISIONS §8, a validar)
+- [x] Endpoints `/graph`, `/nodes`, `/relations` (+ PATCH), `/documents`, `/ask`
+- [x] CORS configurable (`CORS_ORIGINS`) y acceso desde el celular documentado en `API_CONTRACT.md`
+- [ ] API congelada en `API_CONTRACT.md` (pendiente de la aprobación del dueño)
+- [ ] Prueba con 5 preguntas sobre la residencia y 3 sobre otros documentos en `reports/day5/` (necesita la API key y la prueba del día 4)
 - [ ] Proyecto Android: Retrofit, navegación, URL configurable
 
 ## Día 6 — App Android
