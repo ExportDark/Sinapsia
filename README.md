@@ -28,7 +28,7 @@ Las decisiones del proyecto viven en [`docs/DECISIONS.md`](docs/DECISIONS.md) y 
 - **Python 3.11 o 3.12** (el 3.14 puede no tener ruedas de PyTorch). CI usa 3.11.
 - Git.
 - Una **API key de Gemini** que te comparte ExportDark por mensaje privado (ver [`CONTRIBUTING.md`](CONTRIBUTING.md)). Sin ella funcionan la API, la ingesta y todos los tests; solo no podrás llamar a Gemini.
-- Android Studio, solo para la app (a partir del día 5).
+- Android Studio, solo para la app (trae el JDK que usa Gradle).
 
 ## Instalación
 
@@ -67,6 +67,22 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 - API: http://localhost:8000 · documentación interactiva: http://localhost:8000/docs · salud: http://localhost:8000/health
 - Desde el emulador Android: `http://10.0.2.2:8000`. Desde un celular: la IP local de tu PC.
+
+## App Android
+
+El proyecto está en `android/Sinapsia/`. Lo más simple es abrir esa carpeta en Android Studio y darle Run. Desde la terminal (PowerShell):
+
+```powershell
+cd android\Sinapsia
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew assembleDebug        # APK en app\build\outputs\apk\debug\app-debug.apk
+.\gradlew testDebugUnitTest    # pruebas unitarias
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+- **Ajustes** (engrane): URL del backend. Emulador: `http://10.0.2.2:8000`. Celular: `http://<IP de la PC>:8000`, en la misma red Wi-Fi y con la API corriendo con `--host 0.0.0.0` (ver `docs/API_CONTRACT.md`).
+- **Modo demo**: datos de ejemplo de la residencia (TecNM cap. 12) sin backend ni API key, para probar las pantallas.
+- Pantallas: Documentos (subir PDF o pegar texto; reintentar los que fallaron y borrar, con los endpoints de `feature/api-fixes`), Procesamiento, Grafo (toca un nodo o una flecha), Detalle con aceptar/rechazar y Preguntas con referencias.
 
 ## Tests y calidad
 
@@ -109,7 +125,7 @@ backend/
   scripts/                      descarga, ingesta, piloto de etiquetado
   tests/                        pytest
   reports/  datasets/  trained_models/
-android/Sinapsia/               app (a partir del día 5)
+android/Sinapsia/               app Android (Kotlin + Compose; grafo con Cytoscape.js en WebView)
 ```
 
 **No se versionan** (se regeneran o son pesados): `backend/.env`, PDFs en `data/raw/`, `data/uploads/`, la base SQLite y ChromaDB (`storage/`), modelos de Hugging Face, entornos virtuales y archivos del IDE.

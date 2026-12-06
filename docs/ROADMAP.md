@@ -63,14 +63,17 @@
 - [x] CORS configurable (`CORS_ORIGINS`) y acceso desde el celular documentado en `API_CONTRACT.md`
 - [ ] API congelada en `API_CONTRACT.md` (pendiente de la aprobación del dueño)
 - [ ] Prueba con 5 preguntas sobre la residencia y 3 sobre otros documentos en `reports/day5/` (necesita la API key y la prueba del día 4)
-- [ ] Proyecto Android: Retrofit, navegación, URL configurable
+- [x] Proyecto Android: Retrofit, navegación, URL configurable
 
 ## Día 6 — App Android
-- [ ] Pantalla Documentos (subir PDF / pegar texto)
-- [ ] Pantalla Procesamiento (avance)
-- [ ] Pantalla Grafo (Cytoscape.js en WebView, asset local, puente JS → Kotlin)
-- [ ] Pantalla Detalle (evidencia, aceptar/rechazar)
-- [ ] Pantalla Preguntas (chat con referencias)
+- [x] Pantalla Documentos (subir PDF / pegar texto)
+- [x] Pantalla Procesamiento (avance)
+- [x] Pantalla Grafo (Cytoscape.js en WebView, asset local, puente JS → Kotlin)
+- [x] Pantalla Detalle (evidencia, aceptar/rechazar)
+- [x] Pantalla Preguntas (chat con referencias)
+- [x] Ajustes (URL del backend, probar conexión) y modo demo sin backend
+- [x] Probada en el emulador en modo demo (todas las pantallas)
+- [ ] Probada contra el backend real (necesita la API key y la prueba del día 4)
 
 ## Día 7 — Integración
 - [ ] Pruebas en celular real

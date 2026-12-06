@@ -49,9 +49,11 @@ models--*/
 *.onnx
 
 # Android
-android/.gradle/
+android/**/.gradle/
+android/**/.kotlin/
 android/**/build/
-android/local.properties
+android/**/local.properties
+android/**/*.iml
 *.apk
 
 # OS / IDE

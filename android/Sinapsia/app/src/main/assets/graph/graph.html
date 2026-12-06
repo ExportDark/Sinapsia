@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!-- Graph screen (DECISIONS §11): Cytoscape.js packaged as a local asset, no CDN. Kotlin calls renderGraph(json)
+     with the answer of GET /graph; a tap on a node or edge goes back to Kotlin through the "Android" bridge. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+  html, body, #cy { margin: 0; width: 100%; height: 100%; }
+  #empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+           font: 16px sans-serif; color: #777; text-align: center; padding: 24px; }
+</style>
+<script src="cytoscape.min.js"></script>
+</head>
+<body>
+<div id="cy"></div>
+<div id="empty">Este documento todavía no tiene nodos.</div>
+<script>
+  // Same colors as NODE_COLORS in ui/Theme.kt
+  var COLORS = { RULE: "#3366CC", CONDITION: "#E08A00", PROCESS: "#2E9E5B", EXCEPTION: "#CC3344",
+                 ENTITY: "#7A55B3", DOCUMENT: "#666666" };
+  var cy = null;
+
+  // Below this zoom the labels cannot be read on a phone.
+  var MIN_READABLE_ZOOM = 0.75;
+  // A small graph is always shown whole, even with small labels: hiding some of a handful of nodes is worse.
+  var SMALL_GRAPH_NODES = 25;
+
+  // Fit the whole graph; if that leaves the labels too small (a real document has dozens of nodes), zoom to a
+  // readable level centered on the most connected node. Pinch and drag to see the rest.
+  function fitReadable() {
+    if (!cy || cy.nodes().length === 0) { return; }
+    cy.fit(undefined, 30);
+    if (cy.nodes().length <= SMALL_GRAPH_NODES || cy.zoom() >= MIN_READABLE_ZOOM) { return; }
+    var hub = cy.nodes().max(function (n) { return n.degree(false); }).ele;
+    cy.zoom(MIN_READABLE_ZOOM);
+    cy.center(hub);
+  }
+
+  // The WebView can get its final size after the first render: keep the graph fitted to the view.
+  window.addEventListener("resize", function () { if (cy) { cy.resize(); fitReadable(); } });
+
+  function bridge(name, id) {
+    if (window.Android && window.Android[name]) { window.Android[name](id); }
+  }
+
+  // The WebView is opaque (a transparent WebView is not drawn on some devices): Kotlin passes the theme background.
+  function renderGraph(json, dark, background) {
+    document.body.style.background = background;
+    var data = JSON.parse(json);
+    var elements = data.elements || { nodes: [], edges: [] };
+    document.getElementById("empty").style.display = elements.nodes.length ? "none" : "flex";
+    var text = dark ? "#EEEEEE" : "#222222";
+    if (cy) { cy.destroy(); }
+    cy = cytoscape({
+      container: document.getElementById("cy"),
+      elements: elements,
+      style: [
+        { selector: "node", style: {
+            "background-color": function (n) { return COLORS[n.data("type")] || "#999999"; },
+            "label": "data(label)", "color": text, "font-size": 11, "text-wrap": "wrap", "text-max-width": 120,
+            "text-valign": "bottom", "text-margin-y": 4, "width": 26, "height": 26 } },
+        { selector: "node:selected", style: { "border-width": 4, "border-color": "#FFC107" } },
+        { selector: "edge", style: {
+            "curve-style": "bezier", "target-arrow-shape": "triangle", "width": 2,
+            "line-color": "#9E9E9E", "target-arrow-color": "#9E9E9E",
+            "label": "data(type)", "font-size": 8, "color": text, "text-rotation": "autorotate",
+            "text-background-color": background, "text-background-opacity": 0.7 } },
+        { selector: "edge[status = 'PROPOSED']", style: { "line-style": "dashed" } },
+        { selector: "edge[status = 'ACCEPTED']", style: { "line-color": "#2E9E5B", "target-arrow-color": "#2E9E5B", "width": 3 } },
+        { selector: "edge[status = 'REJECTED']", style: { "line-color": "#CC3344", "target-arrow-color": "#CC3344", "opacity": 0.35 } }
+      ],
+      layout: { name: "cose", animate: false, nodeDimensionsIncludeLabels: true, nodeRepulsion: 400000,
+                idealEdgeLength: 110, nodeOverlap: 40, componentSpacing: 80, gravity: 0.5, padding: 30 }
+    });
+    fitReadable();
+    cy.on("tap", "node", function (e) { bridge("onNodeTap", e.target.id()); });
+    cy.on("tap", "edge", function (e) { bridge("onEdgeTap", e.target.id()); });
+  }
+</script>
+</body>
+</html>
