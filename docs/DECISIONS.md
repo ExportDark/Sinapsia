@@ -225,7 +225,10 @@ La tabla de tipos permitidos es inicial; se ajusta si los datos lo piden.
 
 - **Verificación de evidencia:** la cita debe existir en el fragmento (comparación normalizada: minúsculas, sin acentos, espacios colapsados; similitud difusa ≥ 0.9 con rapidfuzz). Si no, se descarta y se cuenta.
 - **Validación de tipos** con la tabla del §6.
-- **Fusión de nodos:** mismo tipo y (`normalized_name` igual o coseno ≥ 0.92 entre embeddings de nombre + descripción) → un solo nodo; se conservan alias y todas las evidencias. Umbral configurable.
+- **Fusión de nodos:** mismo tipo y (`normalized_name` igual, **o** coseno ≥ 0.92 entre embeddings de nombre + descripción **y** compatibilidad léxica) → un solo nodo; se conservan alias y todas las evidencias. Umbral configurable.
+  - **Compatibilidad léxica (7 de diciembre de 2026, dueño):** al menos el 60 % de las palabras con contenido del nombre más corto (sin artículos ni preposiciones, comparadas por sus 5 primeras letras para absorber género y número) deben aparecer en el otro nombre, o en un alias del nodo. Se prueban los candidatos por coseno descendente y se fusiona con el primero que cumple ambas condiciones.
+  - **Por qué:** el coseno de e5 sobre nombres cortos es poco selectivo (cargos y roles distintos salen a 0.90–0.96). Sobre 40 pares etiquetados a mano del grafo del día 4, el coseno ≥ 0.92 solo dejaba pasar 5 de 20 fusiones malas, y subirlo a 0.95 aún dejaba 1 y perdía 8 de 20 buenas; con el coseno en 0.92 más la compatibilidad léxica quedan 0 malas de 20 y 11 de 20 buenas. Se prefiere un duplicado inofensivo a una fusión errónea que mezcla evidencias.
+  - **Límite conocido:** las palabras vacías son las del español; sinónimos sin palabras en común ("Estudiante" y "Residente") ya no se fusionan.
 - **Segunda pasada entre fragmentos:** pares de nodos de fragmentos distintos con coseno ≥ 0.80 (top-k por nodo, tope total de pares); Gemini decide si hay relación y de qué tipo, con evidencia de ambos lados.
 - **La similitud nunca crea una relación por sí sola.**
 - Todo lo generado por IA entra como `PROPOSED`.

@@ -10,7 +10,13 @@ from sqlalchemy.orm import Session
 from app.core.database import create_db_engine, init_db
 from app.models import Chunk, Document, Evidence, Node, Relation
 from app.schemas.extraction import FragmentExtraction
-from app.services.ai.knowledge.engine import ChunkContext, NodeIndex, build_graph, remove_orphans
+from app.services.ai.knowledge.engine import (
+    ChunkContext,
+    NodeIndex,
+    build_graph,
+    lexically_compatible,
+    remove_orphans,
+)
 from app.services.ai.knowledge.evidence import quote_page, verify_quote
 from app.services.ai.knowledge.ontology import ALLOWED, relation_allowed
 
@@ -163,6 +169,43 @@ def test_similar_vectors_of_the_same_type_fuse_and_record_the_alias(session) -> 
     result = build_graph(session, [_ctx()], {"c1": _extraction([RULE, alias])}, embedder, NodeIndex())
     node = session.scalars(select(Node)).one()
     assert node.aliases == ["Inscripción ordinaria"] and result.stats["nodes_merged"] == 1
+
+
+def test_similar_vectors_with_unrelated_names_do_not_fuse(session) -> None:
+    embedder = FakeEmbedder({"Alumno": 1, "Coordinación": 1})  # e5 puts different roles close together
+    coordinacion = {"id": "E5", "type": "ENTITY", "name": "Coordinación", "quote": "La Coordinación"}
+    result = build_graph(session, [_ctx()], {"c1": _extraction([ALUMNO, coordinacion])}, embedder, NodeIndex())
+    assert len(session.scalars(select(Node)).all()) == 2 and result.stats["nodes_merged"] == 0
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ("Extracción de nodos y relaciones en JSON por Gemini", "Extracción de nodos y relaciones por Gemini"),
+        ("Gemini", "API de Gemini"),
+        ("Inscripción en periodo ordinario", "Inscripción ordinaria"),  # gender: ordinario / ordinaria
+        ("Requisitos para realizar la Residencia Profesional", "Realización de la Residencia Profesional"),
+        ("Truncamiento de fragmentos largos", "Truncamiento de fragmentos al calcular embedding"),  # 2 of 3 words
+    ],
+)
+def test_names_that_share_most_of_their_words_are_lexically_compatible(a: str, b: str) -> None:
+    assert lexically_compatible(a, b) and lexically_compatible(b, a)
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ("Director General del TecNM", "Director del Instituto"),
+        ("Jefe de Departamento Académico", "Asesor interno"),
+        ("Subdirección Académica", "Departamento Académico"),
+        ("Solicitante", "Analista"),
+        ("Comité de Ética", "Comité Académico del Instituto"),
+        ("", "Analista"),  # no content words
+        ("de la", "de la"),
+    ],
+)
+def test_names_of_different_roles_are_not_lexically_compatible(a: str, b: str) -> None:
+    assert not lexically_compatible(a, b)
 
 
 def test_similar_vectors_of_different_types_do_not_fuse(session) -> None:

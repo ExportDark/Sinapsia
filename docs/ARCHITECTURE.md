@@ -53,7 +53,7 @@ Los porcentajes son orientativos; se ajustan al implementar.
 - **Filtro por fragmento, extracción por fragmento completo** (DECISIONS §15.1): si el fragmento pasa el filtro se envía completo, con cada oración numerada y su clase predicha como pista. La cita se verifica contra el texto completo del fragmento. RAG usa el mismo fragmento.
 - **LLM detrás de una interfaz** (`LLMProvider`): `label_batch`, `generate_synthetic`, `extract_chunk`, `relate_pair`, `answer_question`. Salida con esquema JSON validada con Pydantic, reintentos con backoff, caché en disco por hash (modelo + prompt), límite de RPM.
 - **La similitud no crea relaciones**: la 2.ª pasada propone pares con coseno ≥ 0.80 (top-k por nodo, tope de pares) y Gemini decide si hay relación, con evidencia de ambos lados. Todo entra como `PROPOSED`.
-- **Fusión de nodos**: mismo tipo y (`normalized_name` igual o coseno ≥ 0.92 sobre nombre + descripción). Se conservan alias y evidencias.
+- **Fusión de nodos**: mismo tipo y (`normalized_name` igual, o coseno ≥ 0.92 sobre nombre + descripción con compatibilidad léxica de los nombres; DECISIONS §7). Se conservan alias y evidencias.
 - **Evidencia verificada**: la cita debe existir en el chunk (normalizada y con similitud difusa ≥ 0.9, rapidfuzz). Si no, se descarta y se cuenta.
 
 ## Consultas

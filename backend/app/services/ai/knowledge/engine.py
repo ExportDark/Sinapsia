@@ -1,14 +1,16 @@
 """Knowledge engine (DECISIONS §7): from validated extractions to nodes, relations and evidences in SQLite.
 
 For each chunk: quotes are verified against the whole chunk text, relation types against the table of §6, and
-each element is fused with an existing node of the same type when the normalized name is equal or the cosine
-of "name. description" is >= 0.92. Aliases, attributes and every evidence are kept. Everything enters as
-PROPOSED. Similarity alone never creates a relation: relations only come from the LLM, with a quote.
+each element is fused with an existing node of the same type when the normalized name is equal, or the cosine
+of "name. description" is >= 0.92 and the names share enough words (`lexically_compatible`, DECISIONS §7: the
+cosine of e5 on short names alone merges different roles). Aliases, attributes and every evidence are kept.
+Everything enters as PROPOSED. Similarity alone never creates a relation: relations only come from the LLM, with a quote.
 
 Chroma is not touched here: the caller loads the node vectors into a `NodeIndex` and stores the new ones."""
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections import Counter
 from collections.abc import Sequence
@@ -27,6 +29,27 @@ from .evidence import QUOTE_THRESHOLD, quote_page, verify_quote
 from .ontology import relation_allowed
 
 FUSION_THRESHOLD = 0.92
+LEXICAL_MIN = 0.6  # share of the shorter name's content words found in the other name (DECISIONS §7)
+FUSION_CANDIDATES = 5  # nodes above the threshold that are checked for lexical compatibility, best cosine first
+STOPWORDS = frozenset("de del la el los las y o u e en a al por para con un una que se su sus".split())
+_WORD = re.compile(r"\w+")
+
+
+def _content_words(name: str) -> list[str]:
+    return [w for w in _WORD.findall(normalize_text(name)) if w not in STOPWORDS]
+
+
+def lexically_compatible(a: str, b: str, minimum: float = LEXICAL_MIN) -> bool:
+    """True when at least `minimum` of the shorter name's content words appear in the other name.
+
+    Words match by their first 5 letters, which absorbs gender and number ("ordinario"/"ordinaria"). Names with no
+    content word never match here; equal normalized names are fused earlier, without this check."""
+    words_a, words_b = _content_words(a), _content_words(b)
+    short, long_ = (words_a, words_b) if len(words_a) <= len(words_b) else (words_b, words_a)
+    if not short:
+        return False
+    found = sum(1 for w in short if any(w[:5] == other[:5] for other in long_))
+    return found / len(short) >= minimum
 
 
 class Embedder(Protocol):
@@ -63,13 +86,15 @@ class NodeIndex:
         self.types = [self.types[i] for i in keep]
         self.vectors = self.vectors[keep]
 
-    def best(self, node_type: str, vector: np.ndarray) -> tuple[str | None, float]:
+    def candidates(self, node_type: str, vector: np.ndarray, threshold: float, limit: int) -> list[str]:
+        """Ids of the nodes of `node_type` with cosine >= `threshold`, best first, at most `limit`."""
         mask = np.array([t == node_type for t in self.types], dtype=bool)
         if not mask.any():
-            return None, 0.0
+            return []
+        ids = [nid for nid, m in zip(self.ids, mask) if m]
         scores = self.vectors[mask] @ np.asarray(vector, dtype=np.float32)
-        i = int(scores.argmax())
-        return [nid for nid, m in zip(self.ids, mask) if m][i], float(scores[i])
+        order = np.argsort(-scores)[:limit]
+        return [ids[i] for i in order if scores[i] >= threshold]
 
 
 @dataclass
@@ -103,8 +128,11 @@ def _find_node(session: Session, index: NodeIndex, element: ExtractedElement, ve
     ).first()
     if same_name is not None:
         return same_name
-    node_id, score = index.best(element.type.value, vector)
-    return session.get(Node, node_id) if node_id is not None and score >= threshold else None
+    for node_id in index.candidates(element.type.value, vector, threshold, FUSION_CANDIDATES):
+        node = session.get(Node, node_id)
+        if node is not None and any(lexically_compatible(element.name, known) for known in (node.name, *node.aliases)):
+            return node
+    return None
 
 
 def build_graph(

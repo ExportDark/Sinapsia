@@ -49,11 +49,11 @@
 - [x] Tablas `nodes`, `relations`, `evidences` y `jobs`
 - [x] Extracción estructurada por chunk con atributos (`extract_chunk`, varios fragmentos por llamada)
 - [x] Verificación de evidencia (rapidfuzz ≥ 0.9)
-- [x] Validación de tipos y fusión de nodos (coseno ≥ 0.92)
+- [x] Validación de tipos y fusión de nodos (coseno ≥ 0.92 y compatibilidad léxica de los nombres, DECISIONS §7)
 - [x] Segunda pasada entre chunks (coseno ≥ 0.80, top‑k, tope de pares)
 - [x] Jobs asíncronos con estado y avance
 - [x] `POST /documents`, `POST /documents/text`, `GET /jobs/{id}`
-- [x] Prueba de punta a punta con `tecnm_cap12_residencia` y Lite (`python scripts/day4_e2e.py`): `reports/day4/e2e_tecnm_cap12_residencia.md`. 56 nodos y 25 relaciones (22 `INVOLVES`); 15.6 % de relaciones descartadas por cita inexistente. Pendiente de decidir: casi todas son `INVOLVES`, la confianza siempre sale 1.00 y hubo una fusión equivocada ("Director(a) del Instituto" con "Director General del TecNM")
+- [x] Prueba de punta a punta con `tecnm_cap12_residencia` y Lite (`python scripts/day4_e2e.py`): `reports/day4/e2e_tecnm_cap12_residencia.md`. 56 nodos y 25 relaciones (22 `INVOLVES`); 15.6 % de relaciones descartadas por cita inexistente. Pendiente de decidir: casi todas son `INVOLVES` y la confianza siempre sale 1.00. Las fusiones equivocadas ("Director(a) del Instituto" con "Director General del TecNM", "Jefe de Departamento" con "Asesor interno") se corrigieron con la compatibilidad léxica (DECISIONS §7); con ella el cap. 12 queda en 67 nodos y 39 relaciones
 - [ ] Partir los ~12 fragmentos de más de 512 tokens (se truncan al generar su embedding)
 
 ## Día 5 — Consultas, cierre del backend, inicio de Android
@@ -62,7 +62,7 @@
 - [x] Endpoints `/graph`, `/nodes`, `/relations` (+ PATCH), `/documents`, `/ask`
 - [x] CORS configurable (`CORS_ORIGINS`) y acceso desde el celular documentado en `API_CONTRACT.md`
 - [ ] API congelada en `API_CONTRACT.md` (pendiente de la aprobación del dueño)
-- [ ] Prueba con 5 preguntas sobre la residencia y 3 sobre otros documentos en `reports/day5/` (necesita la API key y la prueba del día 4)
+- [x] Prueba con 5 preguntas sobre la residencia y 3 sobre otros documentos: `reports/day5/ask_test.md` (7/8 con cita verificada; 1 "sin evidencia" correcto en la pregunta de qué pasa si no se acredita la residencia)
 - [x] Proyecto Android: Retrofit, navegación, URL configurable
 
 ## Día 6 — App Android

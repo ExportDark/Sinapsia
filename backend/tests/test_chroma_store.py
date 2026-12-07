@@ -31,7 +31,8 @@ def test_chunks_are_replaced_per_document_and_nodes_reload_into_an_index() -> No
     store.add_nodes([("n1", "RULE", "Regla", _vec(3)), ("n2", "ENTITY", "Actor", _vec(4))])
     index = store.load_node_index()
     assert sorted(index.ids) == ["n1", "n2"] and index.vectors.shape == (2, 384)
-    assert index.best("RULE", _vec(3)) == ("n1", 1.0)
+    assert index.candidates("RULE", _vec(3), 0.9, 5) == ["n1"]
+    assert index.candidates("RULE", _vec(4), 0.9, 5) == [] and index.candidates("ENTITY", _vec(3), 0.9, 5) == []
     store.delete_nodes(["n1"])
     assert store.load_node_index().ids == ["n2"]
 
