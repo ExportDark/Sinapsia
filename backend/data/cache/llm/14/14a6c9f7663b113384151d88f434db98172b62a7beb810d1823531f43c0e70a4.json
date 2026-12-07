@@ -1,0 +1,218 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Python 3.11 o 3.12",
+          "description": "Lenguaje del backend elegido por su ecosistema de IA y compatibilidad con PyTorch.",
+          "attributes": [
+            {
+              "key": "versión",
+              "value": "3.11 o 3.12"
+            }
+          ],
+          "quote": "Lenguaje del backend Python 3.11 o 3.12 Ecosistema de IA; compatible con las versiones de PyTorch disponibles"
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "PyTorch",
+          "description": "Red neuronal utilizada para el control total de la arquitectura y del entrenamiento.",
+          "quote": "Red neuronal PyTorch [8] Control total de la arquitectura y del entrenamiento; la materia exige una red propia"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "scikit-learn",
+          "description": "Modelo base y métricas para regresión logística de referencia, validación cruzada y F1.",
+          "quote": "Modelo base y métricas scikit-learn [9] Regresión logística de referencia, validación cruzada por grupos y F1"
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "sentence-transformers con multilingual-e5-small",
+          "description": "Embeddings de 384 dimensiones, multilingüe, pequeño y ejecutable en CPU sin costo.",
+          "attributes": [
+            {
+              "key": "dimensiones",
+              "value": "384"
+            }
+          ],
+          "quote": "Embeddings sentence-transformers con multilingual-e5-small (384 dimensiones) Multilingüe (español), pequeño y ejecutable en CPU, sin costo ni dependencia externa"
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Modelo de lenguaje con plan gratuito y salida JSON estructurada.",
+          "attributes": [
+            {
+              "key": "versiones",
+              "value": "gemini-3.5-flash y flash-lite"
+            }
+          ],
+          "quote": "Modelo de lenguaje Gemini (gemini-3.5-flash y flash-lite) con el SDK google-genai Plan gratuito y salida JSON estructurada; la interfaz LLMProvider permite cambiar de proveedor"
+        },
+        {
+          "id": "E6",
+          "type": "ENTITY",
+          "name": "FastAPI, Uvicorn y Pydantic",
+          "description": "API rápida con documentación automática y validación de esquemas.",
+          "quote": "API FastAPI, Uvicorn y Pydantic Rápida, con documentación automática y validación de esquemas"
+        },
+        {
+          "id": "E7",
+          "type": "ENTITY",
+          "name": "SQLite y ChromaDB",
+          "description": "Sistema de almacenamiento que separa datos estructurados de vectores sin servidor.",
+          "quote": "Almacenamiento SQLite (SQLAlchemy 2) y ChromaDB Separa datos estructurados de vectores; ambos funcionan sin servidor"
+        },
+        {
+          "id": "E8",
+          "type": "ENTITY",
+          "name": "PyMuPDF, wordfreq y rapidfuzz",
+          "description": "Herramientas para extracción de texto y PDF con unión de guiones y verificación difusa.",
+          "quote": "Texto y PDF PyMuPDF, wordfreq y rapidfuzz Extracción con página, unión de guiones de corte de línea y verificación difusa de citas"
+        },
+        {
+          "id": "E9",
+          "type": "ENTITY",
+          "name": "pytest, ruff, pre-commit y GitHub Actions",
+          "description": "Herramientas de calidad con más de 180 pruebas automáticas del backend.",
+          "attributes": [
+            {
+              "key": "pruebas automáticas",
+              "value": "más de 180"
+            }
+          ],
+          "quote": "Calidad pytest, ruff, pre-commit y GitHub Actions Más de 180 pruebas automáticas del backend y 5 de la app, sin red ni clave de API"
+        },
+        {
+          "id": "E10",
+          "type": "ENTITY",
+          "name": "Aplicación móvil Android",
+          "description": "Interfaz nativa Android con grafo dibujado mediante Cytoscape.js empaquetado.",
+          "attributes": [
+            {
+              "key": "requisito",
+              "value": "Android 8.0 o superior"
+            }
+          ],
+          "quote": "Interfaz nativa (Android 8.0 o superior); el grafo se dibuja sin depender de un CDN porque Cytoscape.js va empaquetado Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3, Navigation, Retrofit y OkHttp; Cytoscape.js en un WebView"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Computadora personal con Windows",
+          "description": "Equipo utilizado para todo el desarrollo del proyecto.",
+          "quote": "Todo el desarrollo se hizo en una computadora personal con Windows, usando solo la"
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "CPU",
+          "description": "Unidad de procesamiento utilizada para calcular embeddings y entrenar la red.",
+          "attributes": [
+            {
+              "key": "tiempo de embeddings",
+              "value": "277 segundos"
+            }
+          ],
+          "quote": "CPU: calcular los embeddings de todo el corpus tomó 277 segundos y la red se entrena en segundos."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "GPU Radeon RX 6600",
+          "description": "Tarjeta gráfica considerada con PyTorch y ROCm pero pospuesta.",
+          "quote": "Se consideró usar la GPU (Radeon RX 6600) con PyTorch y ROCm, pero se pospuso porque con estos volúmenes de datos no era necesaria."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Ingesta de documentos oficiales",
+          "description": "Proceso que extrae texto de PDFs, limpia, segmenta y guarda en SQLite.",
+          "quote": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E4",
+          "target": "E1",
+          "type": "INVOLVES",
+          "explanation": "El proceso de ingesta se ejecuta en la computadora del proyecto.",
+          "confidence": 0.8,
+          "quote": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Interfaz LLMProvider",
+          "description": "Interfaz implementada para Gemini con caché en disco y reintentos.",
+          "quote": "Se creó la interfaz LLMProvider con una implementación para Gemini (caché en disco, límite de peticiones por minuto, reintentos y salida validada)."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Destilación de etiquetado",
+          "description": "Proceso donde Claude etiqueta oraciones reales y Gemini Flash sirve de referencia.",
+          "quote": "Como el plan gratuito de Gemini Flash permite solo 20 llamadas diarias, se optó por la destilación: Claude etiquetó las oraciones reales con la guía y Gemini Flash sirvió como referencia independiente, con 95.7 % de acuerdo (kappa = 0.939) en 70 oraciones de validación."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E1",
+          "type": "INVOLVES",
+          "explanation": "El proceso de destilación involucra el uso de modelos y proveedores de lenguaje.",
+          "confidence": 0.9,
+          "quote": "Como el plan gratuito de Gemini Flash permite solo 20 llamadas diarias, se optó por la destilación: Claude etiquetó las oraciones reales con la guía y Gemini Flash sirvió como referencia independiente, con 95.7 % de acuerdo (kappa = 0.939) en 70 oraciones de validación."
+        }
+      ]
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "MLP de red neuronal",
+          "description": "Red neuronal elegida de 401 a 5 neuronas con 136,453 parámetros.",
+          "attributes": [
+            {
+              "key": "parámetros",
+              "value": "136,453"
+            },
+            {
+              "key": "épocas",
+              "value": "25"
+            }
+          ],
+          "quote": "La red elegida es un MLP de 401→256→128→5 (136,453 parámetros), con ReLU, dropout de 0.3, entropía cruzada con pesos por clase y optimizador Adam (tasa de aprendizaje de 1e-3), entrenado 25 épocas; el clasificador final es un ensamble de tres semillas (classifier_v1.pt)."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Procesamiento asíncrono",
+          "description": "Proceso que corre como tarea con etapa y porcentaje de avance.",
+          "quote": "El procesamiento corre como tarea asíncrona con etapa y porcentaje de avance, y se consulta con GET /jobs/{id}."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

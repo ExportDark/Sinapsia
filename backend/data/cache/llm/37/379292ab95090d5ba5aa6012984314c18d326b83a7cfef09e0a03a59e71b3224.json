@@ -1,0 +1,233 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Generación de embedding y recuperación de fragmentos",
+          "description": "Para responder una pregunta se genera su embedding y se recuperan fragmentos cercanos en ChromaDB.",
+          "attributes": [],
+          "quote": "Para responder una pregunta se genera su embedding, se recuperan los cinco fragmentos más cercanos en ChromaDB y, como contexto, los nodos vinculados y sus vecinos a un salto; Gemini responde solo con ese contexto y cada referencia se verifica contra su fragmento."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Sistema o modelo que responde utilizando el contexto proporcionado.",
+          "attributes": [],
+          "quote": "Gemini responde solo con ese contexto y cada referencia se verifica contra su fragmento."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Ausencia de evidencia sustentada",
+          "description": "Condición donde ninguna referencia se sostiene y el sistema responde que no encontró evidencia.",
+          "attributes": [],
+          "quote": "Si ninguna se sostiene, el sistema responde que no encontró evidencia."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Sistema",
+          "description": "Sistema que emite la respuesta cuando no hay evidencia.",
+          "attributes": [],
+          "quote": "Si ninguna se sostiene, el sistema responde que no encontró evidencia."
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Implementación de endpoints del grafo",
+          "description": "Se implementaron los endpoints del grafo, nodos, relaciones e impacto.",
+          "attributes": [],
+          "quote": "Se implementaron los endpoints del grafo (formato Cytoscape), de nodos, de relaciones (con aceptar y rechazar) y de impacto, que recorre el grafo en anchura con profundidad configurable."
+        },
+        {
+          "id": "E6",
+          "type": "PROCESS",
+          "name": "Adición de reintentar y borrar documentos",
+          "description": "Se añadieron las funciones para reintentar y borrar documentos y manejo de tareas interrumpidas.",
+          "attributes": [],
+          "quote": "Después se añadieron reintentar y borrar documentos, y el manejo de tareas interrumpidas por un reinicio del servidor."
+        },
+        {
+          "id": "E7",
+          "type": "PROCESS",
+          "name": "Programación de aplicación Android",
+          "description": "Se programó la aplicación en Kotlin con Jetpack Compose y Retrofit.",
+          "attributes": [],
+          "quote": "Se programó en Kotlin con Jetpack Compose y Retrofit, con seis pantallas, una URL del backend configurable y un modo de demostración con datos de ejemplo del capítulo 12 del TecNM que funciona sin backend ni clave de API."
+        },
+        {
+          "id": "E8",
+          "type": "ENTITY",
+          "name": "Kotlin con Jetpack Compose y Retrofit",
+          "description": "Tecnologías utilizadas para programar la aplicación Android.",
+          "attributes": [],
+          "quote": "Se programó en Kotlin con Jetpack Compose y Retrofit, con seis pantallas, una URL del backend configurable y un modo de demostración con datos de ejemplo del capítulo 12 del TecNM que funciona sin backend ni clave de API."
+        },
+        {
+          "id": "E9",
+          "type": "PROCESS",
+          "name": "Dibujo del grafo con Cytoscape.js",
+          "description": "El grafo se dibuja dentro de un WebView con puente de JavaScript a Kotlin.",
+          "attributes": [],
+          "quote": "El grafo se dibuja con Cytoscape.js dentro de un WebView, con un puente de JavaScript a Kotlin que abre el detalle al tocar un nodo o una flecha."
+        },
+        {
+          "id": "E10",
+          "type": "ENTITY",
+          "name": "Cytoscape.js",
+          "description": "Librería utilizada para dibujar el grafo.",
+          "attributes": [],
+          "quote": "El grafo se dibuja con Cytoscape.js dentro de un WebView, con un puente de JavaScript a Kotlin que abre el detalle al tocar un nodo o una flecha."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El proceso de respuesta involucra a Gemini.",
+          "confidence": 0.9,
+          "quote": "Para responder una pregunta se genera su embedding, se recuperan los cinco fragmentos más cercanos en ChromaDB y, como contexto, los nodos vinculados y sus vecinos a un salto; Gemini responde solo con ese contexto y cada referencia se verifica contra su fragmento."
+        },
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "La condición de falta de evidencia involucra al sistema.",
+          "confidence": 0.9,
+          "quote": "Si ninguna se sostiene, el sistema responde que no encontró evidencia."
+        },
+        {
+          "source": "E7",
+          "target": "E8",
+          "type": "INVOLVES",
+          "explanation": "El proceso de programación involucra tecnologías específicas.",
+          "confidence": 0.95,
+          "quote": "Se programó en Kotlin con Jetpack Compose y Retrofit, con seis pantallas, una URL del backend configurable y un modo de demostración con datos de ejemplo del capítulo 12 del TecNM que funciona sin backend ni clave de API."
+        },
+        {
+          "source": "E9",
+          "target": "E10",
+          "type": "INVOLVES",
+          "explanation": "El proceso de dibujo del grafo involucra a Cytoscape.js.",
+          "confidence": 0.95,
+          "quote": "El grafo se dibuja con Cytoscape.js dentro de un WebView, con un puente de JavaScript a Kotlin que abre el detalle al tocar un nodo o una flecha."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Estructura del repositorio del proyecto",
+          "description": "Estructura de directorios y archivos del repositorio Sinapsia.",
+          "attributes": [],
+          "quote": "Figura 2 Estructura del repositorio Sinapsia/ ├── README.md · CLAUDE.md · CONTRIBUTING.md · HANDOFF.md ├── .github/workflows/ci.yml (ruff + pytest) ├── docs/ (DECISIONS, ARCHITECTURE, DATA_MODEL,"
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Estructura del backend y android",
+          "description": "Detalle de carpetas del backend y aplicación Android en el repositorio.",
+          "attributes": [],
+          "quote": "├── backend/ │ ├── app/ │ │ ├── main.py (FastAPI) │ │ ├── api/ (documents, graph, ask, health) │ │ ├── models/ · schemas/ · core/ │ │ └── services/ │ │ ├── ingestion/ (PDF → oraciones → fragmentos) │ │ ├── pipeline.py (tareas asíncronas) │ │ └── ai/ llm/ · embeddings/ · neural_network/ · knowledge/ · rag/ │ ├── scripts/ (descarga, ingesta, entrenamiento) │ ├── data/ · datasets/ · trained_models/ · reports/ │ └── tests/ (pytest) └── android/Sinapsia/ (Kotlin + Compose + Retrofit) └── app/src/main/ java/ · assets/graph/ (Cytoscape.js) Nota."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E1",
+          "type": "PART_OF",
+          "explanation": "La estructura del backend y android forma parte de la estructura general del repositorio.",
+          "confidence": 0.9,
+          "quote": "Figura 2 Estructura del repositorio Sinapsia/ ├── README.md · CLAUDE.md · CONTRIBUTING.md · HANDOFF.md ├── .github/workflows/ci.yml (ruff + pytest) ├── docs/ (DECISIONS, ARCHITECTURE, DATA_MODEL,"
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Compensación de escasez de excepciones",
+          "description": "Las oraciones sintéticas compensan la escasez de excepciones reales.",
+          "attributes": [
+            {
+              "key": "excepciones reales",
+              "value": "70"
+            }
+          ],
+          "quote": "Las sintéticas compensan la escasez de excepciones (solo 70 reales)."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Pantallas de la aplicación Android",
+          "description": "Descripción de las funciones de las pantallas de la aplicación Android.",
+          "attributes": [],
+          "quote": "Tabla 6 Pantallas de la aplicación Android Pantalla Función Documentos Lista de documentos; subir un PDF con el selector del sistema o pegar texto; reintentar los que fallaron y borrar Procesamiento Consulta periódica del avance del trabajo (etapa y porcentaje) Grafo Grafo con colores por tipo de nodo; al tocar un nodo o una flecha se abre su detalle Detalle Atributos, evidencias con documento y página, relaciones y botones para aceptar o rechazar Preguntas Chat con respuestas que muestran sus citas Ajustes URL del backend, prueba de conexión y modo de demostración Nota."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Solución a cuota gratuita de Gemini Flash",
+          "description": "Se aplicó etiquetado por destilación y caché para superar la cuota limitada.",
+          "attributes": [
+            {
+              "key": "cuota",
+              "value": "20 llamadas al día"
+            }
+          ],
+          "quote": "Cuota gratuita de Gemini Flash de solo 20 llamadas al día Etiquetado por destilación con Claude como maestro, Flash-Lite para el desarrollo, caché en disco por hash y puntos de control para retomar procesos"
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Gemini Flash",
+          "description": "Modelo de lenguaje con limitación de cuota gratuita.",
+          "attributes": [],
+          "quote": "Cuota gratuita de Gemini Flash de solo 20 llamadas al día Etiquetado por destilación con Claude como maestro, Flash-Lite para el desarrollo, caché en disco por hash y puntos de control para retomar procesos"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Claude",
+          "description": "Modelo maestro usado para el etiquetado por destilación.",
+          "attributes": [],
+          "quote": "Etiquetado por destilación con Claude como maestro"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El proceso de solución de cuota involucra a Gemini Flash.",
+          "confidence": 0.9,
+          "quote": "Cuota gratuita de Gemini Flash de solo 20 llamadas al día Etiquetado por destilación con Claude como maestro, Flash-Lite para el desarrollo, caché en disco por hash y puntos de control para retomar procesos"
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso de solución de cuota involucra a Claude como maestro.",
+          "confidence": 0.9,
+          "quote": "Etiquetado por destilación con Claude como maestro"
+        }
+      ]
+    }
+  ]
+}

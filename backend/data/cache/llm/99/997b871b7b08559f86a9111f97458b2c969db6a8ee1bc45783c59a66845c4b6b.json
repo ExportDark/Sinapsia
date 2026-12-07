@@ -1,0 +1,88 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La regla de autorización del proyecto por el Jefe del Departamento Académico delimita y condiciona el proceso de proyectos propuestos.",
+      "confidence": 0.85,
+      "quote_a": "Proyectos propuestos por la academia que cuente con la autorización del Departamento Académico;",
+      "quote_b": "El proyecto de Residencia Profesional debe ser autorizado por el (la) Jefe(a) del Departamento Académico, previo análisis de la Academia."
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La regla sobre la designación del asesor externo involucra directamente a esta entidad en el proceso evaluador.",
+      "confidence": 0.9,
+      "quote_a": "Una vez concluido el reporte de Residencia Profesional, la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX.",
+      "quote_b": "La empresa, organismo o dependencia designa al asesor externo, quien participará en la evaluación de la Residencia Profesional"
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de proyectos propuestos involucra al Jefe del Departamento Académico como entidad autorizadora.",
+      "confidence": 0.9,
+      "quote_a": "El proyecto de Residencia Profesional debe ser autorizado por el (la) Jefe(a) del Departamento Académico, previo análisis de la Academia.",
+      "quote_b": "Proyectos propuestos por la academia que cuente con la autorización del Departamento Académico;"
+    },
+    {
+      "pair": 10,
+      "related": false
+    },
+    {
+      "pair": 11,
+      "related": false
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La emisión de la relación forma parte de la gestión de los proyectos propuestos por la academia.",
+      "confidence": 0.8,
+      "quote_a": "Es el responsable de emitir la relación de proyectos internos y externos propuestos por la Academia",
+      "quote_b": "Proyectos propuestos por la academia que cuente con la autorización del Departamento Académico;"
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": false
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

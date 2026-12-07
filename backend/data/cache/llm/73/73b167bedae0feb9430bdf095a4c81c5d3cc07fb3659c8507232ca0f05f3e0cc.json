@@ -1,0 +1,111 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Cierre de la integración",
+          "description": "Probar la aplicación, correr preguntas de prueba, ensayar la demostración y generar el reporte final.",
+          "attributes": [
+            {
+              "key": "plazo",
+              "value": "día 7"
+            }
+          ],
+          "quote": "Cerrar la integración: probar la aplicación contra el backend real y en un celular, correr las ocho preguntas de prueba del RAG, ensayar la demostración y generar el reporte final con el script final_report.py."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Validación de la prueba con personas",
+          "description": "Etiquetar oraciones con review_cli.py y obtener la referencia de Gemini Flash para comparar modelos.",
+          "attributes": [],
+          "quote": "Validar la prueba con personas: etiquetar a ciegas las 180 oraciones con la herramienta review_cli.py y obtener la referencia de Gemini Flash para comparar a la red, al modelo base y a Gemini en F1, tiempo y costo."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Cierre de detalles técnicos",
+          "description": "Congelar la API, dividir fragmentos largos y revisar desbalance de pliegues.",
+          "attributes": [],
+          "quote": "Cerrar detalles técnicos: congelar la API como versión 1, dividir los 13 fragmentos de más de 512 tokens y revisar el desbalance de los pliegues."
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Aplicación potencial de SINAPSIA",
+          "description": "SINAPSIA podría aplicarse a diferentes tipos de documentos normativos e institucionales.",
+          "attributes": [],
+          "quote": "SINAPSIA podría aplicarse a contratos, políticas internas, manuales de software y reglamentos de otras instituciones."
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "SINAPSIA",
+          "description": "Sistema o herramienta analizada en el documento.",
+          "attributes": [],
+          "quote": "SINAPSIA podría aplicarse a contratos, políticas internas, manuales de software y reglamentos de otras instituciones."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E4",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "La regla sobre la aplicación potencial involucra a la entidad SINAPSIA.",
+          "confidence": 1.0,
+          "quote": "SINAPSIA podría aplicarse a contratos, políticas internas, manuales de software y reglamentos de otras instituciones."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Revisión y validación de relaciones propuestas",
+          "description": "Revisar y aceptar o rechazar las relaciones generadas por la IA antes de apoyarse en ellas.",
+          "attributes": [],
+          "quote": "Revisar y aceptar o rechazar las relaciones propuestas antes de apoyarse en ellas: todo lo que genera la IA entra como propuesta."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Restricción de carga de documentos y exposición de API",
+          "description": "Evitar cargar documentos confidenciales en Gemini y no exponer la API a internet por falta de autenticación.",
+          "attributes": [],
+          "quote": "No cargar documentos confidenciales mientras se use un servicio externo como Gemini, y no exponer la API a internet porque no tiene autenticación."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Uso de SINAPSIA como apoyo",
+          "description": "Utilizar la herramienta para entender documentos consultando siempre el texto original citado.",
+          "attributes": [],
+          "quote": "Usar SINAPSIA como apoyo para entender un documento y consultar siempre el texto original citado antes de tomar decisiones."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "SINAPSIA",
+          "description": "Herramienta utilizada como apoyo para entender documentos.",
+          "attributes": [],
+          "quote": "Usar SINAPSIA como apoyo para entender un documento y consultar siempre el texto original citado antes de tomar decisiones."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "El proceso de uso de la herramienta involucra a SINAPSIA.",
+          "confidence": 1.0,
+          "quote": "Usar SINAPSIA como apoyo para entender un documento y consultar siempre el texto original citado antes de tomar decisiones."
+        }
+      ]
+    }
+  ]
+}

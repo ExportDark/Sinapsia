@@ -1,0 +1,76 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de emisión de relación de proyectos involucra a la Academia como la entidad que los propone.",
+      "confidence": 0.9,
+      "quote_a": "Determina el número de profesores asignados como asesores internos en proyectos interdisciplinarios, integradores y de educación dual, de acuerdo con lo propuesto por la Academia.",
+      "quote_b": "Es el responsable de emitir la relación de proyectos internos y externos propuestos por la Academia y entregarla al Departamento de Gestión Tecnológica y Vinculación"
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "La supervisión del reporte preliminar forma parte del seguimiento previo a la revisión y evaluación final del reporte.",
+      "confidence": 0.8,
+      "quote_a": "Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan de acuerdo con el formato de evaluación",
+      "quote_b": "Los asesores interno y externo supervisan el reporte preliminar mediante el formato electrónico que elabora el estudiante"
+    },
+    {
+      "pair": 10,
+      "related": false
+    },
+    {
+      "pair": 11,
+      "related": false
+    },
+    {
+      "pair": 12,
+      "related": false
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": false
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

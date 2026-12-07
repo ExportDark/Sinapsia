@@ -1,0 +1,154 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La estructura del backend y Android incluye la implementación de un backend en Python con FastAPI y una aplicación Android.",
+      "confidence": 0.95,
+      "quote_a": "├── backend/ ... └── android/Sinapsia/",
+      "quote_b": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+    },
+    {
+      "pair": 2,
+      "related": true,
+      "type": "REQUIRES",
+      "direction": "A_TO_B",
+      "explanation": "La clasificación automática con red neuronal realiza y requiere la clasificación de cada oración en cinco clases.",
+      "confidence": 0.9,
+      "quote_a": "una red neuronal multicapa (MLP) propia, programada en PyTorch, clasifica cada oración en cinco clases",
+      "quote_b": "Cada oración se clasifica en una de cinco clases"
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "TRIGGERS",
+      "direction": "A_TO_B",
+      "explanation": "El etiquetado de oraciones reales motiva o alimenta la elaboración del conjunto de datos etiquetado.",
+      "confidence": 0.7,
+      "quote_a": "Al etiquetar 3,393 oraciones reales de cinco dominios se observó que 38.5 % son reglas,",
+      "quote_b": "Elaborar un conjunto de datos etiquetado de oraciones en cinco clases a partir de fuentes oficiales"
+    },
+    {
+      "pair": 4,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La integración de embeddings y modelo de lenguaje utiliza y define el rol del modelo Gemini.",
+      "confidence": 0.85,
+      "quote_a": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas",
+      "quote_b": "Integrar los embeddings y un modelo de lenguaje (Gemini) con un motor de conocimiento que extraiga y valide nodos"
+    },
+    {
+      "pair": 5,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La interfaz LLMProvider involucra e implementa soporte directo para el servicio Gemini.",
+      "confidence": 0.95,
+      "quote_a": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+      "quote_b": "Se creó la interfaz LLMProvider con una implementación para Gemini"
+    },
+    {
+      "pair": 6,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Ambos son entidades tecnológicas del proyecto sin una relación directa funcional.",
+      "confidence": 0.1,
+      "quote_a": "embeddings almacenados en ChromaDB.",
+      "quote_b": "El grafo se dibuja con Cytoscape.js dentro de un WebView"
+    },
+    {
+      "pair": 7,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "El backend involucra el uso de PyMuPDF para la extracción de contenido.",
+      "confidence": 0.95,
+      "quote_a": "El backend extrae el contenido con PyMuPDF conservando el número de página",
+      "quote_b": "Texto y PDF PyMuPDF, wordfreq y rapidfuzz Extracción con página"
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "El backend con FastAPI forma parte de la definición general del backend del sistema.",
+      "confidence": 0.9,
+      "quote_a": "El backend extrae el contenido con PyMuPDF",
+      "quote_b": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin"
+    },
+    {
+      "pair": 9,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre estadísticas de etiquetado pero no establecen una relación formal entre sí.",
+      "confidence": 0.2,
+      "quote_a": "Al etiquetar 3,393 oraciones reales de cinco dominios se observó que 38.5 % son reglas,",
+      "quote_b": "Las excepciones son 2.1 % de las oraciones reales"
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La destilación de etiquetado previa sirve de base antes de validar la prueba con personas y herramientas.",
+      "confidence": 0.8,
+      "quote_a": "Como el plan gratuito de Gemini Flash permite solo 20 llamadas diarias, se optó por la destilación",
+      "quote_b": "Validar la prueba con personas: etiquetar a ciegas las 180 oraciones con la herramienta review_cli.py"
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "La aplicación Android en Kotlin involucra la librería Cytoscape.js para renderizar el grafo.",
+      "confidence": 0.9,
+      "quote_a": "una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas.",
+      "quote_b": "El grafo se dibuja con Cytoscape.js dentro de un WebView"
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La estructura del backend y Android incluye la definición de pantallas de la aplicación móvil.",
+      "confidence": 0.85,
+      "quote_a": "└── android/Sinapsia/ (Kotlin + Compose + Retrofit)",
+      "quote_b": "Tabla 6 Pantallas de la aplicación Android Pantalla Función Documentos Lista de documentos"
+    },
+    {
+      "pair": 13,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "A_TO_B",
+      "explanation": "La restricción y manejo seguro de la clave de la API de Gemini condiciona la carga de documentos externos.",
+      "confidence": 0.8,
+      "quote_a": "La clave de la API de Gemini vive solo en un archivo .env excluido del repositorio",
+      "quote_b": "No cargar documentos confidenciales mientras se use un servicio externo como Gemini"
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La construcción del pipeline de ingesta abarca el proceso detallado de la ingesta de documentos oficiales.",
+      "confidence": 0.9,
+      "quote_a": "Construir un pipeline de ingesta que extraiga el texto de documentos PDF",
+      "quote_b": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma"
+    },
+    {
+      "pair": 15,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "La aplicación Android desarrollada involucra directamente el uso de Cytoscape.js.",
+      "confidence": 0.9,
+      "quote_a": "una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas.",
+      "quote_b": "El grafo se dibuja con Cytoscape.js dentro de un WebView"
+    }
+  ]
+}

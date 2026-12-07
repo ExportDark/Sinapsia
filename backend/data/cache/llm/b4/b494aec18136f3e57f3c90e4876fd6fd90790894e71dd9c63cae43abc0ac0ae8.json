@@ -1,0 +1,144 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": true,
+      "type": "EXCEPTION_TO",
+      "direction": "A_TO_B",
+      "explanation": "La condición de desempate establece una relación de excepción directa sobre las clases de oración, especificando el orden EXCEPTION > CONDITION > RULE.",
+      "confidence": 0.9,
+      "quote_a": "Si una oración encaja en varias, se aplica el desempate EXCEPTION > CONDITION > RULE > PROCESS > OTHER.",
+      "quote_b": "Tabla 2 Clases de oración que predice la red neuronal Clase Qué es Ejemplo RULE Obligación, prohibición o permiso independiente"
+    },
+    {
+      "pair": 2,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La extracción de contenido con PyMuPDF forma parte del proceso más amplio de ingesta de documentos oficiales.",
+      "confidence": 0.95,
+      "quote_a": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento.",
+      "quote_b": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones"
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El funcionamiento de la red neuronal involucra el uso de la CPU para calcular los embeddings.",
+      "confidence": 0.85,
+      "quote_a": "CPU: calcular los embeddings de todo el corpus tomó 277 segundos y la red se entrena en segundos.",
+      "quote_b": "La red neuronal recibe el embedding y 17 banderas léxicas"
+    },
+    {
+      "pair": 4,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "El servicio externo Gemini mencionado es el mismo modelo de lenguaje grande Gemini utilizado en el proyecto.",
+      "confidence": 0.9,
+      "quote_a": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+      "quote_b": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas."
+    },
+    {
+      "pair": 5,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de extracción de nodos y relaciones en JSON involucra a la entidad Gemini.",
+      "confidence": 0.9,
+      "quote_a": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+      "quote_b": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+    },
+    {
+      "pair": 6,
+      "related": false,
+      "confidence": 0.0
+    },
+    {
+      "pair": 7,
+      "related": false,
+      "confidence": 0.0
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "La aplicación Android en Kotlin involucra las pantallas descritas en su funcionamiento.",
+      "confidence": 0.85,
+      "quote_a": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas.",
+      "quote_b": "Tabla 6 Pantallas de la aplicación Android Pantalla Función Documentos Lista de documentos"
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "El backend involucra el uso de ChromaDB para almacenar embeddings.",
+      "confidence": 0.8,
+      "quote_a": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento.",
+      "quote_b": "La segunda es procesamiento de lenguaje natural y recuperación semántica, con embeddings almacenados en ChromaDB."
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La implementación del backend involucra el uso de la aplicación móvil.",
+      "confidence": 0.8,
+      "quote_a": "Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3, Navigation, Retrofit y OkHttp",
+      "quote_b": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La exposición del conocimiento involucra a la aplicación móvil.",
+      "confidence": 0.8,
+      "quote_a": "Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3, Navigation, Retrofit y OkHttp",
+      "quote_b": "Exponer el conocimiento mediante una API y una aplicación Android con grafo interactivo y preguntas con referencias."
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La implementación de backend involucra la tecnología FastAPI.",
+      "confidence": 0.9,
+      "quote_a": "API FastAPI, Uvicorn y Pydantic Rápida, con documentación automática y validación de esquemas",
+      "quote_b": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+    },
+    {
+      "pair": 13,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La exposición del conocimiento mediante la aplicación Android involucra a la aplicación móvil en Kotlin.",
+      "confidence": 0.9,
+      "quote_a": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas.",
+      "quote_b": "Exponer el conocimiento mediante una API y una aplicación Android con grafo interactivo y preguntas con referencias."
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "Proporcionar el PDF o texto es un paso previo necesario antes de que ocurra la ingesta de documentos oficiales.",
+      "confidence": 0.9,
+      "quote_a": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma",
+      "quote_b": "La persona proporciona un PDF con texto o pega texto."
+    },
+    {
+      "pair": 15,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La red neuronal forma parte de la integración general de embeddings y modelo de lenguaje en el motor de conocimiento.",
+      "confidence": 0.85,
+      "quote_a": "La red neuronal recibe el embedding y 17 banderas léxicas (por ejemplo, la presencia de “salvo” o “siempre que”)",
+      "quote_b": "Integrar los embeddings y un modelo de lenguaje (Gemini) con un motor de conocimiento que extraiga y valide nodos"
+    }
+  ]
+}

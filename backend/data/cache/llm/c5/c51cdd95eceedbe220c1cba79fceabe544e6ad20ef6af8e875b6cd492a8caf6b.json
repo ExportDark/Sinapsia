@@ -1,0 +1,205 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Atención de quejas por el comité de ética",
+          "description": "Las quejas serán atendidas por el comité de ética.",
+          "attributes": [],
+          "quote": "Las quejas serán atendidas por el comité de ética."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Comité de ética",
+          "description": "Comité encargado de atender las quejas.",
+          "attributes": [],
+          "quote": "comité de ética"
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Promedio mínimo de inscripción",
+          "description": "Requisito de contar con un promedio mínimo de 8.5 para inscribirse.",
+          "attributes": [
+            {
+              "key": "promedio mínimo",
+              "value": "8.5"
+            }
+          ],
+          "quote": "Para inscribirse, el solicitante debe contar con promedio mínimo de 8.5."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Solicitante",
+          "description": "Persona que busca inscribirse.",
+          "attributes": [],
+          "quote": "el solicitante"
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Recepción y turno de solicitud",
+          "description": "El analista recibe la solicitud y la turna.",
+          "attributes": [],
+          "quote": "El analista recibe la solicitud y la turna."
+        },
+        {
+          "id": "E6",
+          "type": "ENTITY",
+          "name": "Analista",
+          "description": "Persona que recibe y turna la solicitud.",
+          "attributes": [],
+          "quote": "El analista"
+        },
+        {
+          "id": "E7",
+          "type": "EXCEPTION",
+          "name": "Excepción de condóminos",
+          "description": "Regla que aplica a todos los condóminos excepto a los dueños de locales.",
+          "attributes": [],
+          "quote": "aplica a todos los condóminos, excepto a los dueños de locales."
+        },
+        {
+          "id": "E8",
+          "type": "PROCESS",
+          "name": "Recuperación de fragmentos de texto",
+          "description": "Los sistemas de RAG convencionales recuperan fragmentos de texto para responder preguntas.",
+          "attributes": [],
+          "quote": "Los sistemas de RAG convencionales recuperan fragmentos de texto para responder preguntas (Lewis et al., 2020), pero no construyen una estructura explícita de relaciones."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La regla de atención de quejas involucra al comité de ética.",
+          "confidence": 0.95,
+          "quote": "Las quejas serán atendidas por el comité de ética."
+        },
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "La condición de promedio involucra al solicitante.",
+          "confidence": 0.95,
+          "quote": "Para inscribirse, el solicitante debe contar con promedio mínimo de 8.5."
+        },
+        {
+          "source": "E5",
+          "target": "E6",
+          "type": "INVOLVES",
+          "explanation": "El proceso de recibir y turnar la solicitud involucra al analista.",
+          "confidence": 0.95,
+          "quote": "El analista recibe la solicitud y la turna."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "EXCEPTION",
+          "name": "Requisito de PDF con texto sin OCR",
+          "description": "El sistema no aplica OCR y requiere un PDF con texto.",
+          "attributes": [],
+          "quote": "No aplica OCR: requiere PDF con texto"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Uso en red local sin autenticación",
+          "description": "El sistema no es multiusuario ni tiene autenticación y se usa en una red local.",
+          "attributes": [],
+          "quote": "No es multiusuario ni tiene autenticación: se usa en una red local"
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Limpieza y segmentación de texto",
+          "description": "Limpia, segmenta y marca el ruido en el documento.",
+          "attributes": [],
+          "quote": "Limpia, segmenta y marca el ruido"
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Clasificación de oraciones",
+          "description": "Clasifica oraciones en 5 clases con una red neuronal propia y filtra fragmentos.",
+          "attributes": [],
+          "quote": "Clasifica oraciones en 5 clases con una red neuronal propia y filtra fragmentos"
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Verificación de citas y validación",
+          "description": "Verifica las citas, valida tipos y fusiona nodos.",
+          "attributes": [],
+          "quote": "Verifica las citas, valida tipos y fusiona nodos"
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Procesamiento en tareas asíncronas",
+          "description": "Procesa documentos en tareas asíncronas con avance.",
+          "attributes": [],
+          "quote": "Procesa documentos en tareas asíncronas con avance"
+        },
+        {
+          "id": "E6",
+          "type": "PROCESS",
+          "name": "Respuesta de preguntas y cálculo de impacto",
+          "description": "Responde preguntas con referencias y calcula el impacto de un cambio.",
+          "attributes": [],
+          "quote": "Responde preguntas con referencias (RAG) y calcula el impacto de un cambio"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E3",
+          "target": "E2",
+          "type": "PRECEDES",
+          "explanation": "La limpieza y segmentación antecede a la clasificación de oraciones.",
+          "confidence": 0.8,
+          "quote": "Limpia, segmenta y marca el ruido. Clasifica oraciones en 5 clases"
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Integración y registro de decisiones",
+          "description": "Las decisiones se registraron en un documento y el trabajo se integra mediante ramas, pull requests y revisiones.",
+          "attributes": [
+            {
+              "key": "costo",
+              "value": "$0"
+            }
+          ],
+          "quote": "Las decisiones se registraron en un documento (DECISIONS.md) que prevalece sobre la especificación original; el trabajo se integra mediante ramas y pull requests, con revisión de código y comprobaciones automáticas (ruff y pytest) en GitHub Actions, y todo con un costo de $0."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

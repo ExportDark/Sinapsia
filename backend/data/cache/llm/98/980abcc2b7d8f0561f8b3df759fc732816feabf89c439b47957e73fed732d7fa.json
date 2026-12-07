@@ -1,0 +1,193 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Verificación de citas en la extracción",
+          "description": "La verificación de citas descartó el 15.6 por ciento de las relaciones propuestas.",
+          "attributes": [
+            {
+              "key": "porcentaje_descartado",
+              "value": "15.6 %"
+            }
+          ],
+          "quote": "En la extracción, la verificación de citas cumplió su función: 15.6 % de las relaciones propuestas se descartó porque la cita no existía en el texto"
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Documentos públicos para entrenamiento",
+          "description": "Los documentos usados para entrenar y evaluar son públicos y de fuentes oficiales.",
+          "quote": "Los documentos usados para entrenar y evaluar son públicos y de fuentes oficiales; no se emplearon datos personales."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Clave de la API de Gemini",
+          "description": "La clave de la API vive en un archivo .env excluido del repositorio.",
+          "quote": "La clave de la API de Gemini vive solo en un archivo .env excluido del repositorio y nunca en el código, los registros ni la aplicación."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Envío de texto a servicio externo",
+          "description": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Servicio externo utilizado para el procesamiento de texto.",
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E4",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El proceso de envío de texto involucra al servicio externo Gemini.",
+          "confidence": 1.0,
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Envío de texto a servicio externo",
+          "description": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Servicio externo que recibe el texto de los fragmentos.",
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Uso de API sin autenticación en red local",
+          "description": "La API no tiene autenticación y se usa solo en la red local de la demostración.",
+          "quote": "La API no tiene autenticación: por decisión del proyecto se usa solo en la red local de la demostración y no debe exponerse a internet"
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Verificación y estado provisional de relaciones",
+          "description": "Cada relación guarda su cita, documento y página, y entra como propuesta hasta ser aceptada o rechazada.",
+          "quote": "cada relación guarda su cita, documento y página, se verifica contra el texto original y entra como PROPOSED hasta que una persona la acepte o la rechace desde la aplicación."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El proceso involucra el uso de Gemini.",
+          "confidence": 1.0,
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Proporción de excepciones en oraciones reales",
+          "description": "Las excepciones representan el 2.1 por ciento de las oraciones reales.",
+          "attributes": [
+            {
+              "key": "porcentaje",
+              "value": "2.1 %"
+            }
+          ],
+          "quote": "Las excepciones son 2.1 % de las oraciones reales; el modelo depende de datos sintéticos para reconocerlas."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Recall de la clase CONDITION",
+          "description": "La clase CONDITION tiene un recall de 0.51 y cae fuera de dominio.",
+          "attributes": [
+            {
+              "key": "recall",
+              "value": "0.51"
+            }
+          ],
+          "quote": "la clase CONDITION tiene un recall de 0.51 y el desempeño cae a 0.420 fuera de dominio."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Truncamiento de fragmentos largos",
+          "description": "Existen 13 fragmentos de más de 512 tokens que se truncan al calcular su embedding.",
+          "attributes": [
+            {
+              "key": "limite_tokens",
+              "value": "512 tokens"
+            },
+            {
+              "key": "cantidad_fragmentos",
+              "value": "13"
+            }
+          ],
+          "quote": "Hay 13 fragmentos de más de 512 tokens que se truncan al calcular su embedding, y el filtro ahorra solo alrededor de 8 % de las llamadas al modelo de lenguaje."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Truncamiento de fragmentos al calcular embedding",
+          "description": "Fragmentos largos se truncan al calcular su embedding.",
+          "attributes": [
+            {
+              "key": "umbral",
+              "value": "512 tokens"
+            },
+            {
+              "key": "cantidad",
+              "value": "13 fragmentos"
+            }
+          ],
+          "quote": "Hay 13 fragmentos de más de 512 tokens que se truncan al calcular su embedding, y el filtro ahorra solo alrededor de 8 % de las llamadas al modelo de lenguaje."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Desbalance en pliegues de validación cruzada",
+          "description": "Un grupo de casi duplicados reúne el 34 por ciento de las oraciones reales en un solo pliegue.",
+          "attributes": [
+            {
+              "key": "porcentaje_oraciones",
+              "value": "34 %"
+            }
+          ],
+          "quote": "Los pliegues de la validación cruzada quedan desbalanceados: un grupo de casi duplicados reúne 34 % de las oraciones reales en un solo pliegue."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [],
+      "relations": []
+    }
+  ]
+}

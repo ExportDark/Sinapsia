@@ -1,0 +1,269 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Persona",
+          "description": "Individuo que proporciona un PDF con texto o pega texto.",
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Proporcionar PDF o texto",
+          "description": "La persona proporciona un PDF con texto o pega texto.",
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Backend",
+          "description": "Componente que extrae el contenido con PyMuPDF.",
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Extracción de contenido con PyMuPDF",
+          "description": "El backend extrae el contenido conservando el número de página.",
+          "attributes": [
+            {
+              "key": "herramienta",
+              "value": "PyMuPDF"
+            }
+          ],
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E1",
+          "type": "INVOLVES",
+          "explanation": "El proceso involucra a la persona.",
+          "confidence": 1.0,
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "source": "E4",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso involucra al backend.",
+          "confidence": 1.0,
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        },
+        {
+          "source": "E4",
+          "target": "E2",
+          "type": "PRECEDES",
+          "explanation": "La extracción sigue a la provisión del texto.",
+          "confidence": 0.8,
+          "quote": "La persona proporciona un PDF con texto o pega texto. El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Red neuronal",
+          "description": "Modelo que recibe el embedding y banderas léxicas.",
+          "attributes": [
+            {
+              "key": "valores totales",
+              "value": "401"
+            }
+          ],
+          "quote": "La red neuronal recibe el embedding y 17 banderas léxicas (por ejemplo, la presencia de “salvo” o “siempre que”), 401 valores en total, y predice la probabilidad de cada una de las cinco clases."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Filtro de fragmentos por ruido u oraciones OTHER",
+          "description": "Omite fragmentos que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80.",
+          "attributes": [
+            {
+              "key": "probabilidad mínima",
+              "value": "0.80"
+            }
+          ],
+          "quote": "Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80;"
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Envío de fragmentos completos al modelo de lenguaje",
+          "description": "Los demás fragmentos se envían completos al modelo de lenguaje con la clase predicha como pista.",
+          "quote": "los demás se envían completos al modelo de lenguaje, con la clase predicha de cada oración como pista."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Extracción de nodos y relaciones en JSON por Gemini",
+          "description": "Gemini extrae nodos y relaciones en formato JSON.",
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Modelo de lenguaje que extrae nodos y relaciones.",
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E3",
+          "type": "CONSTRAINS",
+          "explanation": "El filtro limita qué fragmentos se envían al modelo.",
+          "confidence": 0.9,
+          "quote": "Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80; los demás se envían completos al modelo de lenguaje"
+        },
+        {
+          "source": "E4",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El proceso de extracción involucra a Gemini.",
+          "confidence": 1.0,
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "source": "E3",
+          "target": "E2",
+          "type": "PRECEDES",
+          "explanation": "El envío de fragmentos ocurre tras la aplicación del filtro.",
+          "confidence": 0.85,
+          "quote": "Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80; los demás se envían completos al modelo de lenguaje"
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Extracción de nodos y relaciones en JSON",
+          "description": "Gemini extrae nodos y relaciones en JSON.",
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Dibujo de grafo y respuesta a preguntas en Android",
+          "description": "La aplicación Android dibuja el grafo, permite aceptar o rechazar relaciones y responde preguntas.",
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Aplicación Android",
+          "description": "Aplicación móvil que dibuja el grafo y responde preguntas.",
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Consulta de dependencias o afectaciones de nodos",
+          "description": "Se puede consultar qué depende de un nodo o qué se afecta si cambia.",
+          "quote": "también se puede consultar qué depende de un nodo o qué se afecta si cambia."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso involucra a la aplicación Android.",
+          "confidence": 1.0,
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        },
+        {
+          "source": "E4",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "La regla de consulta involucra a la aplicación.",
+          "confidence": 0.8,
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p. N]; también se puede consultar qué depende de un nodo o qué se afecta si cambia."
+        }
+      ]
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Selección de tecnologías del proyecto",
+          "description": "Definición y justificación de los componentes y tecnologías del proyecto.",
+          "quote": "Tabla 5 Tecnologías del proyecto y razón de su elección Componente Tecnología Por qué se eligió Lenguaje del backend Python 3.11 o 3.12 Ecosistema de IA"
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Python",
+          "description": "Lenguaje del backend utilizado en el proyecto.",
+          "attributes": [
+            {
+              "key": "versión",
+              "value": "3.11 o 3.12"
+            }
+          ],
+          "quote": "Lenguaje del backend Python 3.11 o 3.12 Ecosistema de IA; compatible con las versiones de PyTorch disponibles"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "PyTorch",
+          "description": "Red neuronal utilizada para control total de la arquitectura.",
+          "quote": "Red neuronal PyTorch [8] Control total de la arquitectura y del entrenamiento; la materia exige una red propia"
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Aplicación móvil",
+          "description": "Interfaz nativa construida con Kotlin y Jetpack Compose.",
+          "attributes": [
+            {
+              "key": "versión mínima",
+              "value": "Android 8.0 o superior"
+            }
+          ],
+          "quote": "Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3, Navigation, Retrofit y OkHttp; Cytoscape.js en un WebView Componente Tecnología Por qué se eligió Etiquetado y asistencia Claude y Claude Code Claude como anotador maestro de las etiquetas y Claude Code como asistente de desarrollo Nota."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La selección de tecnologías involucra a Python.",
+          "confidence": 1.0,
+          "quote": "Lenguaje del backend Python 3.11 o 3.12 Ecosistema de IA"
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "La selección de tecnologías involucra a PyTorch.",
+          "confidence": 1.0,
+          "quote": "Red neuronal PyTorch [8] Control total de la arquitectura y del entrenamiento"
+        },
+        {
+          "source": "E1",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "La selección de tecnologías involucra a la aplicación móvil.",
+          "confidence": 1.0,
+          "quote": "Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3"
+        }
+      ]
+    }
+  ]
+}

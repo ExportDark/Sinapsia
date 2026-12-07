@@ -1,0 +1,211 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Persona",
+          "description": "Individuo que proporciona un archivo PDF o texto.",
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Proporcionar PDF o texto",
+          "description": "La persona proporciona un PDF con texto o pega texto.",
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Backend",
+          "description": "Componente que extrae el contenido usando PyMuPDF.",
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Extracción de contenido con PyMuPDF",
+          "description": "El backend extrae el contenido conservando el número de página de cada fragmento.",
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        },
+        {
+          "id": "E5",
+          "type": "CONDITION",
+          "name": "Recepción de embedding y banderas léxicas",
+          "description": "La red neuronal recibe el embedding y 17 banderas léxicas.",
+          "attributes": [
+            {
+              "key": "valores_totales",
+              "value": "401"
+            }
+          ],
+          "quote": "La red neuronal recibe el embedding y 17 banderas léxicas (por ejemplo, la presencia de “salvo” o “siempre que”), 401 valores en total, y predice la probabilidad de cada una de las cinco clases."
+        },
+        {
+          "id": "E6",
+          "type": "RULE",
+          "name": "Filtro por fragmento",
+          "description": "Un filtro omite fragmentos con ruido u oraciones OTHER con alta probabilidad.",
+          "attributes": [
+            {
+              "key": "umbral_probabilidad",
+              "value": "0.80"
+            }
+          ],
+          "quote": "Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80; los demás se envían completos al modelo de lenguaje, con la clase predicha de cada oración como pista."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E1",
+          "type": "INVOLVES",
+          "explanation": "El proceso de proporcionar texto involucra a la persona.",
+          "confidence": 1.0,
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "source": "E4",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso de extracción involucra al backend.",
+          "confidence": 1.0,
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Extracción de nodos y relaciones por Gemini",
+          "description": "Gemini extrae nodos y relaciones en JSON enviando varios fragmentos por llamada.",
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Modelo que extrae nodos y relaciones.",
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Aplicación Android",
+          "description": "Aplicación que dibuja el grafo y permite aceptar o rechazar relaciones.",
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Dibujo del grafo y gestión en Android",
+          "description": "La aplicación Android dibuja el grafo y responde preguntas.",
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        },
+        {
+          "id": "E5",
+          "type": "EXCEPTION",
+          "name": "Falta de prueba del conjunto",
+          "description": "Excepción indicando que falta probar el conjunto contra el backend real y en un celular.",
+          "quote": "Todos los módulos están implementados; falta probar el conjunto contra el backend real y en un celular."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El proceso de extracción involucra a Gemini.",
+          "confidence": 1.0,
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "source": "E4",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso de dibujo y gestión involucra a la aplicación Android.",
+          "confidence": 1.0,
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Python",
+          "description": "Lenguaje del backend en versiones 3.11 o 3.12.",
+          "attributes": [
+            {
+              "key": "versión",
+              "value": "3.11 o 3.12"
+            }
+          ],
+          "quote": "Lenguaje del backend Python 3.11 o 3.12 Ecosistema de IA; compatible con las versiones de PyTorch disponibles"
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "PyTorch",
+          "description": "Red neuronal para control total de la arquitectura y entrenamiento.",
+          "quote": "Red neuronal PyTorch (Paszke et al., 2019) Control total de la arquitectura y del entrenamiento; la materia exige una red propia"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Aplicación móvil",
+          "description": "Aplicación nativa en Kotlin y Jetpack Compose.",
+          "attributes": [
+            {
+              "key": "versión_minima",
+              "value": "Android 8.0 o superior"
+            }
+          ],
+          "quote": "Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3, Navigation, Retrofit y OkHttp; Cytoscape.js en un WebView"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Python",
+          "description": "Lenguaje del backend.",
+          "attributes": [
+            {
+              "key": "versión",
+              "value": "3.11 o 3.12"
+            }
+          ],
+          "quote": "Lenguaje del backend Python 3.11 o 3.12 Ecosistema de IA; compatible con las versiones de PyTorch disponibles"
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "PyTorch",
+          "description": "Red neuronal usada en el proyecto.",
+          "quote": "Red neuronal PyTorch (Paszke et al., 2019) Control total de la arquitectura y del entrenamiento; la materia exige una red propia"
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Elaboración propia del documento",
+          "description": "Elaboración basada en requirements.txt y DECISIONS.md.",
+          "quote": "Elaboración propia con base en requirements.txt y DECISIONS.md (ExportDark, 2026)."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

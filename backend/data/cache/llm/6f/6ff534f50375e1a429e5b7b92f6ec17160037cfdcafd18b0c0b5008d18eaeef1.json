@@ -1,0 +1,118 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de programación involucra a la aplicación Android en Kotlin.",
+      "confidence": 0.95,
+      "quote_a": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas.",
+      "quote_b": "Se programó en Kotlin con Jetpack Compose y Retrofit, con seis pantallas, una URL del backend configurable y un modo de demostración con datos de ejemplo del capítulo 12 del TecNM que funciona sin backend ni clave de API."
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de destilación de etiquetado involucra al modelo Claude como maestro.",
+      "confidence": 0.95,
+      "quote_a": "Problemas que surgieron y cómo se resolvieron Tabla 7 Problemas principales y soluciones aplicadas Problema Solución Cuota gratuita de Gemini Flash de solo 20 llamadas al día Etiquetado por destilación con Claude como maestro...",
+      "quote_b": "Como el plan gratuito de Gemini Flash permite solo 20 llamadas diarias, se optó por la destilación: Claude etiquetó las oraciones reales con la guía y Gemini Flash sirvió como referencia independiente..."
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "FastAPI forma parte de las tecnologías del proyecto descritas en la tabla de componentes.",
+      "confidence": 0.9,
+      "quote_a": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas.",
+      "quote_b": "API FastAPI, Uvicorn y Pydantic Rápida, con documentación automática y validación de esquemas"
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La aplicación Android en Kotlin forma parte de las tecnologías de aplicación móvil descritas.",
+      "confidence": 0.9,
+      "quote_a": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas.",
+      "quote_b": "Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3, Navigation, Retrofit y OkHttp; Cytoscape.js en un WebView"
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "Gemini Flash forma parte de los modelos de lenguaje grande mencionados.",
+      "confidence": 0.85,
+      "quote_a": "Cuota gratuita de Gemini Flash de solo 20 llamadas al día Etiquetado por destilación con Claude como maestro",
+      "quote_b": "La tercera is un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas."
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de diseño y evaluación de la red neuronal involucra a la red neuronal misma.",
+      "confidence": 0.9,
+      "quote_a": "La red neuronal recibe el embedding y 17 banderas léxicas...",
+      "quote_b": "Diseñar, entrenar y evaluar una red neuronal propia en PyTorch que clasifique oraciones..."
+    },
+    {
+      "pair": 13,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "Gemini Flash es una variante o parte de la familia de servicios Gemini.",
+      "confidence": 0.9,
+      "quote_a": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+      "quote_b": "Cuota gratuita de Gemini Flash de solo 20 llamadas al día Etiquetado por destilación con Claude como maestro"
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de diseño y evaluación involucra a la red neuronal multicapa PyTorch.",
+      "confidence": 0.95,
+      "quote_a": "La primera es aprendizaje automático supervisado: una red neuronal multicapa (MLP) propia, programada en PyTorch...",
+      "quote_b": "Diseñar, entrenar y evaluar una red neuronal propia en PyTorch que clasifique oraciones..."
+    },
+    {
+      "pair": 15,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de clasificación automática con red neuronal involucra al MLP de red neuronal.",
+      "confidence": 0.95,
+      "quote_a": "La red elegida es un MLP de 401→256→128→5 (136,453 parámetros)...",
+      "quote_b": "La primera es aprendizaje automático supervisado: una red neuronal multicapa (MLP) propia, programada en PyTorch, clasifica cada oración en cinco clases..."
+    }
+  ]
+}

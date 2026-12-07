@@ -1,0 +1,163 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Metas fijadas para el clasificador",
+          "description": "Las metas de desempeño del clasificador no se cumplieron durante las pruebas.",
+          "attributes": [
+            {
+              "key": "F1 macro mínimo",
+              "value": "0.75"
+            },
+            {
+              "key": "caída máxima fuera de dominio",
+              "value": "10 puntos"
+            },
+            {
+              "key": "validación cruzada",
+              "value": "0.730"
+            },
+            {
+              "key": "prueba fuera de dominio",
+              "value": "0.420"
+            }
+          ],
+          "quote": "Las metas fijadas para el clasificador (F1 macro de al menos 0.75 en dominio y una caída máxima de unos 10 puntos fuera de dominio) no se cumplieron: la validación cruzada llegó a 0.730 y la prueba fuera de dominio a 0.420."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Almacenamiento seguro de la clave API de Gemini",
+          "description": "La clave de la API se mantiene protegida en un archivo excluido del repositorio.",
+          "attributes": [],
+          "quote": "La clave de la API de Gemini vive solo en un archivo .env excluido del repositorio y nunca en el código, los registros ni la aplicación."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Envío de fragmentos de texto a Gemini",
+          "description": "El texto de los fragmentos se envía a un servicio externo al utilizar Gemini.",
+          "attributes": [],
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "API de Gemini",
+          "description": "Servicio externo utilizado para procesar el texto.",
+          "attributes": [],
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso de almacenamiento de la clave involucra a la API de Gemini.",
+          "confidence": 0.9,
+          "quote": "La clave de la API de Gemini vive solo en un archivo .env excluido del repositorio y nunca en el código, los registros ni la aplicación."
+        },
+        {
+          "source": "E2",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso de envío de texto involucra a Gemini.",
+          "confidence": 1.0,
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Envío de fragmentos de texto a Gemini",
+          "description": "El texto de los fragmentos se envía a un servicio externo al utilizar Gemini.",
+          "attributes": [],
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Verificación y registro de relaciones extraídas",
+          "description": "Cada relación guarda su metadato y entra como propuesta hasta ser validada.",
+          "attributes": [],
+          "quote": "Para que no se acepte como cierto lo que no lo es, cada relación guarda su cita, documento y página, se verifica contra el texto original y entra como PROPOSED hasta que una persona la acepte o la rechace desde la aplicación."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Proporción de excepciones en oraciones reales",
+          "description": "Las excepciones representan un porcentaje menor de las oraciones reales.",
+          "attributes": [
+            {
+              "key": "porcentaje",
+              "value": "2.1 %"
+            }
+          ],
+          "quote": "Las excepciones son 2.1 % de las oraciones reales; el modelo depende de datos sintéticos para reconocerlas."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Truncamiento de fragmentos largos",
+          "description": "Los fragmentos de gran tamaño se truncan al calcular su embedding.",
+          "attributes": [
+            {
+              "key": "umbral tokens",
+              "value": "512 tokens"
+            },
+            {
+              "key": "cantidad",
+              "value": "13 fragmentos"
+            }
+          ],
+          "quote": "Hay 13 fragmentos de más de 512 tokens que se truncan al calcular su embedding, y el filtro ahorra solo alrededor de 8 % de las llamadas al modelo de lenguaje."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Truncamiento de fragmentos largos",
+          "description": "Los fragmentos extensos se truncan durante el cálculo de su embedding.",
+          "attributes": [
+            {
+              "key": "cantidad de fragmentos",
+              "value": "13"
+            },
+            {
+              "key": "límite de tokens",
+              "value": "512 tokens"
+            }
+          ],
+          "quote": "Hay 13 fragmentos de más de 512 tokens que se truncan al calcular su embedding, y el filtro ahorra solo alrededor de 8 % de las llamadas al modelo de lenguaje."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

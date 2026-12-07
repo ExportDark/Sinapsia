@@ -1,0 +1,14 @@
+{
+  "answer": "Para ingresar a la Universidad es indispensable solicitar la inscripción conforme a los instructivos, haber obtenido un promedio mínimo de siete o su equivalente en el ciclo anterior, y ser aceptado mediante un concurso de selección con una prueba escrita [unam_reglamento_inscripciones, p. 2]. Adicionalmente, para el nivel de licenciatura se requiere haber cursado el bachillerato [unam_reglamento_inscripciones, pp. 2-3].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 2,
+      "quote": "Para ingresar a la Universidad es indispensable: Solicitar la inscripción de acuerdo con los instructivos que se establezcan; Artículo 2o.- Para ingresar a la Universidad es indispensable: Haber obtenido en el ciclo de estudios inmediato anterior un promedio mínimo de siete o su equivalente, y Artículo 2o.- Para ingresar a la Universidad es indispensable: Ser aceptado mediante concurso de selección, que comprenderá una prueba escrita y que deberá realizarse dentro de los periodos que al efecto se señalen."
+    },
+    {
+      "fragment": 1,
+      "quote": "Para ingresar al nivel de licenciatura el antecedente académico indispensable es el bachillerato, cumpliendo con lo prescrito en el artículo 8o. de este Reglamento."
+    }
+  ]
+}

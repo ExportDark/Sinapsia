@@ -1,0 +1,195 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Elaboración propia del desarrollo",
+          "description": "Elaboración propia con base en requirements.txt y DECISIONS.md.",
+          "attributes": [],
+          "quote": "Elaboración propia con base en requirements.txt y DECISIONS.md (ExportDark, 2026)."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Uso pospuesto de GPU con PyTorch y ROCm",
+          "description": "Se consideró usar la GPU pero se pospuso por el volumen de datos.",
+          "attributes": [],
+          "quote": "Se consideró usar la GPU (Radeon RX 6600) con PyTorch y ROCm, pero se pospuso porque con estos volúmenes de datos no era necesaria."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Prueba de la aplicación en emulador de Android",
+          "description": "La aplicación se probó en un emulador de Android.",
+          "attributes": [],
+          "quote": "La aplicación se probó en un emulador de Android; falta probarla en un teléfono conectado a la misma red local que la computadora, con el backend ejecutándose en todas las interfaces."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Ingesta de PDFs oficiales",
+          "description": "Descarga de 34 PDFs de fuentes oficiales y registro de huellas.",
+          "attributes": [
+            {
+              "key": "cantidad_documentos",
+              "value": "34 PDFs"
+            }
+          ],
+          "quote": "Con un script se descargaron 34 PDFs de fuentes oficiales (TecNM, UNAM, Cámara de Diputados, PROFECO, Secretaría de Economía, INEGI, FONACOT, normas oficiales y SAT) y se registraron sus huellas en un manifiesto."
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Proceso de ingesta de texto",
+          "description": "Extrae el texto con su página, limpia y guarda en SQLite.",
+          "attributes": [],
+          "quote": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite."
+        },
+        {
+          "id": "E6",
+          "type": "ENTITY",
+          "name": "SQLite",
+          "description": "Base de datos donde se guardan documentos, oraciones y fragmentos.",
+          "attributes": [],
+          "quote": "guarda documentos, oraciones y fragmentos en SQLite."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E5",
+          "target": "E6",
+          "type": "INVOLVES",
+          "explanation": "El proceso de ingesta involucra el almacenamiento en SQLite.",
+          "confidence": 0.9,
+          "quote": "guarda documentos, oraciones y fragmentos en SQLite."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Destilación con Claude y Gemini Flash",
+          "description": "Claude etiquetó oraciones reales y Gemini Flash sirvió como referencia.",
+          "attributes": [
+            {
+              "key": "limite_diario",
+              "value": "20 llamadas diarias"
+            },
+            {
+              "key": "acuerdo",
+              "value": "95.7 %"
+            }
+          ],
+          "quote": "Como el plan gratuito de Gemini Flash permite solo 20 llamadas diarias, se optó por la destilación: Claude etiquetó las oraciones reales con la guía y Gemini Flash sirvió como referencia independiente, con 95.7 % de acuerdo (kappa = 0.939) en 70 oraciones de validación."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Gemini Flash",
+          "description": "Modelo de lenguaje utilizado como referencia independiente.",
+          "attributes": [],
+          "quote": "Gemini Flash sirvió como referencia independiente, con 95.7 % de acuerdo (kappa = 0.939) en 70 oraciones de validación."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Claude",
+          "description": "Anotador que etiquetó las oraciones reales.",
+          "attributes": [],
+          "quote": "Claude etiquetó las oraciones reales con la guía y Gemini Flash sirvió como referencia independiente"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El proceso de destilación involucra a Claude.",
+          "confidence": 0.9,
+          "quote": "Claude etiquetó las oraciones reales con la guía"
+        },
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El proceso de destilación involucra a Gemini Flash.",
+          "confidence": 0.9,
+          "quote": "Gemini Flash sirvió como referencia independiente"
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Procesamiento como tarea asíncrona",
+          "description": "El procesamiento corre como tarea asíncrona consultada con API.",
+          "attributes": [],
+          "quote": "El procesamiento corre como tarea asíncrona con etapa y porcentaje de avance, y se consulta con GET /jobs/{id}."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Respuesta a una pregunta basada en contexto",
+          "description": "Se genera embedding, se recuperan fragmentos en ChromaDB y Gemini responde con contexto.",
+          "attributes": [],
+          "quote": "Para responder una pregunta se genera su embedding, se recuperan los cinco fragmentos más cercanos en ChromaDB y, como contexto, los nodos vinculados y sus vecinos a un salto; Gemini responde solo con ese contexto y cada referencia se verifica contra su fragmento."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "ChromaDB",
+          "description": "Base de datos vectorial para recuperar fragmentos cercanos.",
+          "attributes": [],
+          "quote": "se recuperan los cinco fragmentos más cercanos en ChromaDB"
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Dibujo del grafo con Cytoscape.js",
+          "description": "El grafo se dibuja con Cytoscape.js dentro de un WebView.",
+          "attributes": [],
+          "quote": "El grafo se dibuja con Cytoscape.js dentro de un WebView, con un puente de JavaScript a Kotlin que abre el detalle al tocar un nodo o una flecha."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La respuesta a la pregunta involucra el uso de ChromaDB.",
+          "confidence": 0.9,
+          "quote": "se recuperan los cinco fragmentos más cercanos en ChromaDB"
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Estructura del repositorio Sinapsia",
+          "description": "Estructura de archivos y directorios del repositorio del proyecto.",
+          "attributes": [],
+          "quote": "Figura 2 Estructura del repositorio Sinapsia/ ├── README.md · CLAUDE.md · CONTRIBUTING.md · HANDOFF.md ├── .github/workflows/ci.yml (ruff + pytest) ├── docs/ (DECISIONS, ARCHITECTURE, DATA_MODEL,"
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

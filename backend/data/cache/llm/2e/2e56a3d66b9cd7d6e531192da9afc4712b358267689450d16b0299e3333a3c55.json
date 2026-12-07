@@ -1,0 +1,22 @@
+{
+  "answer": "El proveedor tiene la obligación de entregar el bien o suministrar el servicio conforme a los términos y condiciones ofrecidos o implícitos en la publicidad o información desplegados [ley_lfpc, p. 15]. Asimismo, está obligado a informar y respetar precios, tarifas, garantías, cantidades, calidades y demás condiciones convenidas, sin poder negar los bienes o servicios ni su información a persona alguna [ley_lfpc, p. 3]. También debe informar de forma notoria y visible el monto total a pagar, el cual debe incluir impuestos, comisiones, intereses y cualquier costo adicional [ley_lfpc, pp. 3-4]. Además, tiene la obligación de entregar factura, recibo o comprobante de la operación realizada [ley_lfpc, p. 5].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 1,
+      "quote": "El proveedor está obligado a entregar el bien o suministrar el servicio de acuerdo con los términos y condiciones ofrecidos o implícitos en la publicidad o información desplegados"
+    },
+    {
+      "fragment": 2,
+      "quote": "Todo proveedor está obligado a informar y a respetar los precios, tarifas, garantías, cantidades, calidades, medidas, intereses, cargos, términos, restricciones, plazos, fechas, modalidades, reservaciones y demás condiciones aplicables en la comercialización"
+    },
+    {
+      "fragment": 3,
+      "quote": "el proveedor, tiene obligación de entregar al consumidor factura, recibo o comprobante, en el que consten los datos específicos de la compraventa, servicio prestado u operación realizada."
+    },
+    {
+      "fragment": 4,
+      "quote": "El proveedor deberá informar de forma notoria y visible el monto total a pagar por los bienes, productos o servicios que ofrezca al consumidor."
+    }
+  ]
+}

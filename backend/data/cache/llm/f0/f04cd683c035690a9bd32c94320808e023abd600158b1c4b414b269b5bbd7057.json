@@ -1,0 +1,154 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Los textos tratan sobre la residencia profesional pero no establecen una relación directa operativa o normativa entre ellos.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 2,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Ambos fragmentos mencionan a los asesores, pero no describen una relación directa de causa, dependencia o precedencia.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 3,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre aspectos de la residencia profesional sin conexión directa entre las modalidades de realización y la exclusividad a tiempo completo.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 4,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre condiciones y reglas de la residencia pero no se relacionan directamente entre sí en el texto.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 5,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Son procesos distintos sobre la calificación y el nombramiento de asesores sin dependencia directa.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 6,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No existe una relación directa descrita entre el acta de calificación final y la residencia a tiempo completo.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 7,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre la gestión de proyectos pero no establecen una vinculación directa de dependencia o secuencia.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 8,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Hacen referencia a distintas entidades organizacionales sin una interacción directa especificada en los fragmentos.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 9,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Mencionan a la academia y al jefe de departamento en contextos separados sin relacionarlos directamente.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 10,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Describen actividades administrativas diferentes sin relación directa entre la elaboración de convenios y el resguardo de expedientes.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 11,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No se establece una relación directa entre la asignación de calificaciones y las funciones de asesoría en otros departamentos.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 12,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre las funciones del asesor pero no guardan una relación directa entre el nombramiento por incumplimiento y la propiedad intelectual.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 13,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Ambos implican entregas documentales pero no están relacionados directamente entre sí en el texto.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 14,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre periodos intermedios y tiempo completo sin establecer una conexión directa.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 15,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Mencionan diferentes áreas operativas sin una relación directa especificada en los textos.",
+      "confidence": 0.0,
+      "quote_a": "",
+      "quote_b": ""
+    }
+  ]
+}

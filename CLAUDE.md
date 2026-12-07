@@ -29,7 +29,8 @@ backend/
       ai/llm/             LLMProvider + GeminiProvider + caché
       ai/knowledge/       verificación, fusión, validación, 2.ª pasada
       ai/rag/             recuperación en Chroma + respuesta
-  data/{raw,uploads,cache}   (ignorado) PDFs, subidas, caché LLM
+  data/{raw,uploads}   (ignorado) PDFs y subidas
+  data/cache/llm       (VERSIONADA, ~0.5 MB; mantenerla bajo 20 MB: es el plan B de la demo y evita gastar cuota; si pasa de 20 MB, ignorarla y avisar al dueño)
   storage/{sqlite,chroma,embeddings}    (ignorado)
   datasets/  trained_models/  reports/  scripts/  tests/
 android/Sinapsia/    app: data/ (Retrofit, ajustes, demo), ui/ (pantallas Compose), assets/graph/ (Cytoscape.js)

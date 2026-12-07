@@ -1,0 +1,96 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Construcción de pipeline de ingesta",
+          "description": "Se construye un pipeline de ingesta que extrae texto de PDF, lo limpia y lo divide.",
+          "quote": "Construir un pipeline de ingesta que extraiga el texto de documentos PDF conservando la página, lo limpie y lo divida en oraciones y fragmentos."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Elaboración de conjunto de datos etiquetado",
+          "description": "Se elabora un conjunto de datos etiquetado de oraciones en cinco clases.",
+          "quote": "Elaborar un conjunto de datos etiquetado de oraciones en cinco clases a partir de fuentes oficiales de cinco dominios, con una prueba separada dentro y fuera de dominio."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Diseño y evaluación de red neuronal",
+          "description": "Se diseña, entrena y evalúa una red neuronal propia en PyTorch.",
+          "quote": "Diseñar, entrenar y evaluar una red neuronal propia en PyTorch que clasifique oraciones, comparándola con un modelo base de regresión logística mediante métricas sin fuga de datos."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Integración de embeddings y modelo de lenguaje",
+          "description": "Se integran embeddings y Gemini con un motor de conocimiento.",
+          "quote": "Integrar los embeddings y un modelo de lenguaje (Gemini) con un motor de conocimiento que extraiga y valide nodos y relaciones con evidencia textual."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Exposición del conocimiento mediante API y aplicación",
+          "description": "Se expone el conocimiento mediante API y aplicación Android.",
+          "quote": "Exponer el conocimiento mediante una API y una aplicación Android con grafo interactivo y preguntas con referencias."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Clasificación de oraciones",
+          "description": "Cada oración se clasifica en una de cinco clases.",
+          "quote": "Cada oración se clasifica en una de cinco clases (tabla 2)."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Desempate de clases de oración",
+          "description": "Criterio de desempate cuando una oración encaja en varias clases.",
+          "quote": "Si una oración encaja en varias, se aplica el desempate EXCEPTION > CONDITION > RULE > PROCESS > OTHER."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Armado de pliegues por grupos",
+          "description": "Los pliegues se arman por grupos para evitar fugas de datos en entrenamiento y prueba.",
+          "quote": "Los pliegues se arman por grupos (ventanas de oraciones, listas y casi duplicados) para que oraciones casi idénticas no queden en entrenamiento y prueba a la vez; además se entrena sin un dominio completo y se evalúa en él para medir la generalización."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Definición de clases de oración RULE",
+          "description": "Definición de regla como obligación, prohibición o permiso independiente.",
+          "quote": "Tabla 2 Clases de oración que predice la red neuronal Clase Qué es Ejemplo RULE Obligación, prohibición o permiso independiente “Las quejas serán atendidas por el comité de ética.”"
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

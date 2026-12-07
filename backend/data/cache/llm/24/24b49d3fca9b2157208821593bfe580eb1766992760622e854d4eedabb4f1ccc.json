@@ -1,0 +1,76 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La regla de autorización de la propuesta de proyecto condiciona la actuación del jefe del departamento académico.",
+      "confidence": 0.8,
+      "quote_a": "El proyecto de Residencia Profesional debe ser autorizado por el (la) Jefe(a) del Departamento Académico, previo análisis de la Academia.",
+      "quote_b": "Si existe una propuesta de un proyecto por parte del estudiante al (a la) coordinador(a) de carrera, debe ser avalado por la Academia y autorizado por el (la) Jefe(a) del Departamento Académico."
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": false
+    },
+    {
+      "pair": 11,
+      "related": false
+    },
+    {
+      "pair": 12,
+      "related": false
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": false
+    },
+    {
+      "pair": 15,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La regla establece un plazo límite que restringe el proceso de entrega del reporte.",
+      "confidence": 0.9,
+      "quote_a": "Entrega del reporte de Residencia Profesional en formato digital al Departamento Académico.",
+      "quote_b": "El residente dispone de quince días naturales como tiempo máximo a partir de la fecha en que concluyó las actividades de la Residencia Profesional, para entregar el reporte de Residencia Profesional en formato digital a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados."
+    }
+  ]
+}

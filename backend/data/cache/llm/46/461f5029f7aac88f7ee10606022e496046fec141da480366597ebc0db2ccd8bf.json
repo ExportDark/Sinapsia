@@ -1,0 +1,114 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": true,
+      "type": "TRIGGERS",
+      "direction": "B_TO_A",
+      "confidence": 0.95,
+      "quote_a": "Como el plan gratuito de Gemini Flash permite solo 20 llamadas diarias, se optó por la destilación: Claude etiquetó las oraciones reales con la guía y Gemini Flash sirvió como referencia independiente",
+      "quote_b": "Problema Solución Cuota gratuita de Gemini Flash de solo 20 llamadas al día Etiquetado por destilación con Claude como maestro"
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "confidence": 0.9,
+      "quote_a": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento.",
+      "quote_b": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite."
+    },
+    {
+      "pair": 4,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "confidence": 0.9,
+      "quote_a": "Revisar y aceptar o rechazar las relaciones propuestas antes de apoyarse en ellas: todo lo que genera la IA entra como propuesta.",
+      "quote_b": "Para que no se acepte como cierto lo que no lo es, cada relación guarda su cita, documento y página, se verifica contra el texto original y entra como PROPOSED hasta que una persona la acepte o la rechace desde la aplicación."
+    },
+    {
+      "pair": 5,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "confidence": 0.95,
+      "quote_a": "Texto y PDF PyMuPDF, wordfreq y rapidfuzz Extracción con página, unión de guiones de corte de línea y verificación difusa de citas",
+      "quote_b": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+    },
+    {
+      "pair": 6,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "confidence": 0.85,
+      "quote_a": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite.",
+      "quote_b": "La segunda es procesamiento de lenguaje natural y recuperación semántica, con embeddings almacenados en ChromaDB."
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "confidence": 0.9,
+      "quote_a": "La red neuronal recibe el embedding y 17 banderas léxicas (por ejemplo, la presencia de “salvo” o “siempre que”), 401 valores en total, y predice la probabilidad de cada una de las cinco clases.",
+      "quote_b": "La primera es aprendizaje automático supervisado: una red neuronal multicapa (MLP) propia, programada en PyTorch, clasifica cada oración en cinco clases (regla, condición, proceso, excepción y otro) a partir de representaciones vectoriales (embeddings) del modelo multilingual-e5-small."
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "confidence": 0.9,
+      "quote_a": "└── android/Sinapsia/ (Kotlin + Compose + Retrofit) └── app/src/main/ java/ · assets/graph/ (Cytoscape.js)",
+      "quote_b": "Se programó en Kotlin con Jetpack Compose y Retrofit, con seis pantallas, una URL del backend configurable y un modo de demostración con datos de ejemplo del capítulo 12 del TecNM que funciona sin backend ni clave de API."
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "confidence": 0.9,
+      "quote_a": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable.",
+      "quote_b": "Figura 2 Estructura del repositorio Sinapsia/ ├── README.md · CLAUDE.md · CONTRIBUTING.md · HANDOFF.md"
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "confidence": 0.9,
+      "quote_a": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas.",
+      "quote_b": "Lenguaje del backend Python 3.11 o 3.12"
+    },
+    {
+      "pair": 13,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "confidence": 0.9,
+      "quote_a": "Construir un pipeline de ingesta que extraiga el texto de documentos PDF conservando la página, lo limpie y lo divida en oraciones y fragmentos.",
+      "quote_b": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+    },
+    {
+      "pair": 14,
+      "related": false
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

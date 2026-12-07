@@ -1,0 +1,120 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Construcción de pipeline de ingesta",
+          "description": "Se construye un pipeline de ingesta para extraer texto de PDFs conservando la página, limpiarlo y dividirlo.",
+          "quote": "Construir un pipeline de ingesta que extraiga el texto de documentos PDF conservando la página, lo limpie y lo divida en oraciones y fragmentos."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Elaboración de conjunto de datos etiquetado",
+          "description": "Se elabora un conjunto de datos etiquetado de oraciones en cinco clases a partir de fuentes oficiales.",
+          "quote": "Elaborar un conjunto de datos etiquetado de oraciones en cinco clases a partir de fuentes oficiales de cinco dominios, con una prueba separada dentro y fuera de dominio."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Diseño y entrenamiento de red neuronal",
+          "description": "Se diseña, entrena y evalúa una red neuronal propia en PyTorch para clasificar oraciones.",
+          "quote": "Diseñar, entrenar y evaluar una red neuronal propia en PyTorch que clasifique oraciones, comparándola con un modelo base de regresión logística mediante métricas sin fuga de datos."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Integración de embeddings y modelo de lenguaje",
+          "description": "Se integran embeddings y Gemini con un motor de conocimiento para extraer y validar nodos y relaciones.",
+          "quote": "Integrar los embeddings y un modelo de lenguaje (Gemini) con un motor de conocimiento que extraiga y valide nodos y relaciones con evidencia textual."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Exposición del conocimiento mediante API y aplicación Android",
+          "description": "Se expone el conocimiento mediante una API y una app con grafo interactivo.",
+          "quote": "Exponer el conocimiento mediante una API y una aplicación Android con grafo interactivo y preguntas con referencias."
+        },
+        {
+          "id": "E4",
+          "type": "CONDITION",
+          "name": "Prueba de la aplicación en emulador",
+          "description": "La aplicación se probó en el emulador con datos de demostración a falta de pruebas en celular.",
+          "quote": "(Implementado; la aplicación se probó en el emulador con datos de demostración y falta probarla contra el backend real y en un celular.)"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Aplicación de aprendizaje automático",
+          "description": "El aprendizaje automático agrupa métodos que mejoran el desempeño a partir de datos supervisados.",
+          "quote": "Dentro de ella, el aprendizaje automático agrupa los métodos que mejoran su desempeño a partir de datos; en el aprendizaje supervisado, el modelo aprende de ejemplos con su respuesta correcta (etiqueta) para predecir la etiqueta de ejemplos nuevos."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Clasificación de oraciones",
+          "description": "Cada oración se clasifica en una de cinco clases.",
+          "quote": "Cada oración se clasifica en una de cinco clases (tabla 2)."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Desempate de clases de oración",
+          "description": "Se aplica una regla de jerarquía en caso de que una oración encaje en varias clases.",
+          "quote": "Si una oración encaja en varias, se aplica el desempate EXCEPTION > CONDITION > RULE > PROCESS > OTHER."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E1",
+          "type": "CONSTRAINS",
+          "explanation": "El criterio de desempate limita cómo se aplica la clasificación de oraciones.",
+          "confidence": 0.9,
+          "quote": "Si una oración encaja en varias, se aplica el desempate EXCEPTION > CONDITION > RULE > PROCESS > OTHER."
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Armado de pliegues por grupos",
+          "description": "Los pliegues se arman por grupos para evitar que oraciones similares queden en entrenamiento y prueba simultáneamente.",
+          "quote": "Los pliegues se arman por grupos (ventanas de oraciones, listas y casi duplicados) para que oraciones casi idénticas no queden en entrenamiento y prueba a la vez; además se entrena sin un dominio completo y se evalúa en él para medir la generalización."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Definición de clases de oración",
+          "description": "La red neuronal predice cinco clases de oraciones según su tipo.",
+          "quote": "Tabla 2 Clases de oración que predice la red neuronal Clase Qué es Ejemplo RULE Obligación, prohibición o permiso independiente “Las quejas serán atendidas por el comité de ética.”"
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

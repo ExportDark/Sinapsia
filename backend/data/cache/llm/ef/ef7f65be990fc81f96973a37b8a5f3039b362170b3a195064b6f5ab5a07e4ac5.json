@@ -1,0 +1,10 @@
+{
+  "answer": "El sistema sigue cuatro pasos: entrada, procesamiento, predicción y resultado [Informe_Final_SINAPSIA, p. 11]. En la entrada, la persona proporciona un PDF con texto o pega texto, y el backend extrae el contenido conservando la página [Informe_Final_SINAPSIA, p. 11]. En el procesamiento, se limpia el texto, se divide en oraciones y se agrupan en fragmentos de 800 a 1,200 caracteres, convirtiendo cada oración en un embedding [Informe_Final_SINAPSIA, p. 11]. En la predicción, una red neuronal clasifica las oraciones y se filtran los fragmentos con ruido u oraciones OTHER [Informe_Final_SINAPSIA, p. 11]. Finalmente, en el resultado, los fragmentos restantes se envían al modelo de lenguaje con la clase predicha como pista [Informe_Final_SINAPSIA, p. 11].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 2,
+      "quote": "El sistema sigue los cuatro pasos del cartel del proyecto: entrada, procesamiento, predicción y resultado. Entrada. La persona proporciona un PDF con texto o pega texto. El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento. Procesamiento. Se limpia el texto (se eliminan encabezados y pies repetidos, números de página, notas de reforma y guiones de corte de línea), se divide en oraciones respetando abreviaturas, se unen los incisos de una lista con su introducción y se agrupan las oraciones en fragmentos de 800 a 1,200 caracteres. Cada oración se convierte en un embedding de 384 dimensiones con multilingual – e5-small. Predicción. La red neuronal recibe el embedding y 17 banderas léxicas (por ejemplo, la presencia de “salvo” o “siempre que”), 401 valores en total, y predice la probabilidad de cada una de las cinco clases. Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80; los demás se envían completos al modelo de lenguaje, con la clase predicha de cada oración como pista. Resultado."
+    }
+  ]
+}

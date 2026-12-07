@@ -1,0 +1,104 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Cierre de integración",
+          "description": "Proceso para probar la aplicación contra el backend y generar el reporte final.",
+          "quote": "Cerrar la integración: probar la aplicación contra el backend real y en un celular, correr las ocho preguntas de prueba del RAG, ensayar la demostración y generar el reporte final con el script final_report.py."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Validación de la prueba con personas",
+          "description": "Etiquetar a ciegas oraciones y obtener la referencia de Gemini Flash para comparar modelos.",
+          "quote": "Validar la prueba con personas: etiquetar a ciegas las 180 oraciones con la herramienta review_cli.py y obtener la referencia de Gemini Flash para comparar a la red, al modelo base y a Gemini en F1, tiempo y costo."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Cierre de detalles técnicos",
+          "description": "Congelar la API, dividir fragmentos largos y revisar desbalance de pliegues.",
+          "quote": "Cerrar detalles técnicos: congelar la API como versión 1, dividir los 13 fragmentos de más de 512 tokens y revisar el desbalance de los pliegues."
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Aplicación de SINAPSIA en otros dominios",
+          "description": "Regla que establece la posibilidad de aplicar SINAPSIA a contratos, políticas, manuales y reglamentos.",
+          "quote": "SINAPSIA podría aplicarse a contratos, políticas internas, manuales de software y reglamentos de otras instituciones."
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "SINAPSIA",
+          "description": "Sistema o herramienta evaluada.",
+          "quote": "SINAPSIA podría aplicarse a contratos, políticas internas, manuales de software y reglamentos de otras instituciones."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E4",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "La regla de aplicación involucra al sistema SINAPSIA.",
+          "confidence": 0.9,
+          "quote": "SINAPSIA podría aplicarse a contratos, políticas internas, manuales de software y reglamentos de otras instituciones."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Revisión y aceptación de relaciones propuestas",
+          "description": "Proceso de revisar y aceptar o rechazar las relaciones antes de apoyarse en ellas.",
+          "quote": "Revisar y aceptar o rechazar las relaciones propuestas antes de apoyarse en ellas: todo lo que genera la IA entra como propuesta."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Restricción de uso de documentos confidenciales y API",
+          "description": "Normativa sobre no cargar documentos confidenciales en Gemini y no exponer la API.",
+          "quote": "No cargar documentos confidenciales mientras se use un servicio externo como Gemini, y no exponer la API a internet porque no tiene autenticación."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Uso de SINAPSIA como apoyo",
+          "description": "Usar SINAPSIA consultando el texto original antes de tomar decisiones.",
+          "quote": "Usar SINAPSIA como apoyo para entender un documento y consultar siempre el texto original citado antes de tomar decisiones."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Aprendizaje de representaciones por retropropagación de errores",
+          "description": "Proceso de aprendizaje de representaciones mediante back-propagating errors.",
+          "quote": "Learning representations by back-propagating errors."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

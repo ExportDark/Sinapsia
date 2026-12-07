@@ -1,0 +1,18 @@
+{
+  "answer": "El Jefe de Departamento Académico nombra a un nuevo asesor del proyecto de Residencia Profesional si el asignado no puede concluir o cumplir con sus actividades [tecnm_cap12_residencia, pp. 4-5]. Además, determina el número de profesores asignados como asesores internos en proyectos interdisciplinarios, integradores y de educación dual según lo propuesto por la Academia [tecnm_cap12_residencia, pp. 4-5]. Por su parte, la empresa, organismo o dependencia designa al asesor externo [tecnm_cap12_residencia, pp. 6-7].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 2,
+      "quote": "Nombra nuevo asesor del proyecto de Residencia Profesional, en caso de que el asesor interno asignado no pueda concluir con las actividades de asesoría o no cumpla con las actividades programadas de acuerdo a su función, analizando las causas."
+    },
+    {
+      "fragment": 2,
+      "quote": "Determina el número de profesores asignados como asesores internos en proyectos interdisciplinarios, integradores y de educación dual, de acuerdo con lo propuesto por la Academia."
+    },
+    {
+      "fragment": 4,
+      "quote": "La empresa, organismo o dependencia designa al asesor externo, quien participará en la evaluación de la Residencia Profesional"
+    }
+  ]
+}

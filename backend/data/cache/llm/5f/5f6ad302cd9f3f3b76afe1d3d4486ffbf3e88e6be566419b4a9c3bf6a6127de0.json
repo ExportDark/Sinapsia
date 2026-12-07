@@ -1,0 +1,272 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Identificación de elementos documentales",
+          "description": "Identifica las reglas, condiciones, procesos, excepciones y entidades que contiene un documento, las conecta mediante relaciones y conserva la evidencia textual.",
+          "quote": "Identifica las reglas, condiciones, procesos, excepciones y entidades que contiene un documento, las conecta mediante relaciones y conserva, para cada una, la evidencia textual que la respalda (cita, documento y página)."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "SINAPSIA",
+          "description": "Plataforma inteligente que convierte documentos en un grafo de conocimiento explorable.",
+          "quote": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Implementación de backend",
+          "description": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin.",
+          "quote": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Backend en Python con FastAPI",
+          "description": "Backend desarrollado en Python utilizando FastAPI.",
+          "quote": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Aplicación Android en Kotlin",
+          "description": "Aplicación móvil en Kotlin que muestra el grafo y permite hacer preguntas.",
+          "quote": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+        },
+        {
+          "id": "E6",
+          "type": "PROCESS",
+          "name": "Clasificación automática con red neuronal",
+          "description": "Una red neuronal multicapa (MLP) clasifica cada oración en cinco clases.",
+          "quote": "La primera es aprendizaje automático supervisado: una red neuronal multicapa (MLP) propia, programada en PyTorch, clasifica cada oración en cinco clases (regla, condición, proceso, excepción y otro) a partir de representaciones vectoriales (embeddings) del modelo multilingual-e5-small."
+        },
+        {
+          "id": "E7",
+          "type": "ENTITY",
+          "name": "Red neuronal multicapa PyTorch",
+          "description": "Red neuronal multicapa programada en PyTorch para clasificar oraciones.",
+          "quote": "La primera es aprendizaje automático supervisado: una red neuronal multicapa (MLP) propia, programada en PyTorch, clasifica cada oración en cinco clases (regla, condición, proceso, excepción y otro) a partir de representaciones vectoriales (embeddings) del modelo multilingual-e5-small."
+        },
+        {
+          "id": "E8",
+          "type": "PROCESS",
+          "name": "Procesamiento de lenguaje natural y recuperación semántica",
+          "description": "Almacenamiento de embeddings en ChromaDB.",
+          "quote": "La segunda es procesamiento de lenguaje natural y recuperación semántica, con embeddings almacenados en ChromaDB."
+        },
+        {
+          "id": "E9",
+          "type": "ENTITY",
+          "name": "ChromaDB",
+          "description": "Base de datos para almacenar embeddings de recuperación semántica.",
+          "quote": "La segunda es procesamiento de lenguaje natural y recuperación semántica, con embeddings almacenados en ChromaDB."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "SINAPSIA realiza la identificación de elementos documentales.",
+          "confidence": 0.9,
+          "quote": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable. Identifica las reglas..."
+        },
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "PART_OF",
+          "explanation": "El backend en Python con FastAPI forma parte de la arquitectura.",
+          "confidence": 0.9,
+          "quote": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+        },
+        {
+          "source": "E3",
+          "target": "E5",
+          "type": "PART_OF",
+          "explanation": "La aplicación Android en Kotlin forma parte de la arquitectura.",
+          "confidence": 0.9,
+          "quote": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+        },
+        {
+          "source": "E6",
+          "target": "E7",
+          "type": "INVOLVES",
+          "explanation": "La clasificación utiliza la red neuronal programada en PyTorch.",
+          "confidence": 0.9,
+          "quote": "La primera es aprendizaje automático supervisado: una red neuronal multicapa (MLP) propia, programada en PyTorch, clasifica cada oración en cinco clases..."
+        },
+        {
+          "source": "E8",
+          "target": "E9",
+          "type": "INVOLVES",
+          "explanation": "El procesamiento de lenguaje natural involucra a ChromaDB para almacenar embeddings.",
+          "confidence": 0.9,
+          "quote": "La segunda es procesamiento de lenguaje natural y recuperación semántica, con embeddings almacenados en ChromaDB."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Modelo de lenguaje grande Gemini",
+          "description": "Modelo que extrae nodos y relaciones y responde preguntas con salidas JSON validadas.",
+          "quote": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "SINAPSIA",
+          "description": "Proyecto desarrollado como proyecto final de inteligencia artificial.",
+          "quote": "SINAPSIA se desarrolla como proyecto final de la materia de Inteligencia Artificial, con un plan de siete días y con apoyo de Claude Code."
+        },
+        {
+          "id": "E3",
+          "type": "RULE",
+          "name": "Estado del repositorio al 6 de diciembre de 2026",
+          "description": "Informe que describe los componentes implementados en el repositorio en la fecha indicada.",
+          "attributes": [
+            {
+              "key": "fecha",
+              "value": "6 de diciembre de 2026"
+            }
+          ],
+          "quote": "Este informe describe el estado del repositorio al 6 de diciembre de 2026: están implementados la ingesta de documentos, el conjunto de datos y la red neuronal (días 1 a 3), la extracción con Gemini y el motor de conocimiento (día 4), la API de consultas (día 5) y la aplicación Android (día 6), esta última probada en el emulador con datos de demostración."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Integración del día 7",
+          "description": "Probar la aplicación contra el backend real y en un celular, revisar a mano la prueba del clasificador y cerrar el reporte final.",
+          "attributes": [
+            {
+              "key": "plazo",
+              "value": "día 7"
+            }
+          ],
+          "quote": "Queda pendiente el día 7 (integración): probar la aplicación contra el backend real y en un celular, revisar a mano la prueba del clasificador y cerrar el reporte final."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E3",
+          "target": "E2",
+          "type": "CONSTRAINS",
+          "explanation": "El informe describe el estado del repositorio de SINAPSIA.",
+          "confidence": 0.8,
+          "quote": "Este informe describe el estado del repositorio al 6 de diciembre de 2026..."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Consulta de requisitos y excepciones documentales",
+          "description": "Circunstancia en la que una persona debe leer decenas de páginas para saber qué requisitos se necesitan.",
+          "quote": "Para saber qué requisitos se necesitan, quién interviene o qué excepciones existen, una persona debe leer decenas de páginas y reconstruir por sí misma cómo se relacionan los elementos."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Persona consultora",
+          "description": "Individuo que debe leer decenas de páginas para reconstruir cómo se relacionan los elementos.",
+          "quote": "Para saber qué requisitos se necesitan, quién interviene o qué excepciones existen, una persona debe leer decenas de páginas y reconstruir por sí misma cómo se relacionan los elementos."
+        },
+        {
+          "id": "E3",
+          "type": "RULE",
+          "name": "Limitación de herramientas habituales de consulta",
+          "description": "Las herramientas habituales permiten buscar palabras o resumir textos, pero no muestran dependencias estructuradas.",
+          "quote": "Las herramientas habituales de consulta documental permiten buscar palabras o resumir textos, pero no muestran de forma estructurada las dependencias entre reglas, condiciones, responsables y procesos, ni qué podría verse afectado si algo cambia."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La consulta de requisitos involucra a una persona.",
+          "confidence": 0.9,
+          "quote": "Para saber qué requisitos se necesitan, quién interviene o qué excepciones existen, una persona debe leer decenas de páginas..."
+        }
+      ]
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Interpretación de reglamentos y lineamientos",
+          "description": "Obligación de estudiantes y personal académico de interpretar reglamentos y lineamientos.",
+          "quote": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos (por ejemplo, los del TecNM y de la UNAM)."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Estudiantes y personal académico",
+          "description": "Actores que deben interpretar reglamentos y lineamientos.",
+          "quote": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos (por ejemplo, los del TecNM y de la UNAM)."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "TecNM y UNAM",
+          "description": "Instituciones cuyos reglamentos y lineamientos deben interpretarse.",
+          "quote": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos (por ejemplo, los del TecNM y de la UNAM)."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La regla de interpretación involucra a estudiantes y personal académico.",
+          "confidence": 0.9,
+          "quote": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos..."
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "La interpretación involucra los reglamentos de TecNM y UNAM.",
+          "confidence": 0.8,
+          "quote": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos (por ejemplo, los del TecNM y de la UNAM)."
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Etiquetado de oraciones reales de cinco dominios",
+          "description": "Condición observada al etiquetar 3,393 oraciones reales sobre la distribución porcentual de clases.",
+          "attributes": [
+            {
+              "key": "oraciones_etiquetadas",
+              "value": "3,393"
+            },
+            {
+              "key": "porcentaje_reglas",
+              "value": "38.5 %"
+            }
+          ],
+          "quote": "Al etiquetar 3,393 oraciones reales de cinco dominios se observó que 38.5 % son reglas,"
+        }
+      ],
+      "relations": []
+    }
+  ]
+}
