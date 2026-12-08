@@ -46,10 +46,11 @@ def main() -> int:
     vectors = matrix[[position[r["id"]] for r in real]]
     ordinals = [int(r["id"].rpartition("-")[2]) for r in real]
     with Session(create_db_engine()) as session:
-        source = {d.id: d.stats["source_id"] for d in session.scalars(select(Document))}
+        source = {d.id: d.stats["source_id"] for d in session.scalars(select(Document)) if "source_id" in d.stats}
         intro = {
             (source[s.document_id], s.ordinal): s.list_intro
             for s in session.scalars(select(Sentence).where(Sentence.list_intro.is_not(None)))
+            if s.document_id in source
         }
     list_intros = [intro.get((r["doc_id"], o)) for r, o in zip(real, ordinals, strict=True)]
     groups = group_ids([r["doc_id"] for r in real], ordinals, list_intros, vectors)

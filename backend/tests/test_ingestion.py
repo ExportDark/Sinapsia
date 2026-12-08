@@ -671,6 +671,20 @@ def test_noise_is_flagged_not_deleted_and_titles_are_saved() -> None:
         assert session.scalars(select(Chunk)).one().section_title == "CAPITULO II"
 
 
+def test_reingesting_a_corpus_document_keeps_its_origin() -> None:
+    engine = create_db_engine("sqlite://")
+    init_db(engine)
+    result = ingest_text("El alumno entregará el informe.", title="demo")
+    doc_id = str(uuid.uuid4())
+    corpus = {"source_id": "demo", "domain": "academic", "split": "test_in"}
+    with Session(engine) as session:
+        save_ingested(session, result, document_id=doc_id, extra_stats=corpus)
+        save_ingested(session, result, document_id=doc_id)  # e.g. the day 4 e2e run: no extra_stats
+        session.commit()
+        stats = session.get(Document, doc_id).stats
+        assert {k: stats[k] for k in corpus} == corpus and stats["sentences"] == 1
+
+
 def test_save_roundtrip_and_idempotent_replacement() -> None:
     engine = create_db_engine("sqlite://")
     init_db(engine)

@@ -262,7 +262,8 @@ def _plan(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str], li
     """`plan_real` plus the clean train sentences left out by the per-domain cap (the mining pool)."""
     seed = get_settings().seed
     prefer = labeled_ids()
-    docs = {d.id: d for d in session.scalars(select(Document))}
+    # corpus documents only: files uploaded through the API (no `source_id`) never enter the dataset
+    docs = {d.id: d for d in session.scalars(select(Document)) if "source_id" in d.stats}
 
     def source(s: Sentence) -> str:
         return docs[s.document_id].stats["source_id"]
@@ -273,7 +274,7 @@ def _plan(session: Session) -> tuple[list[Unit], DedupReport, dict[str, str], li
     def domain_of(s: Sentence) -> str:
         return docs[s.document_id].stats["domain"]
 
-    everything = list(session.scalars(select(Sentence).where(~Sentence.is_noise)))
+    everything = [s for s in session.scalars(select(Sentence).where(~Sentence.is_noise)) if s.document_id in docs]
     everything.sort(key=lambda s: (source(s), s.ordinal))
     unique, report = dedup(everything, key=lambda s: s.text, split_of=split_of, document_of=source)
 
@@ -513,6 +514,7 @@ def synthetic_candidates(generated: dict[str, dict], real_texts: set[str]) -> tu
 
 
 def all_real_texts(session: Session) -> set[str]:
+    """Every sentence of the database, API uploads included: a synthetic one must not copy any of them."""
     return {normalize_text(t) for t in session.scalars(select(Sentence.text))}
 
 

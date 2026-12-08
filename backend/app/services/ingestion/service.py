@@ -98,6 +98,9 @@ def ingest_text(text: str, *, title: str = "Texto pegado") -> IngestResult:
     )
 
 
+CORPUS_STATS = ("source_id", "domain", "split")  # set by ingest_corpus.py; the dataset builder reads them
+
+
 def save_ingested(
     session: Session,
     result: IngestResult,
@@ -111,6 +114,8 @@ def save_ingested(
     doc_id = document_id or str(uuid.uuid4())
     namespace = uuid.UUID(doc_id)
     doc = session.get(Document, doc_id)
+    # a corpus document keeps where it comes from when it is re-ingested without `extra_stats` (day 4 e2e, the API)
+    corpus = {k: v for k, v in (doc.stats or {}).items() if k in CORPUS_STATS} if doc is not None else {}
     if doc is not None:
         session.execute(delete(Sentence).where(Sentence.document_id == doc_id))
         session.execute(delete(Chunk).where(Chunk.document_id == doc_id))
@@ -122,7 +127,7 @@ def save_ingested(
     doc.source_type = result.source_type
     doc.filename = result.filename
     doc.page_count = result.page_count
-    doc.stats = {**result.stats, **(extra_stats or {})}
+    doc.stats = {**result.stats, **corpus, **(extra_stats or {})}
     session.flush()
     flags = noise_flags(result.units)
     session.add_all(
