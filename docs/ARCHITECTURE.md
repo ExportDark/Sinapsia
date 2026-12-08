@@ -24,11 +24,11 @@ FastAPI  ── api/ ──► services/ ──► SQLite (estructura) + ChromaD
 PDF o texto pegado
   → limpieza                 encabezados/pies repetidos, nº de página, notas de reforma, guiones
   → segmentación             oraciones (+ unidades de lista) y chunks de ~800–1,200 caracteres
-  → embeddings (e5)          "passage: <texto>", 384 dims, normalizados
+  → embeddings (e5)          "passage: <texto>", normalizados (e5-large, 1024 dims, para el clasificador; e5-small, 384, para RAG y fusión)
   → clasificador (MLP)       RULE | CONDITION | PROCESS | EXCEPTION | OTHER
-  → filtro (por fragmento)   se omite un fragmento solo si TODAS sus oraciones son ruido u OTHER con probabilidad ≥ umbral (0.80, en classifier_v1.pt)
+  → filtro (por fragmento)   se omite un fragmento solo si TODAS sus oraciones son ruido u OTHER con probabilidad ≥ umbral (0.80, en classifier_v2.pt)
   → extracción (Gemini)      por chunk, con la clase predicha como pista
-  → motor de conocimiento    verificar evidencia → validar tipos → fusionar nodos → 2.ª pasada
+  → motor de conocimiento    verificar evidencia → validar tipos → fusionar nodos → 2.ª pasada → paso de condiciones
   → SQLite + ChromaDB
 ```
 

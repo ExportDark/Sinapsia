@@ -52,8 +52,8 @@ Acuerdo Claude vs. humano (kappa de Cohen): 0.804.
 
 ## Tiempo por oración
 
-- Red neuronal: 109.9 ms (e5 + banderas incluidos, CPU).
-- LR + banderas: 110.6 ms (e5 + banderas incluidos, CPU).
-- Gemini Flash: 180 oraciones en 2 solicitudes (lotes de 100), sin costo en la cuota gratuita (20 solicitudes al día); requiere red y la API key, y a veces responde 503. La red corre local y sin costo.
+- Red neuronal: 107.6 ms (e5 + banderas incluidos, CPU).
+- LR + banderas: 108.2 ms (e5 + banderas incluidos, CPU).
+- Gemini Flash: 180 oraciones en lotes de 100 (2 solicitudes si no hay reintentos), sin costo en la cuota gratuita (20 solicitudes al día); requiere red y la API key, y a veces responde 503. La red corre local y sin costo.
 
 ![F1 por clase](f1_by_class.png)

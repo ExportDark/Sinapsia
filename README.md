@@ -11,16 +11,17 @@ Está pensado para **cualquier dominio** (normativo, contratos, procedimientos, 
 
 ## Estado actual
 
-Proyecto de 7 días; vamos en el **día 7** (integración; detalle en [`docs/ROADMAP.md`](docs/ROADMAP.md)).
+Proyecto de 7 días más una ronda de cierre (día 8). **Funciona de punta a punta**; reporte completo en [`backend/reports/FINAL_REPORT.md`](backend/reports/FINAL_REPORT.md) y plan de la demo en [`docs/DEMO.md`](docs/DEMO.md).
 
 | Listo | Pendiente |
 |---|---|
-| Ingesta: PDF → limpieza → oraciones → chunks → SQLite, con filtro de ruido | Probar la app contra el backend real y en un celular |
-| Dataset de 3,393 oraciones reales de 5 dominios (etiquetado por Claude) y sintéticos | Ensayo de la demo (TecNM cap. 12) |
-| Red neuronal `classifier_v2.pt` (MLP sobre e5-large, ensamble de 3 semillas) y filtro por fragmento | Comparación con Gemini Flash (necesita cuota) |
-| Extracción con Gemini, motor de conocimiento (evidencia, fusión, segunda pasada) y jobs | Aprobación de la API congelada (`docs/API_CONTRACT.md`) |
-| API: `/documents`, `/jobs`, `/graph`, `/nodes`, `/relations`, `/ask` (RAG con citas verificadas) | Partir los ~12 fragmentos de más de 512 tokens |
-| App Android con las 5 pantallas y modo demo | |
+| Ingesta: PDF → limpieza → oraciones → chunks → SQLite, con filtro de ruido | Probar el APK en un **celular real** (en el emulador ya se recorrió completo, claro y oscuro) |
+| Dataset de 3,393 oraciones reales de 5 dominios (etiquetado por Claude) y sintéticos | Extracción de la demo con Gemini Flash completo (hoy Flash-Lite + caché; Flash dio 503 y luego se agotó la cuota) |
+| Red neuronal `classifier_v2.pt` (MLP sobre e5-large, ensamble de 3 semillas) y filtro por fragmento | Partir los ~12 fragmentos de más de 512 tokens |
+| Extracción con Gemini, motor de conocimiento (evidencia, fusión, segunda pasada, paso de condiciones) y jobs | Aprobación formal de la API congelada y etiqueta `v1.0` (decide el dueño) |
+| API: `/documents`, `/jobs`, `/graph`, `/nodes`, `/relations`, `/ask` (RAG con citas verificadas) | |
+| App Android con las 5 pantallas, tema sobrio claro/oscuro y modo demo | |
+| Comparación red / regresión logística / Claude / Gemini Flash contra la revisión humana | |
 
 **Clasificador (F1 macro contra la revisión humana a ciegas de 180 oraciones):** 0.548 en dominio y 0.512 fuera de dominio. Las metas de `docs/DECISIONS.md` §12 (0.75 en dominio) **no se cumplen**; la clase más débil es CONDITION. Resultados y limitaciones en [`backend/reports/day7/RESULTS.md`](backend/reports/day7/RESULTS.md) y `backend/reports/final/RESULTS.md`.
 
@@ -77,7 +78,7 @@ El proyecto está en `android/Sinapsia/`. Lo más simple es abrir esa carpeta en
 
 ```powershell
 cd android\Sinapsia
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"   # si falla (falta jvm.cfg), prueba la carpeta "Android Studio1"
 .\gradlew assembleDebug        # APK en app\build\outputs\apk\debug\app-debug.apk
 .\gradlew testDebugUnitTest    # pruebas unitarias
 adb install -r app\build\outputs\apk\debug\app-debug.apk

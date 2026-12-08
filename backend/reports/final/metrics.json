@@ -1,8 +1,8 @@
 {
   "partial": false,
   "timing_s_per_sentence": {
-    "network": 0.10986496944452584,
-    "baseline": 0.11062462444420412
+    "network": 0.10764983166672108,
+    "baseline": 0.10824091222214823
   },
   "splits": {
     "test_in": {

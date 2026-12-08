@@ -66,7 +66,7 @@ python scripts/day3_report.py           # reports/day3/RESULTS.md
 python scripts/day4_e2e.py [--source ID]  # un PDF por el pipeline completo (Gemini Lite + caché) -> reports/day4/e2e_ID.md
 python scripts/final_report.py          # día 7: red, LR y Claude contra la revisión humana -> reports/final/ (JSON, PNG, RESULTS.md)
 ```
-Android (desde `android/Sinapsia/`, con `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"`):
+Android (desde `android/Sinapsia/`, con `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"`; en la PC del dueño el JBR completo está en `...\Android Studio1\jbr`, el otro no trae `jvm.cfg`):
 ```
 .\gradlew assembleDebug                 # APK en app/build/outputs/apk/debug/
 .\gradlew testDebugUnitTest             # pruebas unitarias
@@ -103,4 +103,4 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC. En A
 6. Marca en `ROADMAP.md` lo terminado al cerrar cada día.
 
 ## Estado
-Día 7 (integración) en curso; ver `docs/ROADMAP.md`. Clasificador v2 (`classifier_v2.pt`, e5-large, ensamble de 3 semillas, umbral 0.80) con F1 macro 0.548 en dominio y 0.512 fuera de dominio contra la revisión humana a ciegas (`reports/day7/RESULTS.md`, `reports/final/`); las metas de §12 siguen sin cumplirse. Motor: `INVOLVES` restringida y confianza calculada desde la evidencia (DECISIONS). Filtro por fragmento con v2: fuga 0.00 % (umbral 0.80). Pendientes: Android contra el backend real y en celular, ensayo de la demo (TecNM cap. 12), `README.md`, aprobación de la API congelada y referencia de Flash.
+Día 8 (cierre) hecho; ver `docs/ROADMAP.md` y `backend/reports/FINAL_REPORT.md`. Clasificador v2 (`classifier_v2.pt`, e5-large, ensamble de 3 semillas, umbral 0.80) con F1 macro 0.548 en dominio y 0.512 fuera de dominio contra la revisión humana a ciegas; las metas de §12 siguen sin cumplirse, y Claude (0.664 / 0.824) y Gemini Flash (0.666 / 0.740) sacan más en la misma prueba. Las rondas del día 8 (palancas técnicas y 150 etiquetas del dueño) no pasaron el criterio de +0.02: no hay v3. Motor: `INVOLVES` restringida, confianza desde la evidencia y paso de condiciones (DECISIONS §7); el cap. 12 con Lite sigue en 83 % `INVOLVES`. La app se recorrió completa en el emulador contra el backend real. Pendientes: celular real, extracción con Flash completo (sin cuota el 8 dic.), partir fragmentos de más de 512 tokens, aprobación de la API y etiqueta `v1.0` (decide el dueño).

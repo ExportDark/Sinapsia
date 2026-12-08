@@ -82,6 +82,9 @@
 - [x] Fuga del filtro por fragmento con v2: 0.00 % con umbral 0.80 (13.7 % de fragmentos omitidos); `reports/day7/threshold.json`
 - [x] Día 8, ronda A del clasificador: estandarizar la entrada, contexto de vecinas y sesgos por clase no pasan el criterio (+0.02); se queda `classifier_v2.pt` (`reports/day8/RESULTS.md`)
 - [x] Día 8, ronda B: el dueño etiquetó 150 oraciones de train (56 cambian, kappa 0.503); el puntaje sube solo 0.003, así que se queda `classifier_v2.pt`; las correcciones quedan en el dataset (`reports/day8/RESULTS.md`)
+- [x] Día 8: recorrido de la app en el emulador contra el backend real (claro y oscuro; capturas en `reports/day8/app/`)
+- [x] Día 8: paso de condiciones en el motor (DECISIONS §7) y `reports/FINAL_REPORT.md`; `HANDOFF.md` reescrito
+- [ ] Probar el APK en un celular real; extracción con Flash completo cuando haya cuota; etiqueta `v1.0` (decide el dueño)
 - [x] Extracción del cap. 12 con Lite y el paso de condiciones (8 dic.): 52 relaciones, 83 % `INVOLVES`, 4 `REQUIRES`/`TRIGGERS` nuevas, 10 condiciones sin relación; límite documentado (DECISIONS §7). Pendiente opcional: probar con Flash cuando haya cuota (se agotó el 8 dic.)
 - [x] Diseño de la app (tema índigo/gris, ícono, grafo con relaciones en español y leyenda de líneas, estados vacíos y chips de estado); pendiente: textos a `strings.xml` y recorrido en emulador/celular
 - [x] Reporte de métricas en `reports/final/` (JSON + PNG) con v2, la revisión humana y Gemini Flash

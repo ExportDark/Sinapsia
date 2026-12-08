@@ -231,7 +231,7 @@ def markdown(
         *[f"- {SYSTEMS[n]}: {1000 * t:.1f} ms (e5 + banderas incluidos, CPU)." for n, t in timing.items()],
         *(
             [
-                "- Gemini Flash: 180 oraciones en 2 solicitudes (lotes de 100), sin costo en la cuota gratuita "
+                "- Gemini Flash: 180 oraciones en lotes de 100 (2 solicitudes si no hay reintentos), sin costo en la cuota gratuita "
                 "(20 solicitudes al día); requiere red y la API key, y a veces responde 503. La red corre local y sin costo."
             ]
             if flash
