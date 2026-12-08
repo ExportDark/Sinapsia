@@ -21,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -142,11 +143,9 @@ fun NodeScreen(
                                     else "«${r.other_node_name}» $verb este nodo",
                                     modifier = Modifier.clickable { onRelation(r.id) },
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    Text("Ver evidencia", color = MaterialTheme.colorScheme.primary,
-                                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { onRelation(r.id) })
-                                    Text("Ir al otro nodo", color = MaterialTheme.colorScheme.primary,
-                                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { onNode(r.other_node_id) })
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = { onRelation(r.id) }) { Text("Ver evidencia") }
+                                    TextButton(onClick = { onNode(r.other_node_id) }) { Text("Ir al otro nodo") }
                                 }
                                 HorizontalDivider()
                                 ReviewButtons(status, busy == r.id) { review(r, it) }

@@ -23,7 +23,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TextSnippet
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -133,7 +137,7 @@ fun DocumentsScreen(
                     )
                     DropdownMenuItem(
                         text = { Text("Pegar texto") },
-                        leadingIcon = { Icon(Icons.Filled.TextSnippet, null) },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.TextSnippet, null) },
                         onClick = {
                             menu = false
                             pasting = true
@@ -146,7 +150,11 @@ fun DocumentsScreen(
     ) { padding ->
         LoadableContent(documents, Modifier.padding(padding)) { list ->
             if (list.isEmpty()) {
-                EmptyMessage("Todavía no hay documentos. Sube un PDF o pega un texto con el botón Agregar.")
+                EmptyState(
+                    Icons.Filled.AccountTree,
+                    "Todavía no hay documentos",
+                    "Sube un PDF o pega un texto con el botón Agregar y Sinapsia armará su grafo de reglas, condiciones y procesos.",
+                )
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
@@ -205,36 +213,45 @@ fun DocumentsScreen(
 @Composable
 private fun DocumentCard(doc: DocumentSummary, onClick: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit) {
     val busy = doc.job_status == "pending" || doc.job_status == "processing"
+    val colors = MaterialTheme.colorScheme
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 16.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(doc.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (!busy) {
-                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Borrar documento") }
+        Row(
+            Modifier.padding(start = 16.dp, top = 8.dp, bottom = 12.dp, end = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                if (doc.source_type == "pdf") Icons.Filled.Description else Icons.AutoMirrored.Filled.TextSnippet,
+                contentDescription = null,
+                modifier = Modifier.padding(top = 12.dp),
+                tint = colors.primary,
+            )
+            Column(Modifier.weight(1f).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(doc.title, style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (doc.source_type == "pdf") "PDF · ${doc.page_count} p." else "Texto",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                    val status = doc.job_status
+                    val label = JOB_STATUS[status] ?: "Sin procesar"
+                    when (status) {
+                        "done" -> StatusChip(label, Icons.Filled.CheckCircle, colors.tertiaryContainer, colors.onTertiaryContainer)
+                        "error" -> StatusChip(label, Icons.Filled.ErrorOutline, colors.errorContainer, colors.onErrorContainer)
+                        "pending", "processing" ->
+                            StatusChip(label, Icons.Filled.HourglassTop, colors.secondaryContainer, colors.onSecondaryContainer)
+                        else -> StatusChip(label, Icons.Filled.Description, colors.surfaceVariant, colors.onSurfaceVariant)
+                    }
+                }
+                if (doc.job_status == "error") {
+                    OutlinedButton(onClick = onRetry) { Text("Reintentar") }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (doc.source_type == "pdf") "PDF · ${doc.page_count} p." else "Texto", style = MaterialTheme.typography.bodySmall)
-                val status = doc.job_status
-                Text(
-                    JOB_STATUS[status] ?: "Sin procesar",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (status == "error") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                )
-                if (status == "error") {
-                    Spacer(Modifier.weight(1f))
-                    OutlinedButton(onClick = onRetry) { Text("Reintentar") }
-                    Spacer(Modifier.width(12.dp))
-                }
+            if (!busy) {
+                IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Borrar documento") }
             }
         }
-    }
-}
-
-@Composable
-private fun EmptyMessage(message: String) {
-    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center) {
-        Text(message, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

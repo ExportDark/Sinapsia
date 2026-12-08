@@ -16,9 +16,7 @@
 <div id="cy"></div>
 <div id="empty">Este documento todavía no tiene nodos.</div>
 <script>
-  // Same colors as NODE_COLORS in ui/Theme.kt
-  var COLORS = { RULE: "#3366CC", CONDITION: "#E08A00", PROCESS: "#2E9E5B", EXCEPTION: "#CC3344",
-                 ENTITY: "#7A55B3", DOCUMENT: "#666666" };
+  // Colors and Spanish names of the types come from Kotlin (ui/Theme.kt), the only place that defines them.
   var cy = null;
 
   // Below this zoom the labels cannot be read on a phone.
@@ -45,8 +43,10 @@
   }
 
   // The WebView is opaque (a transparent WebView is not drawn on some devices): Kotlin passes the theme background.
-  function renderGraph(json, dark, background) {
+  function renderGraph(json, dark, background, styleJson) {
     document.body.style.background = background;
+    var look = JSON.parse(styleJson);
+    var COLORS = look.nodes, EDGE = look.edges, NAMES = look.names;
     var data = JSON.parse(json);
     var elements = data.elements || { nodes: [], edges: [] };
     document.getElementById("empty").style.display = elements.nodes.length ? "none" : "flex";
@@ -59,21 +59,26 @@
         { selector: "node", style: {
             "background-color": function (n) { return COLORS[n.data("type")] || "#999999"; },
             "label": "data(label)", "color": text, "font-size": 11, "text-wrap": "wrap", "text-max-width": 120,
-            "text-valign": "bottom", "text-margin-y": 4, "width": 26, "height": 26 } },
+            "text-valign": "bottom", "text-margin-y": 4,
+            // the more connected a node, the bigger it is
+            "width": function (n) { return 22 + Math.min(n.degree(false) * 3, 22); },
+            "height": function (n) { return 22 + Math.min(n.degree(false) * 3, 22); } } },
         { selector: "node:selected", style: { "border-width": 4, "border-color": "#FFC107" } },
         { selector: "edge", style: {
             "curve-style": "bezier", "target-arrow-shape": "triangle", "width": 2,
-            "line-color": "#9E9E9E", "target-arrow-color": "#9E9E9E",
-            "label": "data(type)", "font-size": 8, "color": text, "text-rotation": "autorotate",
+            "line-color": EDGE.PROPOSED, "target-arrow-color": EDGE.PROPOSED,
+            "label": function (e) { return NAMES[e.data("type")] || e.data("type"); }, "font-size": 8, "color": text, "text-rotation": "autorotate",
             "text-background-color": background, "text-background-opacity": 0.7 } },
         { selector: "edge[status = 'PROPOSED']", style: { "line-style": "dashed" } },
-        { selector: "edge[status = 'ACCEPTED']", style: { "line-color": "#2E9E5B", "target-arrow-color": "#2E9E5B", "width": 3 } },
-        { selector: "edge[status = 'REJECTED']", style: { "line-color": "#CC3344", "target-arrow-color": "#CC3344", "opacity": 0.35 } }
-      ],
-      layout: { name: "cose", animate: false, nodeDimensionsIncludeLabels: true, nodeRepulsion: 400000,
-                idealEdgeLength: 110, nodeOverlap: 40, componentSpacing: 80, gravity: 0.5, padding: 30 }
+        { selector: "edge[status = 'ACCEPTED']", style: { "line-color": EDGE.ACCEPTED, "target-arrow-color": EDGE.ACCEPTED, "width": 3 } },
+        { selector: "edge[status = 'REJECTED']", style: { "line-color": EDGE.REJECTED, "target-arrow-color": EDGE.REJECTED, "opacity": 0.35 } }
+      ]
     });
-    fitReadable();
+    // The layout animates when it settles; the view is fitted once the nodes are in place.
+    cy.one("layoutstop", fitReadable);
+    cy.layout({ name: "cose", animate: "end", animationDuration: 500, nodeDimensionsIncludeLabels: true,
+                nodeRepulsion: 400000, idealEdgeLength: 110, nodeOverlap: 40, componentSpacing: 80, gravity: 0.5,
+                padding: 30 }).run();
     cy.on("tap", "node", function (e) { bridge("onNodeTap", e.target.id()); });
     cy.on("tap", "edge", function (e) { bridge("onEdgeTap", e.target.id()); });
   }

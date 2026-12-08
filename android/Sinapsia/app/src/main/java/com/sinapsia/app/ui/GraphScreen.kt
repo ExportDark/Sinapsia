@@ -6,6 +6,7 @@ import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -85,11 +89,11 @@ fun GraphScreen(
                 }
                 Legend()
                 CytoscapeView(data.graph, onNode, onRelation, Modifier.fillMaxWidth().weight(1f))
+                EdgeLegend()
                 Text(
-                    "Toca un nodo para ver su detalle o una flecha para revisar la relación. " +
-                        "Punteada: propuesta · verde: aceptada · tenue: rechazada.",
+                    "Toca un nodo para ver su detalle o una flecha para revisar la relación.",
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
                 )
             }
         }
@@ -109,6 +113,43 @@ private fun Legend() {
             }
         }
     }
+}
+
+/** Line samples for the review status of a relation: the status is never told by color alone (dashed, solid, faded). */
+@Composable
+private fun EdgeLegend() {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        listOf("PROPOSED", "ACCEPTED", "REJECTED").forEach { status ->
+            val color = EDGE_COLORS.getValue(status)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Canvas(Modifier.size(width = 28.dp, height = 8.dp)) {
+                    drawLine(
+                        color = if (status == "REJECTED") color.copy(alpha = 0.45f) else color,
+                        start = Offset(0f, size.height / 2),
+                        end = Offset(size.width, size.height / 2),
+                        strokeWidth = if (status == "ACCEPTED") 5f else 3f,
+                        pathEffect = if (status == "PROPOSED") PathEffect.dashPathEffect(floatArrayOf(8f, 6f)) else null,
+                    )
+                }
+                Text(STATUS_NAMES.getValue(status), style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+/** Colors and Spanish names for graph.html, as JSON: Kotlin is the only place that defines them. */
+private fun graphStyleJson(): String {
+    fun hex(c: androidx.compose.ui.graphics.Color) = "#%06X".format(c.toArgb() and 0xFFFFFF)
+    return Gson().toJson(
+        mapOf(
+            "nodes" to NODE_COLORS.mapValues { hex(it.value) },
+            "edges" to EDGE_COLORS.mapValues { hex(it.value) },
+            "names" to TYPE_NAMES,
+        ),
+    )
 }
 
 /** Taps arrive on a WebView thread; they are posted to the main thread before touching navigation. */
@@ -133,6 +174,7 @@ private fun CytoscapeView(graph: GraphOut, onNode: (String) -> Unit, onEdge: (St
     val currentEdge by rememberUpdatedState(onEdge)
     val bridge = remember { GraphBridge({ currentNode(it) }, { currentEdge(it) }) }
     val json = remember(graph) { JSONObject.quote(Gson().toJson(graph)) }
+    val style = remember { JSONObject.quote(graphStyleJson()) }
     val dark = isSystemInDarkTheme()
     val background = MaterialTheme.colorScheme.background.toArgb()
     val cssBackground = "\"#%06X\"".format(background and 0xFFFFFF)
@@ -165,7 +207,7 @@ private fun CytoscapeView(graph: GraphOut, onNode: (String) -> Unit, onEdge: (St
         },
     )
     LaunchedEffect(ready, json, dark) {
-        if (ready) webView?.evaluateJavascript("renderGraph($json, $dark, $cssBackground)", null)
+        if (ready) webView?.evaluateJavascript("renderGraph($json, $dark, $cssBackground, $style)", null)
     }
     DisposableEffect(Unit) { onDispose { webView?.destroy() } }
 }
