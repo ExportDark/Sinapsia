@@ -1,0 +1,94 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La regla establece que el asesor interno debe tener las competencias profesionales acordes al proyecto asignado.",
+      "quote_a": "Asigna al asesor interno con base en la lista de proyectos internos y externos propuestos por la Academia",
+      "quote_b": "El asesor interno debe tener las competencias profesionales acordes al proyecto que se le asigne."
+    },
+    {
+      "pair": 7,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La asignación de la calificación forma parte del proceso global de evaluación realizado por los asesores.",
+      "quote_a": "la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX.",
+      "quote_b": "Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan de acuerdo con el formato de evaluación (ver Anexo XXX)."
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La regla sobre las competencias profesionales limita o condiciona el perfil requerido para la asignación del asesor interno.",
+      "quote_a": "Asigna al asesor interno con base en la lista de proyectos internos y externos propuestos por la Academia",
+      "quote_b": "El asesor interno debe tener las competencias profesionales acordes al proyecto que se le asigne."
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "Asignar la calificación es una subactividad dentro del proceso de revisión y evaluación del reporte.",
+      "quote_a": "la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX.",
+      "quote_b": "Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan de acuerdo con el formato de evaluación (ver Anexo XXX)."
+    },
+    {
+      "pair": 10,
+      "related": false
+    },
+    {
+      "pair": 11,
+      "related": false
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La designación y evaluación del asesor externo forma parte del proceso general de revisión y evaluación del reporte.",
+      "quote_a": "La empresa, organismo o dependencia designa al asesor externo, quien participará en la evaluación de la Residencia Profesional",
+      "quote_b": "Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan de acuerdo con el formato de evaluación (ver Anexo XXX)."
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La identificación de necesidades en empresas forma parte de la promoción de proyectos de Residencia Profesional.",
+      "quote_a": "identifican necesidades en las empresas, organismos o dependencias para generar proyectos pertinentes a la Residencia Profesional.",
+      "quote_b": "Es responsable de promover los proyectos de Residencia Profesional, a través de los Departamentos Académicos"
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

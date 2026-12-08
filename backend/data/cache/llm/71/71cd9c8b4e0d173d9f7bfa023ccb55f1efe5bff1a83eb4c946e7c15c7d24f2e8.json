@@ -1,0 +1,196 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Asignación de calificación de Residencia Profesional",
+          "description": "El asesor interno y externo asignan la calificación del reporte con base en el Anexo XXX.",
+          "quote": "Una vez concluido el reporte de Residencia Profesional, la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Asentamiento de la calificación final",
+          "description": "El asesor interno debe asentar la calificación final según el numeral 12.4.7.4.",
+          "quote": "El asesor interno debe asentar la calificación final, con base en lo establecido en el numeral 12.4.7.4."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Entrega de reporte en formato digital",
+          "description": "Entrega del reporte de Residencia Profesional en formato digital al Departamento Académico.",
+          "quote": "Entrega del reporte de Residencia Profesional en formato digital al Departamento Académico."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Asesor interno",
+          "description": "Actor responsable de asignar y asentar la calificación.",
+          "quote": "la realiza el asesor interno y externo"
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Asesor externo",
+          "description": "Actor responsable de colaborar en la asignación de la calificación.",
+          "quote": "la realiza el asesor interno y externo"
+        },
+        {
+          "id": "E6",
+          "type": "ENTITY",
+          "name": "Departamento Académico",
+          "description": "Área receptora del reporte digital.",
+          "quote": "Departamento Académico."
+        },
+        {
+          "id": "E7",
+          "type": "CONDITION",
+          "name": "Requisitos de conclusión de Residencia Profesional",
+          "description": "Se requiere cumplir con la entrega del reporte digital y el acta de calificación final.",
+          "quote": "Se considera que una Residencia Profesional se ha concluido cuando cumpla con los dos siguientes puntos"
+        },
+        {
+          "id": "E8",
+          "type": "CONDITION",
+          "name": "Requisitos para la acreditación",
+          "description": "Se exige el cumplimiento de los dos puntos establecidos para acreditar la residencia.",
+          "quote": "Es requisito para la acreditación de la Residencia Profesional se cumplan con los dos puntos"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno participa en la asignación de la calificación.",
+          "quote": "la realiza el asesor interno y externo"
+        },
+        {
+          "source": "E1",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El asesor externo participa en la asignación de la calificación.",
+          "quote": "la realiza el asesor interno y externo"
+        },
+        {
+          "source": "E2",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno ejecuta el asentamiento de la calificación final.",
+          "quote": "El asesor interno debe asentar la calificación final"
+        },
+        {
+          "source": "E3",
+          "target": "E6",
+          "type": "INVOLVES",
+          "explanation": "El Departamento Académico está involucrado en la recepción de la entrega.",
+          "quote": "Entrega del reporte de Residencia Profesional en formato digital al Departamento Académico."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Elaboración de reporte único por proyecto grupal",
+          "description": "Se elabora un solo reporte que integra las actividades cuando participan dos o más estudiantes.",
+          "quote": "se elabora un solo reporte de residencia profesional que integra las actividades desarrolladas por cada estudiante, y se sujeta a las evaluaciones establecidas."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Evaluación por proyecto integrador",
+          "description": "Se evalúa adecuando el informe al reporte con un 100% de la calificación.",
+          "attributes": [
+            {
+              "key": "porcentaje",
+              "value": "100%"
+            }
+          ],
+          "quote": "Para el caso que la Residencia Profesional se realice a través de un proyecto integrador, se evalúa adecuando el informe del proyecto integrador al reporte de Residencia Profesional (Anexo XXVIII), considerándolo con un porcentaje del 100% de la calificación final (Anexo XXX)."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Evaluación por enfoque de educación dual",
+          "description": "Se evalúa adecuando el informe de educación dual al reporte con un 100% de la calificación.",
+          "attributes": [
+            {
+              "key": "porcentaje",
+              "value": "100%"
+            }
+          ],
+          "quote": "Para el caso que la Residencia Profesional se realice a través de un enfoque de educación dual, se evalúa adecuando el informe de educación dual al reporte de Residencia Profesional (Anexo XXVIII) considerándolo con un porcentaje del 100% de la calificación final (Anexo XXX)."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Evaluación por enfoque de educación dual",
+          "description": "Se evalúa adecuando el informe de educación dual al reporte con un 100% de la calificación.",
+          "attributes": [
+            {
+              "key": "porcentaje",
+              "value": "100%"
+            }
+          ],
+          "quote": "Para el caso que la Residencia Profesional se realice a través de un enfoque de educación dual, se evalúa adecuando el informe de educación dual al reporte de Residencia Profesional (Anexo XXVIII) considerándolo con un porcentaje del 100% de la calificación final (Anexo XXX)."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Integración de expediente de proyecto",
+          "description": "Integración de un expediente con la memoria del proyecto y cronograma de actividades con evidencias.",
+          "quote": "se considera la integración de un expediente con la memoria del proyecto, cronograma de actividades con sus respectivas evidencias que demuestre el tiempo empleado en la elaboración del proyecto."
+        },
+        {
+          "id": "E3",
+          "type": "RULE",
+          "name": "Análisis de situaciones no previstas",
+          "description": "Las situaciones no previstas serán analizadas por el Comité Académico y presentadas al Director del Instituto.",
+          "quote": "Las situaciones no previstas en el presente Lineamiento serán analizadas por el Comité Académico del Instituto y presentadas como recomendaciones al (a la) Director(a) del Instituto para su dictamen."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Comité Académico del Instituto",
+          "description": "Órgano encargado de analizar situaciones no previstas.",
+          "quote": "Comité Académico del Instituto"
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Director(a) del Instituto",
+          "description": "Autoridad receptora de las recomendaciones para dictamen.",
+          "quote": "Director(a) del Instituto"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "El Comité Académico del Instituto analiza las situaciones no previstas.",
+          "quote": "serán analizadas por el Comité Académico del Instituto"
+        },
+        {
+          "source": "E3",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El Director(a) del Instituto recibe las recomendaciones para su dictamen.",
+          "quote": "presentadas como recomendaciones al (a la) Director(a) del Instituto para su dictamen."
+        }
+      ]
+    }
+  ]
+}

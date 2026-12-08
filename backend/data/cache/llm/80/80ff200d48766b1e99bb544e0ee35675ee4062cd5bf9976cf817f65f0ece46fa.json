@@ -1,0 +1,623 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Asesoría y supervisión a residentes",
+          "description": "Los asesores asesoran y supervisan a los residentes en la solución de problemas y explicación de temas.",
+          "quote": "Los asesores interno y externo, asesoran y supervisan a los residentes en la solución de problemas y explicación de temas relacionados con el proyecto y en los horarios previamente establecidos y autorizados en su plan de trabajo."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Asesor interno",
+          "description": "Asesor interno de la Residencia Profesional.",
+          "quote": "Los asesores interno y externo"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Asesor externo",
+          "description": "Asesor externo de la Residencia Profesional.",
+          "quote": "Los asesores interno y externo"
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Residente",
+          "description": "Estudiante que realiza la Residencia Profesional.",
+          "quote": "residentes"
+        },
+        {
+          "id": "E5",
+          "type": "RULE",
+          "name": "Funciones de asesoría en otros departamentos",
+          "description": "El asesor interno puede realizar funciones de asesoría en otros Departamentos Académicos.",
+          "quote": "El asesor interno puede realizar funciones de asesoría de la Residencia Profesional en otros Departamentos Académicos."
+        },
+        {
+          "id": "E6",
+          "type": "RULE",
+          "name": "Rango de tiempo de asesoría",
+          "description": "El tiempo de asesoría puede ser de un rango de 1 a 2 horas por semana.",
+          "attributes": [
+            {
+              "key": "plazo",
+              "value": "1 a 2 horas por semana"
+            }
+          ],
+          "quote": "El tiempo de asesoría para la Residencia Profesional puede ser de un rango de 1 a 2 horas por semana, para su inclusión en el programa de trabajo, utilizando las tecnologías de información y comunicación (TIC) o cualquier medio de seguimiento."
+        },
+        {
+          "id": "E7",
+          "type": "RULE",
+          "name": "Comunicación en cuatro momentos",
+          "description": "Los asesores deben comunicarse en al menos cuatro momentos de manera presencial o virtual.",
+          "attributes": [
+            {
+              "key": "frecuencia",
+              "value": "cuatro momentos"
+            }
+          ],
+          "quote": "Los asesores interno y externo deben comunicarse en al menos cuatro momentos de manera presencial o virtual; la primera para determinar las características del proyecto (mencionado en el numeral 12.4.5.2), las dos posteriores con el propósito de evaluar al residente en dos etapas parciales y la cuarta para la evaluación del reporte de Residencia Profesional (ver Anexo XXIX y Anexo XXX)."
+        },
+        {
+          "id": "E8",
+          "type": "RULE",
+          "name": "Entrega de informe semestral",
+          "description": "El asesor interno debe entregar un informe semestral al Jefe de Departamento Académico.",
+          "quote": "El asesor interno debe entregar un informe semestral al (a la) Jefe(a) de Departamento Académico correspondiente de las actividades realizadas durante sus horas de asesoría de Residencia Profesional."
+        },
+        {
+          "id": "E9",
+          "type": "ENTITY",
+          "name": "Jefe de Departamento Académico",
+          "description": "Autoridad que recibe el informe semestral.",
+          "quote": "Jefe(a) de Departamento Académico correspondiente"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno ejecuta la asesoría.",
+          "quote": "Los asesores interno y externo, asesoran y supervisan"
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El asesor externo ejecuta la asesoría.",
+          "quote": "Los asesores interno y externo, asesoran y supervisan"
+        },
+        {
+          "source": "E1",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "Los residentes participan en el proceso de asesoría.",
+          "quote": "asesoran y supervisan a los residentes"
+        },
+        {
+          "source": "E8",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno entrega el informe.",
+          "quote": "El asesor interno debe entregar un informe semestral"
+        },
+        {
+          "source": "E8",
+          "target": "E9",
+          "type": "INVOLVES",
+          "explanation": "El jefe de departamento recibe el informe.",
+          "quote": "al (a la) Jefe(a) de Departamento Académico correspondiente"
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Entrega de informe semestral de asesoría",
+          "description": "El asesor interno debe entregar un informe semestral de actividades.",
+          "quote": "El asesor interno debe entregar un informe semestral al (a la) Jefe(a) de Departamento Académico correspondiente de las actividades realizadas durante sus horas de asesoría de Residencia Profesional."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Asesor interno",
+          "description": "Asesor interno de la residencia.",
+          "quote": "El asesor interno"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Jefe de Departamento Académico",
+          "description": "Jefe del departamento académico.",
+          "quote": "Jefe(a) de Departamento Académico correspondiente"
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Promoción de propiedad intelectual",
+          "description": "El asesor interno debe promover el registro de propiedad intelectual.",
+          "quote": "El asesor interno debe promover entre los residentes el registro de la propiedad intelectual de las obras, productos o proceso en aquellos casos en que sean aplicables, así como el respeto a las normativas correspondientes, resultado de la Residencia Profesional."
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Propuesta de registro de propiedad intelectual",
+          "description": "El asesor interno propone contenido susceptible de registro de propiedad intelectual.",
+          "quote": "El asesor interno propone al (a la) Jefe(a) de Departamento Académico, la presencia de contenido susceptible de registro de propiedad intelectual en el proyecto, en aquellos casos en que sean aplicables."
+        },
+        {
+          "id": "E6",
+          "type": "PROCESS",
+          "name": "Revisión y evaluación de reporte",
+          "description": "Los asesores revisan y evalúan el reporte de residencia profesional.",
+          "quote": "Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan de acuerdo con el formato de evaluación (ver Anexo XXX)."
+        },
+        {
+          "id": "E7",
+          "type": "ENTITY",
+          "name": "Asesor externo",
+          "description": "Asesor externo de la residencia.",
+          "quote": "asesores interno y externo"
+        },
+        {
+          "id": "E8",
+          "type": "RULE",
+          "name": "Establecimiento de horario diario de actividades",
+          "description": "La empresa u organismo establece el horario diario del residente.",
+          "quote": "El horario diario de actividades del residente en el desarrollo de su proyecto lo establece la empresa, organismo o dependencia, según el acuerdo existente entre ésta y el Instituto."
+        },
+        {
+          "id": "E9",
+          "type": "ENTITY",
+          "name": "Empresa, organismo o dependencia",
+          "description": "Entidad externa donde se realiza el proyecto.",
+          "quote": "empresa, organismo o dependencia"
+        },
+        {
+          "id": "E10",
+          "type": "ENTITY",
+          "name": "Instituto",
+          "description": "Instituto Tecnológico.",
+          "quote": "Instituto"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno entrega el informe.",
+          "quote": "El asesor interno debe entregar un informe semestral"
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El jefe de departamento recibe el informe.",
+          "quote": "al (a la) Jefe(a) de Departamento Académico correspondiente"
+        },
+        {
+          "source": "E4",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno promueve la propiedad intelectual.",
+          "quote": "El asesor interno debe promover entre los residentes"
+        },
+        {
+          "source": "E5",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno propone el registro.",
+          "quote": "El asesor interno propone"
+        },
+        {
+          "source": "E5",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "Se propone al jefe de departamento académico.",
+          "quote": "al (a la) Jefe(a) de Departamento Académico"
+        },
+        {
+          "source": "E6",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno revisa y evalúa.",
+          "quote": "Los asesores interno y externo revisan el reporte"
+        },
+        {
+          "source": "E6",
+          "target": "E7",
+          "type": "INVOLVES",
+          "explanation": "El asesor externo revisa y evalúa.",
+          "quote": "Los asesores interno y externo revisan el reporte"
+        },
+        {
+          "source": "E8",
+          "target": "E9",
+          "type": "INVOLVES",
+          "explanation": "La empresa u organismo establece el horario.",
+          "quote": "lo establece la empresa, organismo o dependencia"
+        },
+        {
+          "source": "E8",
+          "target": "E10",
+          "type": "INVOLVES",
+          "explanation": "El instituto participa en el acuerdo con la empresa.",
+          "quote": "entre ésta y el Instituto"
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Establecimiento de horario diario",
+          "description": "La empresa u organismo establece el horario del residente.",
+          "quote": "El horario diario de actividades del residente en el desarrollo de su proyecto lo establece la empresa, organismo o dependencia, según el acuerdo existente entre ésta y el Instituto."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Empresa, organismo o dependencia",
+          "description": "Organización externa.",
+          "quote": "empresa, organismo o dependencia"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Instituto",
+          "description": "Instituto Tecnológico.",
+          "quote": "Instituto"
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Reinscripción al realizar residencia",
+          "description": "El estudiante debe reinscribirse al instituto al realizar su Residencia Profesional.",
+          "quote": "Cuando el estudiante realiza su Residencia Profesional, debe reinscribirse al Instituto (si es de acuerdo al numeral 12.4.4.8 se debe reinscribir en el periodo inmediato que establezca el Instituto)"
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Estudiante",
+          "description": "Estudiante residente.",
+          "quote": "estudiante"
+        },
+        {
+          "id": "E6",
+          "type": "RULE",
+          "name": "Opción exclusiva de residencia a tiempo completo",
+          "description": "Opción de cursar de forma exclusiva la Residencia Profesional a tiempo completo.",
+          "quote": "Exclusiva de la Residencia profesional si se realiza a tiempo completo."
+        },
+        {
+          "id": "E7",
+          "type": "PROCESS",
+          "name": "Determinación de carga académica",
+          "description": "La División de Estudios Profesionales determina si el estudiante puede atender sus actividades académicas.",
+          "quote": "Cuando determine la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados, en colaboración con el (la) coordinador(a) de carrera, tomando en cuenta el historial académico del estudiante"
+        },
+        {
+          "id": "E8",
+          "type": "ENTITY",
+          "name": "División de Estudios Profesionales",
+          "description": "División de Estudios Profesionales de los institutos.",
+          "quote": "División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados"
+        },
+        {
+          "id": "E9",
+          "type": "ENTITY",
+          "name": "Coordinador de carrera",
+          "description": "Coordinador de carrera colaborador.",
+          "quote": "coordinador(a) de carrera"
+        },
+        {
+          "id": "E10",
+          "type": "RULE",
+          "name": "Residencia profesional en el extranjero",
+          "description": "El estudiante que realiza residencia en el extranjero debe sujetarse al lineamiento de movilidad.",
+          "quote": "Cuando el estudiante realice la Residencia Profesional en el extranjero, deberá sujetarse al lineamiento vigente referente a la movilidad estudiantil (ver CAPÍTULO 8)."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La empresa establece el horario.",
+          "quote": "lo establece la empresa, organismo o dependencia"
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El instituto participa en el acuerdo.",
+          "quote": "entre ésta y el Instituto"
+        },
+        {
+          "source": "E4",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El estudiante debe reinscribirse.",
+          "quote": "Cuando el estudiante realiza su Residencia Profesional, debe reinscribirse"
+        },
+        {
+          "source": "E7",
+          "target": "E8",
+          "type": "INVOLVES",
+          "explanation": "La División de Estudios Profesionales determina la carga.",
+          "quote": "Cuando determine la División de Estudios Profesionales"
+        },
+        {
+          "source": "E7",
+          "target": "E9",
+          "type": "INVOLVES",
+          "explanation": "El coordinador de carrera colabora.",
+          "quote": "en colaboración con el (la) coordinador(a) de carrera"
+        },
+        {
+          "source": "E10",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El estudiante realiza la residencia en el extranjero.",
+          "quote": "Cuando el estudiante realice la Residencia Profesional en el extranjero"
+        }
+      ]
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Residencia en el extranjero sujeta a movilidad",
+          "description": "La residencia en el extranjero debe sujetarse al lineamiento de movilidad estudiantil.",
+          "quote": "Cuando el estudiante realice la Residencia Profesional en el extranjero, deberá sujetarse al lineamiento vigente referente a la movilidad estudiantil (ver CAPÍTULO 8)."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Estudiante",
+          "description": "Estudiante residente.",
+          "quote": "estudiante"
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Entrevista con asesores tras seleccionar proyecto",
+          "description": "El estudiante se entrevista con su asesor interno y externo para ser orientado.",
+          "quote": "Una vez seleccionado el proyecto de Residencia Profesional el estudiante debe entrevistarse con su asesor interno y externo, para ser orientado en la elaboración del reporte preliminar y estructurar conjuntamente la metodología de trabajo acorde con las expectativas del proyecto."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Asesor interno",
+          "description": "Asesor interno del proyecto.",
+          "quote": "asesor interno"
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Asesor externo",
+          "description": "Asesor externo del proyecto.",
+          "quote": "asesor externo"
+        },
+        {
+          "id": "E6",
+          "type": "CONDITION",
+          "name": "Circunstancias especiales para cancelación de proyecto",
+          "description": "Huelgas, bancarrota, cierre de empresa u otras causas justificadas para la cancelación y reasignación.",
+          "quote": "Por circunstancias especiales, no imputables al residente, tales como: huelgas, bancarrota, cierre de empresa, organismo o dependencia, cambio de políticas empresariales o cualquier otra causa plenamente justificada"
+        },
+        {
+          "id": "E7",
+          "type": "PROCESS",
+          "name": "Solicitud de cancelación y reasignación de proyecto",
+          "description": "Solicitud de cancelación y reasignación de otro proyecto de residencia profesional.",
+          "quote": "puede solicitar la cancelación y reasignación de otro proyecto de Residencia Profesional a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados."
+        },
+        {
+          "id": "E8",
+          "type": "ENTITY",
+          "name": "División de Estudios Profesionales",
+          "description": "Instancia que recibe la solicitud de cancelación y reasignación.",
+          "quote": "División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados"
+        },
+        {
+          "id": "E9",
+          "type": "RULE",
+          "name": "Plazo de entrega del reporte de residencia",
+          "description": "Disponer de quince días naturales para entregar el reporte de residencia en formato digital.",
+          "attributes": [
+            {
+              "key": "plazo",
+              "value": "15 días naturales"
+            }
+          ],
+          "quote": "El residente dispone de quince días naturales como tiempo máximo a partir de la fecha en que concluyó las actividades de la Residencia Profesional, para entregar el reporte de Residencia Profesional en formato digital a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados."
+        },
+        {
+          "id": "E10",
+          "type": "ENTITY",
+          "name": "Residente",
+          "description": "Estudiante que realiza la residencia.",
+          "quote": "residente"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El estudiante realiza la residencia.",
+          "quote": "Cuando el estudiante realice la Residencia Profesional"
+        },
+        {
+          "source": "E3",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El estudiante se entrevista con los asesores.",
+          "quote": "el estudiante debe entrevistarse con su asesor interno y externo"
+        },
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno participa en la entrevista.",
+          "quote": "su asesor interno y externo"
+        },
+        {
+          "source": "E3",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El asesor externo participa en la entrevista.",
+          "quote": "su asesor interno y externo"
+        },
+        {
+          "source": "E7",
+          "target": "E6",
+          "type": "REQUIRES",
+          "explanation": "La cancelación requiere de circunstancias especiales justificadas.",
+          "quote": "Por circunstancias especiales... puede solicitar la cancelación y reasignación"
+        },
+        {
+          "source": "E7",
+          "target": "E8",
+          "type": "INVOLVES",
+          "explanation": "La solicitud se hace a la División de Estudios Profesionales.",
+          "quote": "a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados"
+        },
+        {
+          "source": "E9",
+          "target": "E10",
+          "type": "INVOLVES",
+          "explanation": "El residente es quien entrega el reporte.",
+          "quote": "El residente dispone de quince días naturales... para entregar el reporte"
+        },
+        {
+          "source": "E9",
+          "target": "E8",
+          "type": "INVOLVES",
+          "explanation": "Se entrega a la División de Estudios Profesionales.",
+          "quote": "a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados"
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Plazo máximo para entregar reporte de residencia",
+          "description": "El residente dispone de 15 días naturales para entregar el reporte de residencia digital.",
+          "attributes": [
+            {
+              "key": "plazo",
+              "value": "15 días naturales"
+            }
+          ],
+          "quote": "El residente dispone de quince días naturales como tiempo máximo a partir de la fecha en que concluyó las actividades de la Residencia Profesional, para entregar el reporte de Residencia Profesional en formato digital a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Residente",
+          "description": "Estudiante residente.",
+          "quote": "residente"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "División de Estudios Profesionales",
+          "description": "División de Estudios Profesionales o equivalente.",
+          "quote": "División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados"
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Diseño y/o construcción de equipo",
+          "description": "Acreditación mediante diseño y/o construcción de equipo.",
+          "quote": "Diseño y/o construcción de equipo;"
+        },
+        {
+          "id": "E5",
+          "type": "RULE",
+          "name": "Veranos científicos o de investigación",
+          "description": "Acreditación mediante veranos científicos o de investigación.",
+          "quote": "Veranos científicos o de investigación;"
+        },
+        {
+          "id": "E6",
+          "type": "CONDITION",
+          "name": "Autorización del Departamento Académico para proyectos",
+          "description": "Proyectos propuestos por la academia con autorización del Departamento Académico.",
+          "quote": "Proyectos propuestos por la academia que cuente con la autorización del Departamento Académico;"
+        },
+        {
+          "id": "E7",
+          "type": "PROCESS",
+          "name": "Asignación de calificación de residencia profesional",
+          "description": "La asignación de la calificación la realiza el asesor interno y externo.",
+          "quote": "Una vez concluido el reporte de Residencia Profesional, la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX."
+        },
+        {
+          "id": "E8",
+          "type": "ENTITY",
+          "name": "Asesor interno",
+          "description": "Asesor interno.",
+          "quote": "asesor interno y externo"
+        },
+        {
+          "id": "E9",
+          "type": "ENTITY",
+          "name": "Asesor externo",
+          "description": "Asesor externo.",
+          "quote": "asesor interno y externo"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "El residente debe entregar el reporte.",
+          "quote": "El residente dispone de quince... para entregar el reporte"
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "Se entrega a la División de Estudios Profesionales.",
+          "quote": "a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados"
+        },
+        {
+          "source": "E7",
+          "target": "E8",
+          "type": "INVOLVES",
+          "explanation": "El asesor interno asigna la calificación.",
+          "quote": "la realiza el asesor interno y externo"
+        },
+        {
+          "source": "E7",
+          "target": "E9",
+          "type": "INVOLVES",
+          "explanation": "El asesor externo asigna la calificación.",
+          "quote": "la realiza el asesor interno y externo"
+        }
+      ]
+    }
+  ]
+}
