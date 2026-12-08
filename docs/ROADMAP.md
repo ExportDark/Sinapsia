@@ -78,7 +78,9 @@
 ## Día 7 — Integración
 - [ ] Pruebas en celular real
 - [ ] Ensayo de la demo (TecNM cap. 12)
-- [ ] Reporte de métricas en `reports/` (JSON + PNG): `python scripts/final_report.py` listo; falta la revisión humana de la prueba (`review_cli.py`, 0/180) y la comparación con Flash (API key)
+- [x] Ronda de mejora del clasificador (`classifier_v2.pt`, e5-large + etiquetas auditadas): F1 macro 0.617 en dominio y 0.507 fuera de dominio contra la revisión de Claude (v1: 0.567 / 0.431); metas de §12 no cumplidas; `reports/day7/RESULTS.md`
+- [ ] Medir la fuga del filtro por fragmento con v2 (umbral 0.80 heredado de v1; los metadatos no la guardan)
+- [x] Reporte de métricas en `reports/final/` (JSON + PNG) con v2 y la revisión de Claude a ciegas; falta la comparación con Flash (API key) y la revisión humana (opcional)
 - [ ] `README.md`
 - [ ] (Opcional) GPU: PyTorch con ROCm en la Radeon RX 6600 (gfx1032) en un venv aparte. Pospuesto: con estos volúmenes (e5-small procesa todo el corpus en ~1 min, la red entrena en segundos) la CPU basta, y ROCm de pruebas en gfx1032 puede costar horas
 

@@ -143,6 +143,17 @@ Detalle y tablas en `reports/day3/RESULTS.md`. Dataset: 3,393 oraciones reales d
 - **Hipótesis sin probar:** escalar la entrada de la red (los 384 valores de e5 normalizado son pequeños frente a las banderas 0/1) podría acercarla a LR; no se corrió porque quedaba fuera de la lista acordada.
 - **Decidido (día 4):** cuando un fragmento pasa el filtro se envía completo a Gemini, con la clase predicha de cada oración como pista (§15.1).
 
+### Decisiones del día 7 (dueño): ronda de mejora del clasificador
+
+Reabre la búsqueda del día 3 (que se corrió «una sola vez») porque no se cumplieron las metas de §12 (F1 macro 0.730 CV, 0.595 con dominio excluido, 0.664 en dominio y 0.420 fuera de dominio con las etiquetas de Claude por lotes). Palancas, en este orden, todas con el **mismo criterio de selección del día 3** (puntaje = (F1 CV + F1 con dominio excluido de 5)/2, mismos pliegues, semillas 42-44, evaluación solo con reales); las pruebas se miran **una sola vez al final**, no para elegir:
+
+1. **Verdad de la prueba:** revisión de Claude a ciegas (§4, «Cambio»). Línea base: `classifier_v1.pt` contra esa revisión, antes de cambiar nada.
+2. **Limpieza de etiquetas:** candidatas = oraciones con p(etiqueta) < 0.15 y otra clase con p ≥ 0.6 en las probabilidades fuera de muestra de la red y de LR. Claude las vuelve a etiquetar a ciegas con la guía vigente; solo cambia la etiqueta si la nueva difiere de la anterior y se justifica con una aclaración. Los cambios van a `data/labels/audit_day7.jsonl` (se aplican al cargar, igual que `audit_day3.jsonl`; los JSONL de Claude no se reescriben). La mejora de CV por limpieza se reporta aparte: infla CV en parte.
+3. **Cabeza:** estandarizar la entrada de e5 (hipótesis pendiente del día 3; el escalador se ajusta solo con la parte de entrenamiento de cada pliegue) y sesgos por clase en los logits que maximizan el F1 macro de las probabilidades fuera de muestra de CV, validados sin cambios en dominio excluido.
+4. **Contexto** (`neural_network/context.py`, igual en entrenamiento e inferencia): oraciones vecinas, introducción de lista y perfil de banderas del documento. Neutral al dominio.
+5. **Encoder del clasificador:** `multilingual-e5-base` (y `-large` solo si base mejora). RAG, fusión y segunda pasada siguen con e5-small (sus umbrales 0.92/0.80 están calibrados para él). Los pliegues no cambian.
+6. **Modelo final** `trained_models/classifier_v2.pt` (v1 se conserva), con metadatos de encoder, escalador, contexto y sesgos; umbral del filtro recalculado (fuga ≤ 2 %). Resultados en `reports/day7/RESULTS.md`, incluidos los que no ayuden.
+
 ### Uso dentro del sistema
 
 - **Ruido (§2):** las oraciones con `is_noise` no pasan por la red: en inferencia se tratan como `OTHER` (`sent_to_llm = false`). No se etiquetan con Gemini ni entran a entrenamiento, validación o prueba.
@@ -175,6 +186,7 @@ Detalle y tablas en `reports/day3/RESULTS.md`. Dataset: 3,393 oraciones reales d
 - **Fuera de dominio (`test_out`)**: **100** oraciones sin ruido de SAT Carta Porte, muestreo estratificado usando la etiqueta de **Claude**: hasta ~20 por clase (completar con lo disponible).
 - Las oraciones con ruido nunca entran a la prueba.
 - **Revisión a ciegas:** el usuario etiqueta en un CSV (`id, split, domain, page, text, human_label, notes`) **sin ninguna etiqueta de modelo**, con `REVIEW_GUIDE.md`. `human_label` es la verdad de la prueba.
+- **Cambio (7 de diciembre de 2026, dueño):** el dueño no revisa a mano; la revisión de las 180 oraciones la hizo **Claude, a ciegas** (sin ver la etiqueta por lotes ni ninguna predicción, solo el CSV y la guía del §3) y quedó en `human_label` con `notes = claude_review`. **Advertencia:** es el mismo maestro que etiquetó train, así que las cifras sobre esta prueba son más optimistas que con una revisión humana; el acuerdo Claude (lotes) vs. Claude (revisión) que reporta `final_report.py` mide su consistencia, no su exactitud. La revisión humana sigue siendo opcional y, si se hace, reemplaza estas etiquetas.
 - **Referencia Gemini:** cuando haya cuota de Flash, esas ~180 oraciones se etiquetan con `GEMINI_MODEL_LABEL` en lotes de 100 (2 llamadas), solo para la comparación red vs. Gemini (§12).
 - Los documentos de prueba **nunca** entran al entrenamiento ni a los sintéticos.
 
@@ -220,6 +232,10 @@ Cada elemento: `id, type, name, normalized_name, description, attributes, aliase
 Cada relación guarda: `explanation`, `evidence` (cita textual, chunk_id, documento, página), `confidence`, `origin` (`chunk | cross_chunk`) y `status` (`PROPOSED | ACCEPTED | REJECTED`).
 
 La tabla de tipos permitidos es inicial; se ajusta si los datos lo piden.
+
+**Uso de `INVOLVES` (7 de diciembre de 2026, dueño):** en el cap. 12 el 69 % de las relaciones salía `INVOLVES` porque bastaba con mencionar a un actor. Ahora el prompt de extracción la reserva para cuando el actor **ejecuta** algo o es **responsable** de ello, y pide preferir `REQUIRES`, `CONSTRAINS`, `TRIGGERS`, `EXCEPTION_TO` o `PRECEDES` cuando el texto los indique. Lleva 2 ejemplos más.
+
+**Confianza (7 de diciembre de 2026, dueño):** el modelo ya no la da (autoevaluación poco fiable). La calcula el motor a partir de la evidencia: `confianza = Q × (0.7 + 0.3 × (1 − 1/n))`, con `n` el número de evidencias distintas de la relación y `Q` la similitud media (rapidfuzz `partial_ratio` / 100, en [0, 1]) de la cita de cada evidencia contra el texto de su fragmento. Con una evidencia literal vale 0.70; con dos, 0.85; con tres, 0.90; tiende a 1.0. Se recalcula cada vez que la relación gana una evidencia. Vale igual para `chunk` y `cross_chunk`.
 
 ## 7. Motor de conocimiento
 

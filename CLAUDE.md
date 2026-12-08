@@ -101,4 +101,4 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC. En A
 6. Marca en `ROADMAP.md` lo terminado al cerrar cada día.
 
 ## Estado
-Día 3 de 7 cerrado en lo técnico (ver `docs/ROADMAP.md`): dataset ampliado (3,393 reales de 5 dominios, etiquetado por Claude), red elegida y filtro por fragmento integrados (`classifier_v1.pt`, umbral 0.80); resultados y metas no cumplidas en `reports/day3/RESULTS.md`. Pendientes del día 2-3: revisión humana a ciegas de la prueba (`review_cli.py`) y referencia de Flash. Sigue el día 4: extracción y motor de conocimiento.
+Día 7 (integración) en curso; ver `docs/ROADMAP.md`. Clasificador v2 (`classifier_v2.pt`, e5-large, ensamble de 3 semillas, umbral 0.80) con F1 macro 0.617 en dominio y 0.507 fuera de dominio contra la revisión de Claude a ciegas (`reports/day7/RESULTS.md`, `reports/final/`); las metas de §12 siguen sin cumplirse. Motor: `INVOLVES` restringida y confianza calculada desde la evidencia (DECISIONS). Pendientes: fuga del filtro con v2, Android contra el backend real y en celular, ensayo de la demo (TecNM cap. 12), `README.md`, aprobación de la API congelada y referencia de Flash.
