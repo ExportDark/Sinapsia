@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Evidence, Node, Relation
 from app.services.ai.llm.base import LLMProvider
-from app.services.ai.llm.relating import NodeSide, PairInput, relate_pairs
+from app.services.ai.llm.relating import CONDITION_GUIDE, NodeSide, PairInput, relate_pairs
 from app.services.ingestion.dedup import normalize_text
 
 from .engine import ChunkContext, GraphResult, add_relation
@@ -24,6 +24,8 @@ from .ontology import ALLOWED, relation_allowed
 PAIR_THRESHOLD = 0.80
 TOP_K = 3
 MAX_PAIRS = 60
+CONDITION_PARTNERS = 8  # candidates per isolated CONDITION node
+CONDITION_MAX_PAIRS = 100
 
 
 def _any_allowed(type_a: str, type_b: str) -> bool:
@@ -92,16 +94,25 @@ def _context(chunk: ChunkContext, quote: str) -> str:
     return chunk.text
 
 
-def _side(session: Session, node_id: str, document_id: str, by_chunk: dict[str, ChunkContext]):
+def _side(session: Session, node_id: str, document_id: str, by_chunk: dict[str, ChunkContext], chunk_id=None):
+    """The node with the context of one of its quotes. With `chunk_id` the context must come from that chunk: the
+    quote is the one stored for the node (neighbouring chunks share sentences, so it may be stored under the other
+    chunk) and has to be in the chunk text; None if the node has no such quote."""
     node = session.get(Node, node_id)
-    evidence = session.scalars(
-        select(Evidence).where(
-            Evidence.node_id == node_id, Evidence.document_id == document_id, Evidence.chunk_id.in_(by_chunk)
+    query = select(Evidence).where(
+        Evidence.node_id == node_id, Evidence.document_id == document_id, Evidence.chunk_id.in_(by_chunk)
+    )
+    if chunk_id is None:
+        evidence = session.scalars(query).first()
+        chunk = by_chunk[evidence.chunk_id]
+    else:
+        chunk = by_chunk[chunk_id]
+        evidence = next(
+            (e for e in session.scalars(query.order_by(Evidence.quote)) if verify_quote(e.quote, chunk.text)), None
         )
-    ).first()
-    chunk = by_chunk[evidence.chunk_id]
-    side = NodeSide(node.id, node.type, node.name, node.description, _context(chunk, evidence.quote))
-    return side, chunk
+        if evidence is None:
+            return None, chunk
+    return NodeSide(node.id, node.type, node.name, node.description, _context(chunk, evidence.quote)), chunk
 
 
 def run_second_pass(
@@ -145,6 +156,94 @@ def run_second_pass(
             explanation=decision.explanation,
             origin="cross_chunk",
             evidences=[(chunk_a, decision.quote_a), (chunk_b, decision.quote_b)],
+        )
+    session.flush()
+    return stats
+
+
+def select_condition_pairs(
+    session: Session,
+    result: GraphResult,
+    *,
+    partners: int = CONDITION_PARTNERS,
+    max_pairs: int = CONDITION_MAX_PAIRS,
+) -> list[tuple[str, str, str]]:
+    """(condition, partner, shared chunk) for each CONDITION node that has no relation at all: the partners are the
+    PROCESS, RULE or EXCEPTION nodes of the same chunk, closest first. Order depends on names, not on random ids."""
+    nodes = {n.id: n for n in session.scalars(select(Node).where(Node.id.in_(result.node_ids)))}
+    key = lambda i: (nodes[i].type, nodes[i].normalized_name, nodes[i].name, i)  # noqa: E731
+    pairs: list[tuple[str, str, str]] = []
+    for cid in sorted((i for i in nodes if nodes[i].type == "CONDITION"), key=key):
+        if session.scalars(
+            select(Relation.id).where(or_(Relation.source_id == cid, Relation.target_id == cid))
+        ).first():
+            continue
+        shared = [
+            i
+            for i in nodes
+            if nodes[i].type in ("PROCESS", "RULE", "EXCEPTION") and result.node_chunks[i] & result.node_chunks[cid]
+        ]
+        shared.sort(key=lambda i: (-float(result.node_vectors[cid] @ result.node_vectors[i]), *key(i)))
+        for other in shared[:partners]:
+            chunk_id = sorted(result.node_chunks[cid] & result.node_chunks[other])[0]
+            pairs.append((cid, other, chunk_id))
+    return pairs[:max_pairs]
+
+
+def run_condition_pass(
+    session: Session,
+    provider: LLMProvider,
+    result: GraphResult,
+    chunks: Sequence[ChunkContext],
+    document_id: str,
+    **limits,
+) -> Counter:
+    """Third step: a CONDITION node the extraction left without relations is paired with the nodes of its own chunk
+    and the model decides, quoting both sides; the quotes and the allowed types are checked like in the second pass."""
+    stats: Counter = Counter()
+    by_chunk = {c.id: c for c in chunks}
+    pairs = select_condition_pairs(session, result, **limits)
+    stats["pairs_proposed"] = len(pairs)
+    if not pairs:
+        return stats
+    inputs, chunk_of = [], {}
+    for a, b, chunk_id in pairs:
+        side_a, chunk = _side(session, a, document_id, by_chunk, chunk_id)
+        side_b, _ = _side(session, b, document_id, by_chunk, chunk_id)
+        if side_a is None or side_b is None:
+            stats["pairs_without_quote"] += 1
+            continue
+        inputs.append(PairInput(side_a, side_b))
+        chunk_of[(a, b)] = chunk
+    if not inputs:
+        return stats
+    decisions, requests = relate_pairs(provider, inputs, guide=CONDITION_GUIDE)
+    stats["requests"] = requests
+    for pair, decision in decisions:
+        stats["pairs_related"] += 1
+        chunk = chunk_of[(pair.a.node_id, pair.b.node_id)]
+        if not (verify_quote(decision.quote_a, chunk.text) and verify_quote(decision.quote_b, chunk.text)):
+            stats["relations_dropped_bad_quote"] += 1
+            continue
+        source, target = (pair.a, pair.b) if decision.direction.value == "A_TO_B" else (pair.b, pair.a)
+        if not relation_allowed(decision.type.value, source.type, target.type):
+            if not relation_allowed(decision.type.value, target.type, source.type):
+                stats["relations_dropped_bad_type"] += 1
+                continue
+            # the ontology fixes the direction of the type between these two node types (e.g. REQUIRES goes from
+            # the PROCESS to the CONDITION); the model related them and both quotes are verified, so only the
+            # orientation is wrong
+            source, target = target, source
+            stats["relations_direction_fixed"] += 1
+        add_relation(
+            session,
+            stats,
+            source_id=source.node_id,
+            target_id=target.node_id,
+            relation_type=decision.type.value,
+            explanation=decision.explanation,
+            origin="chunk",
+            evidences=[(chunk, decision.quote_a), (chunk, decision.quote_b)],
         )
     session.flush()
     return stats

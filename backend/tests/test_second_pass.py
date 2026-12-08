@@ -160,3 +160,86 @@ def test_prompt_shows_both_sides_with_their_context_and_no_reserved_domain() -> 
         assert name in GUIDE
     for banned in ("transport", "paquete", "carga", "fiscal", "impuesto", "logíst"):
         assert banned not in GUIDE.lower()
+
+
+T3 = "El residente debe tener el seguro vigente. El residente inicia la residencia."
+
+
+class CondEmbedder:
+    VECTORS = {
+        "Seguro vigente": _unit(1, 0.2),
+        "Inicio de residencia": _unit(1, 0.4),
+        "Residente": _unit(0, 1),
+    }
+
+    def embed(self, texts):
+        return np.stack([next(v for k, v in self.VECTORS.items() if t.startswith(k)) for t in texts])
+
+
+def _condition_setup():
+    engine = create_db_engine("sqlite://")
+    init_db(engine)
+    s = Session(engine)
+    s.add(Document(id="d1", title="Doc", source_type="text"))
+    s.add(
+        Chunk(id="c1", document_id="d1", ordinal=1, text=T3, sentence_start=0, sentence_end=1, page_start=1, page_end=1)
+    )
+    s.flush()
+    chunk = ChunkContext("c1", "d1", T3, 1, [(t + ".", 1) for t in T3.rstrip(".").split(". ")])
+    extraction = FragmentExtraction.model_validate({"fragment": 1, "elements": [
+        {"id": "E1", "type": "CONDITION", "name": "Seguro vigente", "quote": "tener el seguro vigente"},
+        {"id": "E2", "type": "PROCESS", "name": "Inicio de residencia", "quote": "inicia la residencia"},
+        {"id": "E3", "type": "ENTITY", "name": "Residente", "quote": "El residente inicia"}]})  # fmt: skip
+    result = build_graph(s, [chunk], {"c1": extraction}, CondEmbedder(), NodeIndex())
+    return s, chunk, result
+
+
+def test_an_isolated_condition_is_paired_with_the_process_of_its_chunk_and_related_with_both_quotes() -> None:
+    from app.models import Node
+    from app.services.ai.knowledge.second_pass import run_condition_pass, select_condition_pairs
+
+    s, chunk, result = _condition_setup()
+    ids = {n.name: n.id for n in s.scalars(select(Node))}
+    pairs = select_condition_pairs(s, result)
+    assert [(a, b, c) for a, b, c in pairs] == [(ids["Seguro vigente"], ids["Inicio de residencia"], "c1")]  # no ENTITY
+
+    def decide(n, prompt):
+        assert "MISMA parte" in prompt
+        return {"pair": n, "related": True, "type": "REQUIRES",
+                "direction": "B_TO_A", "quote_a": "tener el seguro vigente", "quote_b": "inicia la residencia"}  # fmt: skip
+
+    stats = run_condition_pass(s, FakeProvider(decide), result, [chunk], "d1")
+    relation = s.scalars(select(Relation)).one()
+    assert stats["relations_created_chunk"] == 1 and relation.origin == "chunk"
+    assert (relation.type, relation.source_id, relation.target_id) == (
+        "REQUIRES", ids["Inicio de residencia"], ids["Seguro vigente"]
+    )  # fmt: skip
+    assert len(relation.evidences) == 2 and relation.status == "PROPOSED"
+    assert select_condition_pairs(s, result) == []  # no longer isolated: nothing more to ask
+
+
+def test_the_condition_pass_drops_invented_quotes_and_wrong_types() -> None:
+    from app.services.ai.knowledge.second_pass import run_condition_pass
+
+    s, chunk, result = _condition_setup()
+    bad = {"related": True, "type": "REQUIRES", "direction": "A_TO_B", "quote_a": "inventado", "quote_b": "x"}
+    stats = run_condition_pass(s, FakeProvider(lambda n, _: {"pair": n, **bad}), result, [chunk], "d1")
+    assert stats["relations_dropped_bad_quote"] == 1 and s.scalars(select(Relation)).all() == []
+    wrong = {"related": True, "type": "EXCEPTION_TO", "direction": "A_TO_B",
+             "quote_a": "tener el seguro vigente", "quote_b": "inicia la residencia"}  # fmt: skip
+    stats = run_condition_pass(s, FakeProvider(lambda n, _: {"pair": n, **wrong}), result, [chunk], "d1")
+    assert (
+        stats["relations_dropped_bad_type"] == 1 and s.scalars(select(Relation)).all() == []
+    )  # EXCEPTION_TO fits neither way
+
+
+def test_the_condition_pass_fixes_a_reversed_direction_when_the_ontology_allows_one_way_only() -> None:
+    from app.services.ai.knowledge.second_pass import run_condition_pass
+
+    s, chunk, result = _condition_setup()
+    reversed_ = {"related": True, "type": "REQUIRES", "direction": "A_TO_B",
+                 "quote_a": "tener el seguro vigente", "quote_b": "inicia la residencia"}  # fmt: skip
+    stats = run_condition_pass(s, FakeProvider(lambda n, _: {"pair": n, **reversed_}), result, [chunk], "d1")
+    relation = s.scalars(select(Relation)).one()
+    assert stats["relations_direction_fixed"] == 1
+    assert (relation.type, relation.source.type, relation.target.type) == ("REQUIRES", "PROCESS", "CONDITION")

@@ -51,6 +51,17 @@ Responde SOLO con JSON: {"pairs": [{"pair": <número>, "related": <true|false>, 
 con una entrada por CADA par recibido, usando su mismo número.
 """
 
+# Same table and format, for a CONDITION node that the extraction left without relations (same chunk, not apart).
+CONDITION_GUIDE = GUIDE.replace(
+    "que vienen de partes distintas del mismo documento", "que vienen de la MISMA parte del documento"
+).replace(
+    "Criterios:\n",
+    "Criterios:\n- Uno de los dos elementos es una CONDICIÓN que quedó sin relaciones. Una condición suele ser un "
+    "requisito de un proceso o una regla (REQUIRES: el proceso o la regla la necesita) o lo que inicia un proceso "
+    "(TRIGGERS). Márcalo solo si el texto lo dice.\n",
+)
+assert CONDITION_GUIDE != GUIDE
+
 
 @dataclass
 class NodeSide:
@@ -72,20 +83,20 @@ def _side(label: str, side: NodeSide) -> str:
     return f'{label} = {side.type} "{side.name}"{desc}\n   contexto {label}: "{" ".join(side.context.split())}"'
 
 
-def build_prompt(pairs: Sequence[tuple[int, PairInput]]) -> str:
+def build_prompt(pairs: Sequence[tuple[int, PairInput]], guide: str = GUIDE) -> str:
     blocks = [f"### PAR {n}\n{_side('A', p.a)}\n{_side('B', p.b)}" for n, p in pairs]
-    return GUIDE + "\nPARES\n" + "\n\n".join(blocks) + "\n"
+    return guide + "\nPARES\n" + "\n\n".join(blocks) + "\n"
 
 
 def relate_pairs(
-    provider: LLMProvider, pairs: Sequence[PairInput], max_batch: int = MAX_BATCH_PAIRS
+    provider: LLMProvider, pairs: Sequence[PairInput], max_batch: int = MAX_BATCH_PAIRS, guide: str = GUIDE
 ) -> tuple[list[tuple[PairInput, PairDecision]], int]:
     """Decisions for the pairs the model marked as related, and the number of requests made."""
     related: list[tuple[PairInput, PairDecision]] = []
     requests = 0
     for start in range(0, len(pairs), max_batch):
         numbered = dict(enumerate(pairs[start : start + max_batch], start=1))
-        answer = provider.generate(build_prompt(list(numbered.items())), RelatePairsResponse)
+        answer = provider.generate(build_prompt(list(numbered.items()), guide), RelatePairsResponse)
         requests += 1
         seen: set[int] = set()
         for decision in answer.pairs:

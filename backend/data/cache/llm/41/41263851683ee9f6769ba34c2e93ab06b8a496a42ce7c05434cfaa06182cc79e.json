@@ -1,0 +1,139 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No se establece una relación directa entre ambos fragmentos más allá de tratar el tema de la residencia.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 2,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Los fragmentos abordan temas generales de la residencia pero no están relacionados directamente mediante una regla de negocio.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "La condición sobre la autorización del departamento académico forma parte del procedimiento y regla de la propuesta del estudiante.",
+      "quote_a": "Proyectos propuestos por la academia que cuente con la autorización del Departamento Académico;",
+      "quote_b": "Si existe una propuesta de un proyecto por parte del estudiante al (a la) coordinador(a) de carrera, debe ser avalado por la Academia y autorizado por el (la) Jefe(a) del Departamento Académico."
+    },
+    {
+      "pair": 4,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre las funciones de los asesores y la determinación del perfil, pero no tienen una vinculación directa.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 5,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La regla de reinscripción involucra directamente al residente en su proceso.",
+      "quote_a": "Por circunstancias especiales, no imputables al residente, tales como:",
+      "quote_b": "Cuando el estudiante realiza su Residencia Profesional, debe reinscríbirse al Instituto"
+    },
+    {
+      "pair": 6,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La regla establece las competencias que debe poseer el asesor interno como entidad.",
+      "quote_a": "Los asesores interno y externo, asesoran y supervisan a los residentes",
+      "quote_b": "El asesor interno debe tener las competencias profesionales acordes al proyecto que se le asigne."
+    },
+    {
+      "pair": 7,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Ambos hablan de evaluación pero no constituyen una relación secuencial o estructural directa entre sí.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La regla de competencias profesionales limita y condiciona la asignación del asesor interno.",
+      "quote_a": "Determina el número de profesores asignados como asesores internos",
+      "quote_b": "El asesor interno debe tener las competencias profesionales acordes al proyecto que se le asigne."
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "La revisión y evaluación del reporte por los asesores debe suceder previamente a la asignación final de la calificación.",
+      "quote_a": "la asignación de la calificación alcanzada, la realiza el asesor interno y externo",
+      "quote_b": "Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan"
+    },
+    {
+      "pair": 10,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Son descripciones de entidades distintas sin relación directa establecida en el texto.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "La asesoría en la elección del proyecto por parte de la coordinación precede cronológicamente a la entrevista del estudiante con sus asesores una vez seleccionado el proyecto.",
+      "quote_a": "Una vez seleccionado el proyecto de Residencia Profesional el estudiante debe entrevistarse con su asesor interno y externo",
+      "quote_b": "A través de la coordinación de carrera, debe de asesorar al estudiante en la elección de su proyecto"
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "La revisión y evaluación del reporte forma parte del proceso más amplio de designación y evaluación general que incluye al asesor externo.",
+      "quote_a": "la empresa, organismo o dependencia designa al asesor externo, quien participará en la evaluación de la Residencia Profesional",
+      "quote_b": "Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan"
+    },
+    {
+      "pair": 13,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Ambos son entidades directivas pero no interactúan directamente según los extractos provistos.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 14,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre procesos de vinculación pero los textos no muestran una relación directa entre ellos.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 15,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Son autoridades de distintos niveles mencionadas por separado sin dependencia relacional directa en el texto.",
+      "quote_a": "",
+      "quote_b": ""
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No se establece una relación directa entre los elementos presentados.",
+      "quote_a": "Tener aprobado al menos el 80% de créditos de su plan de estudios.",
+      "quote_b": "Si existe una propuesta de un proyecto por parte del estudiante al (a la) coordinador(a) de carrera, debe ser avalado por la Academia y autorizado por el (la) Jefe(a) del Departamento Académico."
+    },
+    {
+      "pair": 2,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No existe una relación directa descrita en el texto entre ambos elementos.",
+      "quote_a": "Tener aprobado al menos el 80% de créditos de su plan de estudios.",
+      "quote_b": "Debe de realizar la asignación de proyectos de Residencia Profesional a través de la coordinación de carrera, por cualquiera de los siguientes mecanismos:"
+    },
+    {
+      "pair": 3,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No se observa relación directa en el texto entre el porcentaje de créditos y la elaboración de expedientes.",
+      "quote_a": "Tener aprobado al menos el 80% de créditos de su plan de estudios.",
+      "quote_b": "Es responsable de elaborar el expediente por cada proyecto propuesto por la Academia y avalado por el (la) Jefe(a) de Departamento Académico"
+    },
+    {
+      "pair": 4,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No hay evidencia de una relación directa entre la segunda asignación y los límites de tiempo de la residencia.",
+      "quote_a": "En el caso de existir causas justificadas fuera del alcance del residente, es necesario proponer una segunda asignación de proyecto de Residencia Profesional",
+      "quote_b": "El valor curricular para la Residencia Profesional es de 10 créditos, y su duración queda determinada por un período de cuatro meses como tiempo mínimo"
+    },
+    {
+      "pair": 5,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "El texto no vincula directamente la segunda asignación por causas justificadas con la formulación del programa semestral.",
+      "quote_a": "En el caso de existir causas justificadas fuera del alcance del residente, es necesario proponer una segunda asignación de proyecto de Residencia Profesional",
+      "quote_b": "La Subdirección Académica en conjunto con la Subdirección de Planeación y Vinculación, a través de la División de Estudios Profesionales son los responsables de formular, operar y evaluar el programa semestral"
+    },
+    {
+      "pair": 6,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No se indica una relación directa de requerimiento o activación entre los requisitos y la regla de autorización del proyecto en los fragmentos.",
+      "quote_a": "Debe verificar que el candidato para realizar la Residencia Profesional cumpla con los siguientes requisitos:",
+      "quote_b": "Debe de realizar la asignación de proyectos de Residencia Profesional a través de la coordinación de carrera, por cualquiera de los siguientes mecanismos:"
+    },
+    {
+      "pair": 7,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre el cierre de la residencia y la calificación, pero el texto proporcionado no vincula directamente la condición de conclusión con el proceso en un sentido normativo de origen-destino específico.",
+      "quote_a": "Se considera que una Residencia Profesional se ha concluido cuando cumpla con los dos siguientes puntos:",
+      "quote_b": "Una vez concluido el reporte de Residencia Profesional, la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX."
+    },
+    {
+      "pair": 8,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No hay relación directa que conecte la condición de conclusión con la entrega del reporte digital en los extractos.",
+      "quote_a": "Se considera que una Residencia Profesional se ha concluido cuando cumpla con los dos siguientes puntos:",
+      "quote_b": "Entrega del reporte de Residencia Profesional en formato digital al Departamento Académico."
+    },
+    {
+      "pair": 9,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No se especifica una relación de dependencia directa entre la condición de conclusión y la regla de asentamiento de calificación.",
+      "quote_a": "Se considera que una Residencia Profesional se ha concluido cuando cumpla con los dos siguientes puntos:",
+      "quote_b": "El asesor interno debe asentar la calificación final, con base en lo establecido en el numeral 12.4.7.4."
+    },
+    {
+      "pair": 10,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Los textos no establecen una vinculación directa entre la verificación de requisitos y la propuesta de proyecto.",
+      "quote_a": "Debe verificar que el candidato para realizar la Residencia Profesional cumpla con los siguientes requisitos:",
+      "quote_b": "Si existe una propuesta de un proyecto por parte del estudiante al (a la) coordinador(a) de carrera, debe ser avalado por la Academia y autorizado por el (la) Jefe(a) del Departamento Académico."
+    },
+    {
+      "pair": 11,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "No hay relación directa entre la verificación de requisitos para aspirantes y la elaboración de expedientes en el texto provisto.",
+      "quote_a": "Debe verificar que el candidato para realizar la Residencia Profesional cumpla con los siguientes requisitos:",
+      "quote_b": "Es responsable de elaborar el expediente por cada proyecto propuesto por la Academia y avalado por el (la) Jefe(a) de Departamento Académico"
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "REQUIRES",
+      "direction": "A_TO_B",
+      "explanation": "El requisito de acreditación comprende la asignación de calificación por parte de los asesores.",
+      "quote_a": "Es requisito para la acreditación de la Residencia Profesional se cumplan con los dos puntos:",
+      "quote_b": "Una vez concluido el reporte de Residencia Profesional, la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX."
+    },
+    {
+      "pair": 13,
+      "related": true,
+      "type": "REQUIRES",
+      "direction": "A_TO_B",
+      "explanation": "El requisito para la acreditación incluye la entrega del reporte en formato digital.",
+      "quote_a": "Es requisito para la acreditación de la Residencia Profesional se cumplan con los dos puntos:",
+      "quote_b": "Entrega del reporte de Residencia Profesional en formato digital al Departamento Académico."
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "REQUIRES",
+      "direction": "A_TO_B",
+      "explanation": "El cumplimiento de los puntos requeridos para la acreditación contempla el asentamiento de la calificación final.",
+      "quote_a": "Es requisito para la acreditación de la Residencia Profesional se cumplan con los dos puntos:",
+      "quote_b": "El asesor interno debe asentar la calificación final, con base en lo establecido en el numeral 12.4.7.4."
+    }
+  ]
+}

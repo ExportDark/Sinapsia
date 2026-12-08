@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.models import Chunk, Document, Evidence, Job, Node, Relation, Sentence
 from app.services.ai.knowledge.engine import ChunkContext, build_graph, remove_orphans
-from app.services.ai.knowledge.second_pass import run_second_pass
+from app.services.ai.knowledge.second_pass import run_condition_pass, run_second_pass
 from app.services.ai.llm.base import LLMError, LLMProvider
 from app.services.ai.llm.extraction import ChunkInput, extract_batch, make_batches
 from app.services.ingestion.service import classify_document, ingest_pdf, ingest_text, save_ingested
@@ -218,11 +218,13 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     session.commit()
     _set(session, job, "linking", 0.5)
     second = run_second_pass(session, provider, graph, contexts, doc_id)
+    conditions = run_condition_pass(session, provider, graph, contexts, doc_id)
     session.commit()
 
     # 7. stats
     _set(session, job, "saving")
     stats = Counter(graph.stats) + Counter({f"second_pass_{k}": v for k, v in second.items()})
+    stats += Counter({f"condition_pass_{k}": v for k, v in conditions.items()})
     doc_nodes = session.scalar(
         select(func.count(func.distinct(Evidence.node_id))).where(Evidence.document_id == doc_id)
     )
@@ -241,7 +243,8 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
         "nodes": doc_nodes,
         "relations": doc_relations,
         "relations_dropped_bad_quote": stats["relations_dropped_bad_quote"]
-        + stats["second_pass_relations_dropped_bad_quote"],
+        + stats["second_pass_relations_dropped_bad_quote"]
+        + stats["condition_pass_relations_dropped_bad_quote"],
         "knowledge": knowledge,
     }
     session.commit()
