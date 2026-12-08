@@ -2,41 +2,39 @@
 
 - Job: `done` (etapa `saving`, 100 %)
 - Oraciones: 86; fragmentos: 18; omitidos por el filtro: 0.0 %; enviados a Gemini: 18; sin respuesta: 0.
-- Llamadas al modelo: 8 solicitudes, 4 llamadas reales, 4 desde la caché, 0 respuestas inválidas.
-- Elementos propuestos: 95; descartados por cita inexistente: 0; nodos nuevos: 65; fusionados: 30.
-- Relaciones propuestas por el modelo: 56; creadas: 27; descartadas por cita inexistente: 7 (12.5 %)
-- Otras descartadas: tipo no permitido 5, elemento desconocido 0, a sí mismo 0; segunda pasada: 60 pares, 13 relacionados según el modelo.
+- Llamadas al modelo: 8 solicitudes, 13 llamadas reales, 0 desde la caché, 0 respuestas inválidas.
+- Elementos propuestos: 131; descartados por cita inexistente: 3; nodos nuevos: 73; fusionados: 55.
+- Relaciones propuestas por el modelo: 73; creadas: 43; descartadas por cita inexistente: 8 (11.0 %)
+- Otras descartadas: tipo no permitido 6, elemento desconocido 5, a sí mismo 0; segunda pasada: 60 pares, 6 relacionados según el modelo.
 
 ## Nodos del documento por tipo
 
 | Tipo | Nodos |
 |---|---|
-| CONDITION | 7 |
-| ENTITY | 14 |
-| PROCESS | 20 |
-| RULE | 26 |
+| CONDITION | 12 |
+| ENTITY | 16 |
+| PROCESS | 23 |
+| RULE | 23 |
 
 ## Relaciones del documento por tipo
 
 | Tipo | Relaciones |
 |---|---|
-| CONSTRAINS | 4 |
-| INVOLVES | 27 |
-| PART_OF | 2 |
-| PRECEDES | 3 |
-| REQUIRES | 3 |
+| CONSTRAINS | 2 |
+| INVOLVES | 43 |
+| PART_OF | 3 |
 
 ## 10 relaciones de ejemplo
 
-- **Promoción de registro de propiedad intelectual** (RULE) —INVOLVES→ **Asesores interno y externo** (ENTITY), chunk, confianza 1.00. La regla involucra al asesor interno. Evidencia: p. 8: «El asesor interno debe promover»
-- **Entrevista con asesores** (PROCESS) —INVOLVES→ **Estudiante** (ENTITY), chunk, confianza 1.00. El proceso involucra al estudiante. Evidencia: p. 10: «el estudiante debe entrevistarse»
-- **Asignación de calificación de residencia profesional** (PROCESS) —INVOLVES→ **Asesores interno y externo** (ENTITY), chunk, confianza 1.00. El proceso de asignación de calificación involucra a los asesores. Evidencia: p. 11: «la realiza el asesor interno y externo»; p. 11: «la asignación de la calificación alcanzada, la realiza el asesor interno y externo»
-- **Análisis de situaciones no previstas** (RULE) —INVOLVES→ **Director del Instituto** (ENTITY), chunk, confianza 1.00. La regla involucra al Director del Instituto. Evidencia: p. 12: «presentadas como recomendaciones al (a la) Director(a) del Instituto para su dictamen.»
-- **Propuesta de contenido de propiedad intelectual** (PROCESS) —INVOLVES→ **Jefe del Departamento Académico** (ENTITY), chunk, confianza 1.00. El proceso involucra al Jefe de Departamento Académico. Evidencia: p. 8: «propone al (a la) Jefe(a) de Departamento Académico»
-- **Plazo de entrega del reporte de residencia** (RULE) —INVOLVES→ **Residentes** (ENTITY), chunk, confianza 1.00. La regla de entrega de reporte involucra al residente. Evidencia: p. 10: «El residente dispone de quince días naturales»
-- **Asesoría y supervisión de residentes** (PROCESS) —INVOLVES→ **Residentes** (ENTITY), chunk, confianza 1.00. El proceso de asesoría involucra a los residentes. Evidencia: p. 7: «asesoran y supervisan a los residentes»
-- **Promoción de registro de propiedad intelectual** (RULE) —INVOLVES→ **Residentes** (ENTITY), chunk, confianza 1.00. La regla involucra a los residentes. Evidencia: p. 8: «promover entre los residentes»
-- **Comunicación en cuatro momentos** (RULE) —INVOLVES→ **Asesores interno y externo** (ENTITY), chunk, confianza 1.00. La regla de comunicación involucra a los asesores. Evidencia: p. 7: «Los asesores interno y externo deben comunicarse»
-- **Asentar calificación final** (RULE) —INVOLVES→ **Asesores interno y externo** (ENTITY), chunk, confianza 1.00. La regla obliga al asesor interno. Evidencia: p. 11: «El asesor interno debe asentar la calificación final»
+- **Residencia profesional en el extranjero** (RULE) —INVOLVES→ **Estudiante** (ENTITY), chunk, confianza 0.85. El estudiante realiza la residencia en el extranjero. Evidencia: p. 10: «Cuando el estudiante realice la Residencia Profesional en el extranjero»; p. 10: «Cuando el estudiante realice la Residencia Profesional»
+- **Identificación de necesidades en empresas para proyectos** (PROCESS) —PART_OF→ **Promoción de proyectos de Residencia Profesional** (PROCESS), cross_chunk, confianza 0.85. La identificación de necesidades en empresas forma parte de la promoción de proyectos de Residencia Profesional. Evidencia: p. 2: «identifican necesidades en las empresas, organismos o dependencias para generar proyectos pertinentes a la Residencia Profesional.»; p. 5: «Es responsable de promover los proyectos de Residencia Profesional, a través de los Departamentos Académicos»
+- **Asignación de calificación de Residencia Profesional** (PROCESS) —PART_OF→ **Revisión y evaluación de reporte** (PROCESS), cross_chunk, confianza 0.85. Asignar la calificación es una subactividad dentro del proceso de revisión y evaluación del reporte. Evidencia: p. 11: «la asignación de la calificación alcanzada, la realiza el asesor interno y externo con base al Anexo XXX.»; p. 8: «Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan de acuerdo con el formato de evaluación (ver Anexo XXX).»
+- **Designación y evaluación del asesor externo** (PROCESS) —PART_OF→ **Revisión y evaluación de reporte** (PROCESS), cross_chunk, confianza 0.85. La designación y evaluación del asesor externo forma parte del proceso general de revisión y evaluación del reporte. Evidencia: p. 7: «La empresa, organismo o dependencia designa al asesor externo, quien participará en la evaluación de la Residencia Profesional»; p. 8: «Los asesores interno y externo revisan el reporte de residencia profesional y lo evalúan de acuerdo con el formato de evaluación (ver Anexo XXX).»
+- **Competencias profesionales del asesor interno** (RULE) —CONSTRAINS→ **Asesor interno** (ENTITY), cross_chunk, confianza 0.85. La regla establece que el asesor interno debe tener las competencias profesionales acordes al proyecto asignado. Evidencia: p. 4: «Asigna al asesor interno con base en la lista de proyectos internos y externos propuestos por la Academia»; p. 7: «El asesor interno debe tener las competencias profesionales acordes al proyecto que se le asigne.»
+- **Competencias profesionales del asesor interno** (RULE) —CONSTRAINS→ **Asignación del asesor interno** (PROCESS), cross_chunk, confianza 0.85. La regla sobre las competencias profesionales limita o condiciona el perfil requerido para la asignación del asesor interno. Evidencia: p. 4: «Asigna al asesor interno con base en la lista de proyectos internos y externos propuestos por la Academia»; p. 7: «El asesor interno debe tener las competencias profesionales acordes al proyecto que se le asigne.»
+- **Revisión y evaluación de reporte** (PROCESS) —INVOLVES→ **Asesor externo** (ENTITY), chunk, confianza 0.70. El asesor externo revisa y evalúa. Evidencia: p. 8: «Los asesores interno y externo revisan el reporte»
+- **Asesoría y supervisión a residentes** (PROCESS) —INVOLVES→ **Asesor externo** (ENTITY), chunk, confianza 0.70. El asesor externo ejecuta la asesoría. Evidencia: p. 7: «Los asesores interno y externo, asesoran y supervisan»
+- **Análisis de situaciones no previstas** (RULE) —INVOLVES→ **Comité de ética** (ENTITY), chunk, confianza 0.70. El Comité Académico del Instituto analiza las situaciones no previstas. Evidencia: p. 12: «serán analizadas por el Comité Académico del Instituto»
+- **Solicitud de cancelación y reasignación de proyecto** (PROCESS) —INVOLVES→ **División de Estudios Profesionales** (ENTITY), chunk, confianza 0.70. La solicitud se hace a la División de Estudios Profesionales. Evidencia: p. 10: «a la División de Estudios Profesionales o su equivalente en los Institutos Tecnológicos Descentralizados»
 
-Grafo completo en la base: nodos {'CONDITION': 24, 'ENTITY': 46, 'EXCEPTION': 3, 'PROCESS': 64, 'RULE': 37}; relaciones {'CONSTRAINS': 8, 'INVOLVES': 68, 'PART_OF': 18, 'PRECEDES': 11, 'REQUIRES': 3, 'TRIGGERS': 5}.
+Grafo completo en la base: nodos {'CONDITION': 29, 'ENTITY': 48, 'EXCEPTION': 3, 'PROCESS': 68, 'RULE': 34}; relaciones {'CONSTRAINS': 6, 'INVOLVES': 84, 'PART_OF': 19, 'PRECEDES': 8, 'TRIGGERS': 5}.

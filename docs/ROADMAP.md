@@ -80,6 +80,10 @@
 - [ ] Ensayo de la demo (TecNM cap. 12)
 - [x] Ronda de mejora del clasificador (`classifier_v2.pt`, e5-large + etiquetas auditadas): F1 macro 0.548 en dominio y 0.512 fuera de dominio contra la revisión humana (v1: 0.539 / 0.400); metas de §12 no cumplidas; `reports/day7/RESULTS.md`
 - [x] Fuga del filtro por fragmento con v2: 0.00 % con umbral 0.80 (13.7 % de fragmentos omitidos); `reports/day7/threshold.json`
+- [x] Día 8, ronda A del clasificador: estandarizar la entrada, contexto de vecinas y sesgos por clase no pasan el criterio (+0.02); se queda `classifier_v2.pt` (`reports/day8/RESULTS.md`)
+- [ ] Día 8, ronda B: el dueño etiqueta `backend/data/review/train_review.md` (150 oraciones de train); luego `build_dataset.py apply-train-review`, `build`, embeddings, pliegues y `train_nn.py` con `--round day8`
+- [ ] Extracción del cap. 12 con el prompt nuevo: `INVOLVES` sigue en 43 de 48 relaciones y desaparecen REQUIRES y PRECEDES (`reports/day4/e2e_tecnm_cap12_residencia.md`); decidir si se afina el prompt o se extrae la demo con Flash
+- [x] Diseño de la app (tema índigo/gris, ícono, grafo con relaciones en español y leyenda de líneas, estados vacíos y chips de estado); pendiente: textos a `strings.xml` y recorrido en emulador/celular
 - [x] Reporte de métricas en `reports/final/` (JSON + PNG) con v2 y la revisión humana; falta la comparación con Flash (API key)
 - [x] `README.md` (estado actualizado el 8 dic.) y guion de la demo en `docs/DEMO.md`
 - [ ] (Opcional) GPU: PyTorch con ROCm en la Radeon RX 6600 (gfx1032) en un venv aparte. Pospuesto: con estos volúmenes (e5-small procesa todo el corpus en ~1 min, la red entrena en segundos) la CPU basta, y ROCm de pruebas en gfx1032 puede costar horas
