@@ -143,7 +143,6 @@ def run_second_pass(
             target_id=target.node_id,
             relation_type=decision.type.value,
             explanation=decision.explanation,
-            confidence=decision.confidence,
             origin="cross_chunk",
             evidences=[(chunk_a, decision.quote_a), (chunk_b, decision.quote_b)],
         )

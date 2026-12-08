@@ -20,7 +20,6 @@ class PairDecision(BaseModel):
     type: RelationType | None = None
     direction: Direction = Direction.A_TO_B
     explanation: str = ""
-    confidence: float = 0.5
     quote_a: str = ""  # verbatim from the context of A
     quote_b: str = ""  # verbatim from the context of B
 

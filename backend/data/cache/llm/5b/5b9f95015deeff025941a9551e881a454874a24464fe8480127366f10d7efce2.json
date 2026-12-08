@@ -1,0 +1,14 @@
+{
+  "answer": "La red neuronal de SINAPSIA es un perceptrón multicapa (MLP) que realiza una tarea de clasificación de oraciones aplicando aprendizaje supervisado [Informe_Final_SINAPSIA, p. 6]. No lee texto directamente, sino que recibe embeddings de 384 dimensiones generados por el modelo multilingual-e5-small [Informe_Final_SINAPSIA, p. 6]. El modelo elegido es un MLP de 401→256→128→5 con activaciones ReLU, dropout de 0.3, entropía cruzada y optimizador Adam, entrenado por 25 épocas, cuyo clasificador final es un ensamble de tres semillas [Informe_Final_SINAPSIA, pp. 14-15].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 4,
+      "quote": "SINAPSIA aplica aprendizaje supervisado al procesamiento de lenguaje natural: se trata de una tarea de clasificación de oraciones. El clasificador es un perceptrón multicapa... La red no lee texto directamente: recibe embeddings, vectores numéricos que representan el significado de una oración, generados por el modelo multilingual-e5-small, de 384 dimensiones"
+    },
+    {
+        "fragment": 3,
+        "quote": "La red elegida es un MLP de 401→256→128→5 (136,453 parámetros), con ReLU, dropout de 0.3, entropía cruzada con pesos por clase y optimizador Adam (tasa de aprendizaje de 1e-3), entrenado 25 épocas; el clasificador final es un ensamble de tres semillas"
+    }
+  ]
+}

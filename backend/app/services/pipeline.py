@@ -68,7 +68,7 @@ class Pipeline:
     def classifier(self):
         from app.services.ai.neural_network.classifier import SentenceClassifier
 
-        return SentenceClassifier.load(embedder=self.embedder)
+        return SentenceClassifier.load()  # embeds with its own encoder (metadata), not the shared e5-small
 
     @cached_property
     def store(self):

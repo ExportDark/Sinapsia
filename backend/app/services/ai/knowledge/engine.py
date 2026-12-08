@@ -21,11 +21,11 @@ import numpy as np
 from sqlalchemy import delete, exists, select
 from sqlalchemy.orm import Session
 
-from app.models import Evidence, Node, Relation
+from app.models import Chunk, Evidence, Node, Relation
 from app.schemas.extraction import ExtractedElement, FragmentExtraction
 from app.services.ingestion.dedup import normalize_text
 
-from .evidence import QUOTE_THRESHOLD, quote_page, verify_quote
+from .evidence import QUOTE_THRESHOLD, quote_page, quote_similarity, verify_quote
 from .ontology import relation_allowed
 
 FUSION_THRESHOLD = 0.92
@@ -215,7 +215,6 @@ def build_graph(
                 target_id=target_id,
                 relation_type=rel.type.value,
                 explanation=rel.explanation,
-                confidence=rel.confidence,
                 origin="chunk",
                 evidences=[(chunk, rel.quote)],
             )
@@ -231,12 +230,12 @@ def add_relation(
     target_id: str,
     relation_type: str,
     explanation: str,
-    confidence: float,
     origin: str,
     evidences: Sequence[tuple[ChunkContext, str]],
 ) -> Relation:
-    """Create the relation (PROPOSED) or, if the same (source, type, target) exists, add the evidence to it."""
-    confidence = min(max(float(confidence), 0.0), 1.0)
+    """Create the relation (PROPOSED) or, if the same (source, type, target) exists, add the evidence to it.
+
+    The confidence is never taken from the model: it is computed from the evidence (DECISIONS §6)."""
     relation = session.scalars(
         select(Relation).where(
             Relation.source_id == source_id, Relation.target_id == target_id, Relation.type == relation_type
@@ -249,7 +248,7 @@ def add_relation(
             source_id=source_id,
             target_id=target_id,
             explanation=explanation.strip(),
-            confidence=confidence,
+            confidence=0.0,
             origin=origin,
             status="PROPOSED",
         )
@@ -257,11 +256,31 @@ def add_relation(
         session.flush()
         stats[f"relations_created_{origin}"] += 1
     else:
-        relation.confidence = max(relation.confidence, confidence)
         stats["relations_merged"] += 1
     for chunk, quote in evidences:
         _add_evidence(session, chunk, quote, relation_id=relation.id)
+    session.flush()
+    relation.confidence = relation_confidence(session, relation.id)
     return relation
+
+
+def relation_confidence(session: Session, relation_id: str) -> float:
+    """`Q * (0.7 + 0.3 * (1 - 1/n))` over the n evidences of the relation (DECISIONS §6).
+
+    Q is the mean similarity of each evidence quote against the text of its chunk (rapidfuzz), so a quote that
+    barely matches weighs less, and every extra distinct evidence raises the ceiling from 0.70 towards 1.0."""
+    similarities = [
+        quote_similarity(quote, text)
+        for quote, text in session.execute(
+            select(Evidence.quote, Chunk.text)
+            .join(Chunk, Chunk.id == Evidence.chunk_id)
+            .where(Evidence.relation_id == relation_id)
+        )
+    ]
+    if not similarities:
+        return 0.0
+    n = len(similarities)
+    return round(min(sum(similarities) / n * (0.7 + 0.3 * (1 - 1 / n)), 1.0), 3)
 
 
 def _add_evidence(

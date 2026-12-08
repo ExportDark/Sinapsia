@@ -47,8 +47,7 @@ class ExtractedRelation(BaseModel):
     target: str
     type: RelationType
     explanation: str = ""
-    confidence: float = 0.5  # 0-1; clamped by the engine
-    quote: str
+    quote: str  # the confidence is computed by the engine from the evidence, never asked of the model
 
 
 class FragmentExtraction(BaseModel):

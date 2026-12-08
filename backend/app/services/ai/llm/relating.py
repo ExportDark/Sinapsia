@@ -37,7 +37,7 @@ Criterios:
 - direction: A_TO_B si A es el origen; B_TO_A si B es el origen. Respeta la tabla.
 - quote_a y quote_b: citas LITERALES y continuas del contexto de A y del contexto de B que respaldan la \
 relación (copia exacta, sin "…", máx. ~300 caracteres cada una).
-- explanation: una oración; confidence entre 0 y 1.
+- explanation: una oración.
 - Si no hay relación: related=false y deja lo demás vacío.
 
 Ejemplo (sector bancario): A = EXCEPTION "Clientes con nómina exentos de comisión" (contexto: "Los clientes \
@@ -47,7 +47,7 @@ direction=A_TO_B.
 
 FORMATO DE SALIDA
 Responde SOLO con JSON: {"pairs": [{"pair": <número>, "related": <true|false>, "type": "<TIPO>", \
-"direction": "A_TO_B"|"B_TO_A", "explanation": "...", "confidence": <0-1>, "quote_a": "...", "quote_b": "..."}]} \
+"direction": "A_TO_B"|"B_TO_A", "explanation": "...", "quote_a": "...", "quote_b": "..."}]} \
 con una entrada por CADA par recibido, usando su mismo número.
 """
 

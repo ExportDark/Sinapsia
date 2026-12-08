@@ -15,6 +15,7 @@ from app.services.ai.knowledge.engine import (
     NodeIndex,
     build_graph,
     lexically_compatible,
+    relation_confidence,
     remove_orphans,
 )
 from app.services.ai.knowledge.evidence import quote_page, verify_quote
@@ -115,8 +116,8 @@ def test_relation_table_matches_decisions() -> None:
 def test_nodes_relations_and_evidences_are_created_as_proposed(session) -> None:
     rels = [
         {"source": "E3", "target": "E2", "type": "REQUIRES", "confidence": 1.7, "quote": "debe pagar la cuota"},
-        {"source": "E1", "target": "E4", "type": "INVOLVES", "confidence": 0.8, "quote": "El alumno deberá"},
-    ]
+        {"source": "E1", "target": "E4", "type": "INVOLVES", "confidence": 0.1, "quote": "El alumno deberá"},
+    ]  # a confidence in the model's answer is ignored
     result = build_graph(
         session, [_ctx()], {"c1": _extraction([RULE, COND, PROC, ALUMNO], rels)}, FakeEmbedder(), NodeIndex()
     )
@@ -126,7 +127,7 @@ def test_nodes_relations_and_evidences_are_created_as_proposed(session) -> None:
     assert cond.attributes == {"monto": "$1,200.00"} and cond.normalized_name == "pago de cuota"
     relations = session.scalars(select(Relation)).all()
     assert {r.status for r in relations} == {"PROPOSED"} and {r.origin for r in relations} == {"chunk"}
-    assert max(r.confidence for r in relations) == 1.0  # clamped
+    assert {r.confidence for r in relations} == {0.7}  # one literal evidence: 1.0 * 0.7, whatever the model said
     ev = session.scalars(select(Evidence).where(Evidence.node_id == cond.id)).one()
     assert (ev.document_id, ev.chunk_id, ev.page) == ("d1", "c1", 4)
 
@@ -215,19 +216,32 @@ def test_similar_vectors_of_different_types_do_not_fuse(session) -> None:
 
 
 def test_a_repeated_relation_gets_one_more_evidence_instead_of_a_copy(session) -> None:
-    rel = {"source": "E1", "target": "E4", "type": "INVOLVES", "confidence": 0.4, "quote": "El alumno deberá"}
-    stronger = {**rel, "confidence": 0.9, "quote": "El alumno deberá inscribirse"}
+    rel = {"source": "E1", "target": "E4", "type": "INVOLVES", "quote": "El alumno deberá"}
+    stronger = {**rel, "quote": "El alumno deberá inscribirse"}
     build_graph(
         session, [_ctx("c1"), _ctx("c2")],
         {"c1": _extraction([RULE, ALUMNO], [rel]), "c2": _extraction([RULE, ALUMNO], [stronger])},
         FakeEmbedder(), NodeIndex(),
     )  # fmt: skip
     relation = session.scalars(select(Relation)).one()
-    assert relation.confidence == 0.9 and len(relation.evidences) == 2
+    assert len(relation.evidences) == 2 and relation.confidence == 0.85  # a second evidence raises 0.70 to 0.85
+
+
+def test_confidence_grows_with_evidences_and_drops_when_the_quote_barely_matches(session) -> None:
+    rel = {"source": "E1", "target": "E4", "type": "INVOLVES", "quote": "El alumno deberá"}
+    build_graph(session, [_ctx()], {"c1": _extraction([RULE, ALUMNO], [rel])}, FakeEmbedder(), NodeIndex())
+    relation = session.scalars(select(Relation)).one()
+    assert relation_confidence(session, relation.id) == 0.7
+    # an evidence whose quote only approximately appears in its chunk (0.9 <= similarity < 1)
+    session.add(Evidence(id="ev-fuzzy", relation_id=relation.id, document_id="d1", chunk_id="c2",
+                         quote="el alumno debera inscribirse en el periodo ordinaro", page=3))  # fmt: skip
+    session.flush()
+    assert 0.6 < relation_confidence(session, relation.id) < 0.85  # below a second literal evidence (0.85)
+    assert relation_confidence(session, "no-such-relation") == 0.0
 
 
 def test_the_same_quote_twice_in_a_document_is_one_evidence(session) -> None:
-    rel = {"source": "E1", "target": "E4", "type": "INVOLVES", "confidence": 0.8, "quote": "El alumno deberá"}
+    rel = {"source": "E1", "target": "E4", "type": "INVOLVES", "quote": "El alumno deberá"}
     again = {**RULE, "id": "E5"}  # the model repeated the element, and the relation with the same quote
     build_graph(
         session, [_ctx("c1"), _ctx("c2")],  # c2 repeats the text, like the sentence two chunks share

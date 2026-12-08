@@ -15,13 +15,18 @@ QUOTE_THRESHOLD = 0.9
 MIN_QUOTE_CHARS = 4  # shorter quotes match almost anything
 
 
-def verify_quote(quote: str, chunk_text: str, threshold: float = QUOTE_THRESHOLD) -> bool:
+def quote_similarity(quote: str, chunk_text: str) -> float:
+    """How well the quote is found in the chunk, in [0, 1]: 1.0 when it appears literally (after normalizing)."""
     q, t = normalize_text(quote), normalize_text(chunk_text)
     if len(q) < MIN_QUOTE_CHARS or not t:
-        return False
+        return 0.0
     if q in t:
-        return True
-    return fuzz.partial_ratio(q, t) >= threshold * 100
+        return 1.0
+    return fuzz.partial_ratio(q, t) / 100
+
+
+def verify_quote(quote: str, chunk_text: str, threshold: float = QUOTE_THRESHOLD) -> bool:
+    return quote_similarity(quote, chunk_text) >= threshold
 
 
 def quote_page(quote: str, sentences: Sequence[tuple[str, int]], default: int) -> int:

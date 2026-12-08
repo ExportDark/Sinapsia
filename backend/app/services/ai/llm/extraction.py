@@ -53,12 +53,23 @@ RELACIONES (solo entre elementos del MISMO fragmento)
 | CONSTRAINS | Una regla limita algo | RULE → PROCESS, ENTITY, CONDITION |
 | TRIGGERS | Una condición o evento inicia un proceso | CONDITION, PROCESS → PROCESS |
 | EXCEPTION_TO | Una excepción modifica una regla o requisito | EXCEPTION → RULE, CONDITION |
-| INVOLVES | Algo involucra a un actor | PROCESS, RULE, EXCEPTION → ENTITY |
+| INVOLVES | Un actor EJECUTA algo o es RESPONSABLE de ello | PROCESS, RULE, EXCEPTION → ENTITY |
 | PART_OF | Un elemento forma parte de otro | PROCESS → PROCESS; ENTITY → ENTITY |
 | PRECEDES | Un paso va antes que otro | PROCESS → PROCESS |
 
-Para cada relación da source y target (ids de elementos), type, explanation (una oración), confidence (0 a 1) y \
-quote (cita LITERAL del fragmento que muestra la relación). Usa solo las combinaciones permitidas de la tabla.
+Para cada relación da source y target (ids de elementos), type, explanation (una oración) y quote (cita \
+LITERAL del fragmento que muestra la relación). Usa solo las combinaciones permitidas de la tabla.
+
+ELIGE BIEN EL TIPO DE RELACIÓN
+- INVOLVES solo cuando el texto dice que el actor ejecuta la actividad o responde por ella ("el jefe de área \
+autoriza", "el comité resolverá"). Que un actor se mencione, reciba algo o aparezca en la misma oración NO basta.
+- Si el texto indica que algo necesita un requisito ("para… se requiere…", "previo a…"), usa REQUIRES.
+- Si una regla limita, prohíbe o fija un plazo o monto a una actividad o a un actor, usa CONSTRAINS.
+- Si un hecho o condición inicia una actividad ("al recibirse…, se procederá a…"), usa TRIGGERS.
+- Si una excepción modifica una regla o requisito ("salvo que…"), usa EXCEPTION_TO.
+- Si el texto ordena pasos ("primero…, después…", "una vez…"), usa PRECEDES entre esos pasos.
+- Una oración con actor y actividad suele dar DOS cosas: la relación INVOLVES con el actor y, además, la que \
+describe qué exige, limita o ordena el texto. No te quedes solo con INVOLVES.
 
 CRITERIOS
 - Extrae solo lo que el texto dice; no inventes requisitos, actores ni relaciones.
@@ -79,6 +90,25 @@ EJEMPLO (sector inmobiliario)
 "[CONDITION] 1. Para firmar el contrato, el arrendatario debe presentar un depósito equivalente a dos meses de \
 renta." -> E1 CONDITION "Depósito para firmar el contrato" con attributes [{"key": "monto", "value": "dos meses \
 de renta"}]; E2 ENTITY "Arrendatario"; E3 PROCESS "Firma del contrato de arrendamiento"; E3 REQUIRES E1.
+
+EJEMPLO DE TIPOS DE RELACIÓN (sector educativo)
+"[PROCESS] 1. El coordinador de carrera recibe la solicitud de beca y la turna al comité. [PROCESS] 2. Una vez \
+turnada, el comité evalúa la solicitud. [RULE] 3. La evaluación deberá concluir en un máximo de diez días hábiles."
+-> E1 PROCESS "Recepción de la solicitud de beca"; E2 PROCESS "Evaluación de la solicitud por el comité"; \
+E3 RULE "Plazo de evaluación de becas" con attributes [{"key": "plazo", "value": "10 días hábiles"}]; \
+E4 ENTITY "Coordinador de carrera"; E5 ENTITY "Comité de becas".
+Relaciones: E1 INVOLVES E4 (el coordinador ejecuta la recepción); E2 INVOLVES E5 (el comité evalúa); \
+E1 PRECEDES E2 ("una vez turnada"); E3 CONSTRAINS E2 (el plazo limita la evaluación). \
+NO es INVOLVES: E3 hacia E5 solo porque el comité aparece en el texto.
+
+EJEMPLO DE REQUISITO Y EXCEPCIÓN (sector laboral)
+"[CONDITION] 1. Para solicitar vacaciones, el trabajador debe tener al menos un año de antigüedad. [EXCEPTION] 2. \
+Se podrán otorgar antes del año cuando el jefe inmediato lo autorice por escrito."
+-> E1 PROCESS "Solicitud de vacaciones"; E2 CONDITION "Antigüedad mínima de un año" con attributes \
+[{"key": "antigüedad", "value": "un año"}]; E3 EXCEPTION "Vacaciones antes del año con autorización"; \
+E4 ENTITY "Jefe inmediato".
+Relaciones: E1 REQUIRES E2 (necesita la antigüedad); E3 EXCEPTION_TO E2 (la modifica); E3 INVOLVES E4 (el jefe \
+autoriza por escrito).
 
 FORMATO DE SALIDA
 Responde SOLO con JSON: {"fragments": [{"fragment": <número>, "elements": [...], "relations": [...]}, ...]} \
