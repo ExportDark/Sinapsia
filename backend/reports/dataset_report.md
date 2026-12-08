@@ -71,26 +71,38 @@ Acuerdo: 298/344 = 86.6 % (filas = Flash, columnas = Claude; solo se reporta, no
 
 | clase | claude (real) | claude_mined (real) | synthetic | total | % real |
 |---|---|---|---|---|---|
-| RULE | 1252 | 55 | 145 | 1452 | 90 % |
-| CONDITION | 271 | 39 | 371 | 681 | 46 % |
-| PROCESS | 544 | 38 | 137 | 719 | 81 % |
-| EXCEPTION | 62 | 8 | 552 | 622 | 11 % |
-| OTHER | 1113 | 11 | 118 | 1242 | 90 % |
+| RULE | 1233 | 51 | 145 | 1429 | 90 % |
+| CONDITION | 265 | 44 | 371 | 680 | 45 % |
+| PROCESS | 569 | 38 | 137 | 744 | 82 % |
+| EXCEPTION | 67 | 8 | 552 | 627 | 12 % |
+| OTHER | 1108 | 10 | 118 | 1236 | 90 % |
 
-Reales por clase tras minar (claude + claude_mined): {'RULE': 1307, 'CONDITION': 310, 'PROCESS': 582, 'EXCEPTION': 70, 'OTHER': 1124}
+Reales por clase tras minar (claude + claude_mined): {'RULE': 1284, 'CONDITION': 309, 'PROCESS': 607, 'EXCEPTION': 75, 'OTHER': 1118}
 
 
-## Auditoría del día 3 (`data/labels/audit_day3.jsonl`, aplicada al construir)
+## Auditorías (`audit_day3.jsonl`, `audit_day7.jsonl` y `audit_day8.jsonl`, aplicadas al construir)
 
 | de | a | oraciones |
 |---|---|---|
-| CONDITION | OTHER | 1 |
-| CONDITION | RULE | 3 |
-| RULE | OTHER | 1 |
+| CONDITION | EXCEPTION | 1 |
+| CONDITION | OTHER | 2 |
+| CONDITION | PROCESS | 2 |
+| CONDITION | RULE | 20 |
+| OTHER | CONDITION | 9 |
+| OTHER | EXCEPTION | 1 |
+| OTHER | PROCESS | 12 |
+| OTHER | RULE | 2 |
+| PROCESS | CONDITION | 1 |
+| PROCESS | OTHER | 1 |
+| PROCESS | RULE | 3 |
+| RULE | CONDITION | 10 |
+| RULE | EXCEPTION | 3 |
+| RULE | OTHER | 17 |
+| RULE | PROCESS | 16 |
 
-Total: 5 etiquetas cambiadas; los JSONL de Claude no se reescriben.
+Total: 100 etiquetas cambiadas; los JSONL de Claude no se reescriben.
 
-Cambio neto por clase: {'RULE': 2, 'CONDITION': -4, 'OTHER': 2}
+Cambio neto por clase: {'RULE': -21, 'CONDITION': -5, 'PROCESS': 25, 'EXCEPTION': 5, 'OTHER': -4}
 
 Minadas: 178 candidatas con marcadores; etiquetadas por Claude: {'CONDITION': 39, 'garbled': 27, 'PROCESS': 38, 'RULE': 55, 'OTHER': 11, 'EXCEPTION': 8}.
 
@@ -113,11 +125,11 @@ Por clase y dominio (reales):
 
 | clase | academic | administrative | commerce | legal | standards |
 |---|---|---|---|---|---|
-| RULE | 257 | 49 | 144 | 418 | 439 |
-| CONDITION | 76 | 66 | 15 | 62 | 91 |
-| PROCESS | 136 | 398 | 8 | 27 | 13 |
-| EXCEPTION | 9 | 4 | 2 | 46 | 9 |
-| OTHER | 196 | 274 | 114 | 283 | 257 |
+| RULE | 249 | 47 | 139 | 415 | 434 |
+| CONDITION | 77 | 74 | 17 | 61 | 80 |
+| PROCESS | 139 | 406 | 14 | 27 | 21 |
+| EXCEPTION | 10 | 5 | 2 | 49 | 9 |
+| OTHER | 199 | 259 | 111 | 284 | 265 |
 
 ## Sintéticos: filtro de consistencia (lo aplica Claude)
 
