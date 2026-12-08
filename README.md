@@ -11,15 +11,18 @@ Está pensado para **cualquier dominio** (normativo, contratos, procedimientos, 
 
 ## Estado actual
 
-Proyecto de 7 días; vamos en el **día 2** (detalle en [`docs/ROADMAP.md`](docs/ROADMAP.md)).
+Proyecto de 7 días; vamos en el **día 7** (integración; detalle en [`docs/ROADMAP.md`](docs/ROADMAP.md)).
 
 | Listo | Pendiente |
 |---|---|
-| API base con `/health` | Dataset etiquetado completo y sintéticos |
-| Descarga de fuentes oficiales y manifiesto | Embeddings e5 y ChromaDB |
-| Ingesta: PDF → limpieza → oraciones → chunks → SQLite, con filtro de ruido | Red neuronal y baseline (día 3) |
-| `LLMProvider` + `GeminiProvider` (caché en disco, límite de RPM, reintentos, salida validada) | Extracción y motor de conocimiento (día 4) |
-| Piloto de etiquetado Gemini vs. segundo anotador (80 % de acuerdo) | RAG, endpoints y app Android (días 5-7) |
+| Ingesta: PDF → limpieza → oraciones → chunks → SQLite, con filtro de ruido | Probar la app contra el backend real y en un celular |
+| Dataset de 3,393 oraciones reales de 5 dominios (etiquetado por Claude) y sintéticos | Ensayo de la demo (TecNM cap. 12) |
+| Red neuronal `classifier_v2.pt` (MLP sobre e5-large, ensamble de 3 semillas) y filtro por fragmento | Comparación con Gemini Flash (necesita cuota) |
+| Extracción con Gemini, motor de conocimiento (evidencia, fusión, segunda pasada) y jobs | Aprobación de la API congelada (`docs/API_CONTRACT.md`) |
+| API: `/documents`, `/jobs`, `/graph`, `/nodes`, `/relations`, `/ask` (RAG con citas verificadas) | Partir los ~12 fragmentos de más de 512 tokens |
+| App Android con las 5 pantallas y modo demo | |
+
+**Clasificador (F1 macro contra la revisión humana a ciegas de 180 oraciones):** 0.548 en dominio y 0.512 fuera de dominio. Las metas de `docs/DECISIONS.md` §12 (0.75 en dominio) **no se cumplen**; la clase más débil es CONDITION. Resultados y limitaciones en [`backend/reports/day7/RESULTS.md`](backend/reports/day7/RESULTS.md) y `backend/reports/final/RESULTS.md`.
 
 Las decisiones del proyecto viven en [`docs/DECISIONS.md`](docs/DECISIONS.md) y **mandan** sobre `docs/PRODUCT_SPEC.md`.
 
@@ -113,8 +116,8 @@ backend/
     services/
       ingestion/                PDF, limpieza, segmentación, chunks, ruido
       ai/llm/                   LLMProvider, GeminiProvider, caché, etiquetado
-      ai/neural_network/        MLP y entrenamiento (día 3)
-      ai/embeddings/            e5-small
+      ai/neural_network/        MLP, entrenamiento y filtro por fragmento
+      ai/embeddings/            e5 (small para RAG y fusión; large para el clasificador)
       ai/knowledge/             verificación, fusión, validación
       ai/rag/                   recuperación y respuesta
   data/

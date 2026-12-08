@@ -154,6 +154,14 @@ Reabre la búsqueda del día 3 (que se corrió «una sola vez») porque no se cu
 5. **Encoder del clasificador:** `multilingual-e5-base` (y `-large` solo si base mejora). RAG, fusión y segunda pasada siguen con e5-small (sus umbrales 0.92/0.80 están calibrados para él). Los pliegues no cambian.
 6. **Modelo final** `trained_models/classifier_v2.pt` (v1 se conserva), con metadatos de encoder, escalador, contexto y sesgos; umbral del filtro recalculado (fuga ≤ 2 %). Resultados en `reports/day7/RESULTS.md`, incluidos los que no ayuden.
 
+### Decisiones del día 8 (dueño): criterio para seguir entrenando y dos rondas cortas
+
+- **API congelada como v1** (aprobada el 8 de diciembre de 2026).
+- **Diagnóstico:** la red solo filtra fragmentos y da pistas de clase a Gemini; el grafo lo arma Gemini. El filtro con `classifier_v2.pt` ya cumple (fuga 0.00 %, 13.7 % omitidos). Contra la revisión humana, v2 saca F1 macro 0.548 en dominio y 0.512 fuera; las etiquetas de Claude por lotes (el maestro) sacan 0.664 en dominio, así que la meta de 0.75 (§12) está por encima del techo de las etiquetas de entrenamiento. Con 80 oraciones en dominio, ±0.03 es ruido.
+- **Criterio de paro (cada ronda):** tope de medio día; un cambio se queda solo si sube ≥ 0.02 el puntaje de selección del día 3 (promedio de F1 macro de CV y con dominio excluido de 5; mismos pliegues, semillas 42-44, solo reales) frente a v2 (0.716 con una semilla, 0.720 con el ensamble) y la fuga del filtro sigue ≤ 2 %. La prueba **no** se usa para elegir ni para ajustar la guía o las etiquetas de train: se mira una vez al final. Lo que no ayude se documenta igual.
+- **Ronda A (técnica):** estandarizar la entrada (escalador ajustado solo con el entrenamiento de cada pliegue), sesgos por clase en los logits (buscados sobre las probabilidades fuera de muestra de CV y validados sin cambios en dominio excluido) y contexto de oraciones vecinas (`neural_network/context.py`). Cada una por separado y acumulada. Si pasa el criterio: `classifier_v3.pt` (v2 se conserva).
+- **Ronda B (etiquetas del dueño):** el dueño etiqueta a ciegas ~150 oraciones reales de **train** (no de prueba; ~60 CONDITION y ~90 en las fronteras RULE/OTHER y RULE/PROCESS, elegidas por margen pequeño en las probabilidades fuera de muestra), con la guía del §3. Los cambios se guardan en `data/labels/audit_day8.jsonl` (se aplica al cargar, como `audit_day3` y `audit_day7`; los JSONL de Claude no se reescriben). Se reporta el acuerdo humano/Claude en esas oraciones.
+
 ### Uso dentro del sistema
 
 - **Ruido (§2):** las oraciones con `is_noise` no pasan por la red: en inferencia se tratan como `OTHER` (`sent_to_llm = false`). No se etiquetan con Gemini ni entran a entrenamiento, validación o prueba.
@@ -187,6 +195,7 @@ Reabre la búsqueda del día 3 (que se corrió «una sola vez») porque no se cu
 - Las oraciones con ruido nunca entran a la prueba.
 - **Revisión a ciegas:** el usuario etiqueta en un CSV (`id, split, domain, page, text, human_label, notes`) **sin ninguna etiqueta de modelo**, con `REVIEW_GUIDE.md`. `human_label` es la verdad de la prueba.
 - **Cambio (7 de diciembre de 2026, dueño):** el dueño no revisa a mano; la revisión de las 180 oraciones la hizo **Claude, a ciegas** (sin ver la etiqueta por lotes ni ninguna predicción, solo el CSV y la guía del §3) y quedó en `human_label` con `notes = claude_review`. **Advertencia:** es el mismo maestro que etiquetó train, así que las cifras sobre esta prueba son más optimistas que con una revisión humana; el acuerdo Claude (lotes) vs. Claude (revisión) que reporta `final_report.py` mide su consistencia, no su exactitud. La revisión humana sigue siendo opcional y, si se hace, reemplaza estas etiquetas.
+- **Cambio (8 de diciembre de 2026, dueño):** el dueño etiquetó las 180 oraciones a mano en `backend/data/review/REVISION_MANUAL.md` (a ciegas: sin las etiquetas de Claude) y esas etiquetas reemplazaron a las de Claude en `human_label` (`notes = human_review`). Difieren 27 de 180 (15 %); `final_report.py` da kappa Claude (lotes) vs. humano de 0.618 en dominio y 0.804 fuera de dominio. Las cifras del día 7 contra la revisión de Claude (`reports/day7/baseline_v1_claude_review/`) quedan como historial; la referencia vigente es la humana.
 - **Referencia Gemini:** cuando haya cuota de Flash, esas ~180 oraciones se etiquetan con `GEMINI_MODEL_LABEL` en lotes de 100 (2 llamadas), solo para la comparación red vs. Gemini (§12).
 - Los documentos de prueba **nunca** entran al entrenamiento ni a los sintéticos.
 

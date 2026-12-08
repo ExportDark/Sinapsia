@@ -22,7 +22,7 @@
 - [x] Reales minadas de EXCEPTION/CONDITION (`claude_mined`) y validación cruzada de 5 particiones en vez de val fijo
 - [ ] Referencia Flash para la prueba (`python scripts/build_dataset.py flash-test`, cuando haya cuota)
 - [x] Herramienta de revisión en terminal (`scripts/review_cli.py`)
-- [ ] El usuario revisa ~180 etiquetas (`review_cli.py`)
+- [x] El usuario revisa 180 etiquetas (8 dic., en `backend/data/review/REVISION_MANUAL.md`; 27 difieren de la revisión de Claude)
 - [x] Embeddings e5: oraciones a `.npy` y fragmentos a ChromaDB (`chunks`; `nodes` llega con el motor de conocimiento, día 4)
 
 ## Día 3 — Red neuronal
@@ -31,7 +31,7 @@
 - [x] Métricas por clase, F1 macro, matriz de confusión; recall y 10 errores de EXCEPTION/CONDITION: `reports/nn_report.md`, `reports/nn_errors.md`
 - [x] Curva de aprendizaje (25/50/75/100 %)
 - [x] En dominio vs. fuera de dominio
-- [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo): falta la referencia de Flash y la revisión humana de la prueba
+- [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo): falta la referencia de Flash (la revisión humana ya está)
 - [x] Reentrenamiento final de la primera ronda (`trained_models/mlp_final.pt`; las métricas salen de `mlp_eval.pt`); lo sustituye `classifier_v1.pt`
 - [x] Auditoría ciega de etiquetas EXCEPTION/CONDITION: `reports/day3/label_audit.md` (el dueño decide los cambios)
 - [x] Rasgos léxicos y red con atención sobre tokens: LR + banderas F1 macro 0.76 CV / 0.64 dominio excluido; la atención no supera: `reports/day3/lexical_attention.md`
@@ -61,7 +61,7 @@
 - [x] Recorridos del grafo (`/nodes/{id}/impact`; dirección propuesta en DECISIONS §8, a validar)
 - [x] Endpoints `/graph`, `/nodes`, `/relations` (+ PATCH), `/documents`, `/ask`
 - [x] CORS configurable (`CORS_ORIGINS`) y acceso desde el celular documentado en `API_CONTRACT.md`
-- [ ] API congelada en `API_CONTRACT.md` (pendiente de la aprobación del dueño)
+- [x] API congelada como v1 en `API_CONTRACT.md` (aprobada por el dueño el 8 dic.)
 - [x] Prueba con 5 preguntas sobre la residencia y 3 sobre otros documentos: `reports/day5/ask_test.md` (7/8 con cita verificada; 1 "sin evidencia" correcto en la pregunta de qué pasa si no se acredita la residencia)
 - [x] Proyecto Android: Retrofit, navegación, URL configurable
 
@@ -78,10 +78,10 @@
 ## Día 7 — Integración
 - [ ] Pruebas en celular real
 - [ ] Ensayo de la demo (TecNM cap. 12)
-- [x] Ronda de mejora del clasificador (`classifier_v2.pt`, e5-large + etiquetas auditadas): F1 macro 0.617 en dominio y 0.507 fuera de dominio contra la revisión de Claude (v1: 0.567 / 0.431); metas de §12 no cumplidas; `reports/day7/RESULTS.md`
-- [ ] Medir la fuga del filtro por fragmento con v2 (umbral 0.80 heredado de v1; los metadatos no la guardan)
-- [x] Reporte de métricas en `reports/final/` (JSON + PNG) con v2 y la revisión de Claude a ciegas; falta la comparación con Flash (API key) y la revisión humana (opcional)
-- [ ] `README.md`
+- [x] Ronda de mejora del clasificador (`classifier_v2.pt`, e5-large + etiquetas auditadas): F1 macro 0.548 en dominio y 0.512 fuera de dominio contra la revisión humana (v1: 0.539 / 0.400); metas de §12 no cumplidas; `reports/day7/RESULTS.md`
+- [x] Fuga del filtro por fragmento con v2: 0.00 % con umbral 0.80 (13.7 % de fragmentos omitidos); `reports/day7/threshold.json`
+- [x] Reporte de métricas en `reports/final/` (JSON + PNG) con v2 y la revisión humana; falta la comparación con Flash (API key)
+- [x] `README.md` (estado actualizado el 8 dic.) y guion de la demo en `docs/DEMO.md`
 - [ ] (Opcional) GPU: PyTorch con ROCm en la Radeon RX 6600 (gfx1032) en un venv aparte. Pospuesto: con estos volúmenes (e5-small procesa todo el corpus en ~1 min, la red entrena en segundos) la CPU basta, y ROCm de pruebas en gfx1032 puede costar horas
 
 ## Metas (DECISIONS §12)

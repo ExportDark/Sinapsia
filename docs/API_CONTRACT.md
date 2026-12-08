@@ -1,6 +1,6 @@
 # Contrato de la API
 
-> Basado en `DECISIONS.md` §10 y §15.10. Todos los endpoints están implementados (días 4 y 5); el congelamiento como v1 queda pendiente de que el dueño apruebe el PR del día 5. Los ejemplos son ilustrativos: los reales saldrán de la prueba con la API key. Base: `http://<host>:8000`. JSON en UTF-8.
+> Basado en `DECISIONS.md` §10 y §15.10. Todos los endpoints están implementados (días 4 y 5); la API está **congelada como v1** (aprobada por el dueño el 8 de diciembre de 2026): cualquier cambio entra solo por un PR que actualice este contrato. Los ejemplos son ilustrativos: los reales saldrán de la prueba con la API key. Base: `http://<host>:8000`. JSON en UTF-8.
 > Errores: formato de FastAPI `{"detail": "mensaje"}` (404 no existe, 413 PDF > 20 MB o texto > 2 MB, 422 validación, 503 el modelo de lenguaje no respondió: sin key, cuota agotada o respuestas inválidas).
 
 ## GET /health
