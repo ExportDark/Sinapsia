@@ -6,12 +6,12 @@ Referencia: la revisión a ciegas de la prueba (`data/review/test_review.csv`; v
 
 | Prueba | Revisadas | Sistema | F1 macro | Exactitud |
 |---|---|---|---|---|
-| En dominio | 80/80 | Red neuronal | 0.617 | 0.688 |
-| En dominio | 80/80 | LR + banderas | 0.576 | 0.637 |
-| En dominio | 80/80 | Claude (maestro) | 0.691 | 0.762 |
-| Fuera de dominio | 100/100 | Red neuronal | 0.507 | 0.500 |
-| Fuera de dominio | 100/100 | LR + banderas | 0.437 | 0.420 |
-| Fuera de dominio | 100/100 | Claude (maestro) | 0.871 | 0.890 |
+| En dominio | 80/80 | Red neuronal | 0.548 | 0.588 |
+| En dominio | 80/80 | LR + banderas | 0.559 | 0.600 |
+| En dominio | 80/80 | Claude (maestro) | 0.664 | 0.725 |
+| Fuera de dominio | 100/100 | Red neuronal | 0.512 | 0.510 |
+| Fuera de dominio | 100/100 | LR + banderas | 0.385 | 0.370 |
+| Fuera de dominio | 100/100 | Claude (maestro) | 0.824 | 0.850 |
 
 F1 macro sobre las clases presentes en cada prueba (la de dominio no trae todas).
 
@@ -19,13 +19,13 @@ F1 macro sobre las clases presentes en cada prueba (la de dominio no trae todas)
 
 | Clase | Soporte | F1 Red neuronal | F1 LR + banderas | F1 Claude (maestro) |
 |---|---|---|---|---|
-| Regla | 40 | 0.735 | 0.688 | 0.841 |
-| Condición | 13 | 0.462 | 0.462 | 0.632 |
-| Proceso | 22 | 0.889 | 0.809 | 0.894 |
+| Regla | 30 | 0.586 | 0.630 | 0.814 |
+| Condición | 14 | 0.296 | 0.296 | 0.400 |
+| Proceso | 24 | 0.809 | 0.776 | 0.816 |
 | Excepción | 0 | 0.000 | 0.000 | 0.000 |
-| Otro | 5 | 0.381 | 0.348 | 0.400 |
+| Otro | 12 | 0.500 | 0.533 | 0.625 |
 
-Acuerdo Claude vs. humano (kappa de Cohen): 0.663.
+Acuerdo Claude vs. humano (kappa de Cohen): 0.618.
 
 ![Matriz de confusión](confusion_test_in.png)
 
@@ -33,24 +33,24 @@ Acuerdo Claude vs. humano (kappa de Cohen): 0.663.
 
 | Clase | Soporte | F1 Red neuronal | F1 LR + banderas | F1 Claude (maestro) |
 |---|---|---|---|---|
-| Regla | 26 | 0.522 | 0.439 | 0.868 |
-| Condición | 9 | 0.154 | 0.163 | 0.750 |
-| Proceso | 11 | 0.667 | 0.640 | 0.909 |
-| Excepción | 24 | 0.634 | 0.387 | 0.894 |
-| Otro | 30 | 0.560 | 0.556 | 0.935 |
+| Regla | 24 | 0.545 | 0.308 | 0.824 |
+| Condición | 9 | 0.205 | 0.122 | 0.750 |
+| Proceso | 13 | 0.615 | 0.593 | 0.750 |
+| Excepción | 26 | 0.651 | 0.364 | 0.898 |
+| Otro | 28 | 0.542 | 0.538 | 0.900 |
 
-Acuerdo Claude vs. humano (kappa de Cohen): 0.855.
+Acuerdo Claude vs. humano (kappa de Cohen): 0.804.
 
 ![Matriz de confusión](confusion_test_out.png)
 
 ## Metas (DECISIONS §12)
 
-- F1 macro ≥ 0.75 en dominio: no se cumple (0.617).
-- Fuera de dominio no más de ~10 puntos abajo: no se cumple (11 puntos de diferencia).
+- F1 macro ≥ 0.75 en dominio: no se cumple (0.548).
+- Fuera de dominio no más de ~10 puntos abajo: se cumple (4 puntos de diferencia).
 
 ## Tiempo por oración
 
-- Red neuronal: 125.0 ms (e5 + banderas incluidos, CPU).
-- LR + banderas: 128.1 ms (e5 + banderas incluidos, CPU).
+- Red neuronal: 130.2 ms (e5 + banderas incluidos, CPU).
+- LR + banderas: 133.7 ms (e5 + banderas incluidos, CPU).
 
 ![F1 por clase](f1_by_class.png)

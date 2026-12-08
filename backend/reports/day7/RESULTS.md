@@ -1,8 +1,8 @@
 # Día 7: ronda de mejora del clasificador
 
-Reabre la búsqueda del día 3 (DECISIONS «Decisiones del día 7»). Mismo criterio de selección: puntaje = (F1 CV + F1 con dominio excluido de 5) / 2, mismos pliegues, semillas 42-44, solo oraciones reales. Las pruebas se miraron una sola vez, al final.
+Reabre la búsqueda del día 3 (DECISIONS «Decisiones del día 7»). Mismo criterio de selección: puntaje = (F1 CV + F1 con dominio excluido de 5) / 2, mismos pliegues, semillas 42-44, solo oraciones reales. Las pruebas no se usaron para elegir: se midieron al final, primero contra la revisión de Claude y luego contra la humana (mismo modelo, sin reentrenar).
 
-**Advertencia:** la verdad de la prueba es la revisión de Claude a ciegas, y Claude es también el maestro que etiquetó train. Las cifras sobre la prueba son más optimistas que con una revisión humana.
+**Verdad de la prueba:** la revisión humana a ciegas del dueño (180 oraciones, 8 de diciembre; `data/review/REVISION_MANUAL.md`). Difiere de la revisión de Claude en 27 oraciones. Antes se midió contra la revisión de Claude (`baseline_v1_claude_review/`, historial); esa referencia era más optimista porque Claude es también el maestro de train.
 
 ## Qué entró en `classifier_v2.pt` y qué no
 
@@ -28,16 +28,23 @@ Ganador `mlp_lex_syn1.0` (MLP + banderas léxicas, sintéticos con peso 1.0, 17 
 
 La red queda 0.001 por encima del baseline LR + banderas en puntaje (0.716 contra 0.714): no hay una diferencia que justifique decir que la red gana por el clasificador en sí. El dominio más difícil es `standards` (0.50).
 
-## Prueba contra la revisión de Claude
+## Prueba contra la revisión humana
 
 | Prueba | Sistema | F1 macro v1 | F1 macro v2 |
 |---|---|---|---|
-| En dominio (80) | Red neuronal | 0.567 | **0.617** |
-| En dominio (80) | LR + banderas | 0.519 | 0.576 |
-| Fuera de dominio (100) | Red neuronal | 0.431 | **0.507** |
-| Fuera de dominio (100) | LR + banderas | 0.492 | 0.437 |
+| En dominio (80) | Red neuronal | 0.539 | **0.548** |
+| En dominio (80) | LR + banderas | n/d | 0.559 |
+| Fuera de dominio (100) | Red neuronal | 0.400 | **0.512** |
+| Fuera de dominio (100) | LR + banderas | n/d | 0.385 |
+| En dominio / fuera | Claude (maestro, por lotes) | n/d | 0.664 / 0.824 |
 
-Mejora clara en ambas pruebas, pero las metas de DECISIONS §12 siguen sin cumplirse: 0.617 contra 0.75 en dominio, y 11 puntos de diferencia fuera de dominio contra ~10. La clase más débil es CONDITION fuera de dominio (F1 0.154). Detalle por clase y matrices en `reports/final/`.
+(v1 en `baseline_v1_human_review/`.)
+
+- La mejora de v2 es casi nula en dominio (+0.009) y clara fuera de dominio (+0.112).
+- En dominio, la regresión logística con banderas (0.559) queda por encima de la red (0.548): con 80 oraciones la diferencia no es significativa, pero no hay evidencia de que la red gane ahí.
+- Metas de DECISIONS §12: **no se cumple** F1 ≥ 0.75 en dominio (0.548). La meta de «fuera de dominio no más de ~10 puntos abajo» sí sale cumplida (4 puntos), pero **solo porque el resultado en dominio es bajo**, no porque la generalización sea buena.
+- Clase más débil: CONDITION (F1 0.296 en dominio, 0.205 fuera). Detalle y matrices en `reports/final/`.
+- Contra la revisión de Claude, v2 sacaba 0.617 y 0.507: la diferencia con la humana es de unos 7 puntos en dominio.
 
 ## Costo
 
@@ -45,10 +52,9 @@ e5-large es mucho más lento: 125 ms por oración en CPU (e5 + banderas incluido
 
 ## Filtro por fragmento
 
-Umbral 0.80, igual que v1. **No se recalculó ni se registró la fuga de v2**: los metadatos del modelo no la guardan. DECISIONS pide fuga ≤ 2 %, así que queda pendiente medirla antes de dar por bueno el filtro con v2.
+Umbral **0.80** (ya recalculado con v2, `threshold.json`): fuga **0.00 %** (0 de 1,137 fragmentos con oración útil) y 13.7 % de fragmentos omitidos (302 de 2,210), contra 8.1 % con v1. Cumple el tope de 2 %.
 
 ## Pendiente
 
-- Medir la fuga del filtro con v2.
 - Comparación con Gemini Flash (necesita cuota).
-- Revisión humana de la prueba, opcional.
+- Volver a correr la extracción de la demo con el prompt nuevo (`INVOLVES`) y revisar el grafo.
