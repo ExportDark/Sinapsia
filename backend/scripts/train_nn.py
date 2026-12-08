@@ -68,6 +68,7 @@ def round_dir() -> Path:
 
 def architectures() -> list[dict]:
     specs = [{"arch": "logreg_lex", "kind": "logreg"}, {"arch": "mlp_lex", "kind": "mlp"}]
+    specs.append({"arch": "mlp_lex_std", "kind": "mlp", "scale": True})  # day 8: standardized input
     for wd in ("1e-4", "1e-3"):
         specs.append({"arch": f"mlpreg_wd{wd}", "kind": "mlpreg", "hidden": 64, "dropout": 0.3,
                       "weight_decay": float(wd), "label_smoothing": 0.1})  # fmt: skip
@@ -89,8 +90,15 @@ def macro_f1_present(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return float(f1_score(y_true, y_pred, labels=sorted(set(y_true.tolist())), average="macro", zero_division=0))
 
 
-def features(split: Split) -> np.ndarray:
-    return np.hstack([split.X, split.lex])
+def features(split: Split, scaler: tuple[np.ndarray, np.ndarray] | None = None) -> np.ndarray:
+    """e5 values + lexical flags; with `scaler` (mean, std fitted on the training part only) standardized."""
+    x = np.hstack([split.X, split.lex])
+    return x if scaler is None else ((x - scaler[0]) / scaler[1]).astype(np.float32)
+
+
+def fit_scaler(train: Split) -> tuple[np.ndarray, np.ndarray]:
+    x = np.hstack([train.X, train.lex])
+    return x.mean(axis=0), np.maximum(x.std(axis=0), 1e-6)
 
 
 def new_model(config: dict, seed: int, in_dim: int) -> torch.nn.Module:
@@ -112,13 +120,15 @@ def fit(config: dict, train: Split, seed: int, epochs: int | None = None):
     weight = weight[weight > 0]
     if config["kind"] == "logreg":
         return baseline.train_logreg(features(train), train.y, weight, balanced=config["balanced"], seed=seed), 0
+    scaler = fit_scaler(train) if config.get("scale") else None  # never sees the held-out fold
     model = new_model(config, seed, features(train).shape[1])
     kwargs = fit_kwargs(config)
     if epochs is not None:
         result = mlp.fit_model(
-            model, (torch.from_numpy(features(train)),), train.y, weight,
+            model, (torch.from_numpy(features(train, scaler)),), train.y, weight,
             balanced=config["balanced"], epochs=epochs, seed=seed, **kwargs,
         )  # fmt: skip
+        result.model.scaler = scaler
         return result.model, epochs
     # inner early-stopping split: a group-aware tenth of the real training sentences
     real_idx = np.array([i for i, r in enumerate(train.rows) if r["label_source"] != "synthetic"])
@@ -130,22 +140,23 @@ def fit(config: dict, train: Split, seed: int, epochs: int | None = None):
     fit_part, val_part = train.take(~is_val), train.take(is_val)
     result = mlp.fit_model(
         model,
-        (torch.from_numpy(features(fit_part)),),
+        (torch.from_numpy(features(fit_part, scaler)),),
         fit_part.y,
         weight[~is_val],
         balanced=config["balanced"],
-        val_inputs=(torch.from_numpy(features(val_part)),),
+        val_inputs=(torch.from_numpy(features(val_part, scaler)),),
         y_val=val_part.y,
         seed=seed,
         **kwargs,
     )
+    result.model.scaler = scaler
     return result.model, result.best_epoch
 
 
 def proba(config: dict, model, split: Split) -> np.ndarray:
     if config["kind"] == "logreg":
         return baseline.predict_proba(model, features(split))
-    return mlp.predict_proba(model, (torch.from_numpy(features(split)),))
+    return mlp.predict_proba(model, (torch.from_numpy(features(split, getattr(model, "scaler", None))),))
 
 
 def fit_predict(config: dict, train: Split, eval_split: Split, seed: int) -> tuple[np.ndarray, int]:

@@ -128,3 +128,53 @@ def test_a_mined_label_covers_a_sentence_that_later_joined_the_real_sample(
     _, labels = bd.load_real_labels()
     assert labels["u1"]["label"] == "CONDITION"  # only in the mined file
     assert labels["u2"]["label"] == "PROCESS"  # the newer real label wins
+
+
+def _train_rows(n: int = 40) -> list[dict]:
+    labels = ["RULE", "OTHER", "PROCESS", "CONDITION"]
+    return [
+        {"id": f"d-{i:04d}", "text": f"Oración {i}.", "label": labels[i % 4], "domain": "x", "page": "1"}
+        for i in range(n)
+    ]
+
+
+def test_train_review_picks_uncertain_sentences_without_audited_ones() -> None:
+    import numpy as np
+
+    rows = _train_rows(400)
+    for i in range(20):  # twenty doubtful CONDITION sentences
+        rows[i]["label"] = "CONDITION"
+    probs = np.full((400, 5), 0.01)
+    classes = bd.CLASSES
+    for i, r in enumerate(rows):
+        a = classes.index(r["label"])
+        b = classes.index("RULE" if r["label"] != "RULE" else "OTHER")
+        probs[i, a] = 0.5 if i < 20 else 0.9
+        probs[i, b] = 0.45 if i < 20 else 0.01
+    picked = bd.pick_train_review(rows, probs, {"d-0000"}, bd.random.Random(42))
+    ids = [r["id"] for r in picked]
+    assert len(ids) == len(set(ids)) and "d-0000" not in ids
+    assert picked == bd.pick_train_review(rows, probs, {"d-0000"}, bd.random.Random(42))
+    assert {f"d-{i:04d}" for i in range(1, 20)} <= set(ids)  # the doubtful ones always make it
+
+
+def test_train_review_round_trips_and_only_changed_labels_become_audit_records() -> None:
+    rows = _train_rows(4)
+    text = bd.render_train_review(rows)
+    entries = text.split("\n---\n", 1)[1]  # blind: no class name after the guide
+    assert "Etiqueta: \n" in entries and not any(c in entries for c in bd.CLASSES)
+    filled = text.replace("Etiqueta: \nNota: \n", "Etiqueta: RULE\nNota: x\n", 2).replace(
+        "Etiqueta: \nNota: \n", "Etiqueta: other\nNota: \n"
+    )
+    human = bd.parse_train_review(filled)
+    assert [v[0] for v in human.values()] == ["RULE", "RULE", "OTHER", "OTHER"]
+    records = bd.audit_from_review({r["id"]: r for r in rows}, human, set())
+    assert [(r["id"], r["old"], r["new"]) for r in records] == [
+        ("d-0001", "OTHER", "RULE"),
+        ("d-0002", "PROCESS", "OTHER"),
+        ("d-0003", "CONDITION", "OTHER"),
+    ]
+    with pytest.raises(SystemExit):
+        bd.audit_from_review({r["id"]: r for r in rows}, human, {"d-0001"})
+    with pytest.raises(SystemExit):
+        bd.parse_train_review(text.replace("Etiqueta: \n", "Etiqueta: MAYBE\n", 1))
