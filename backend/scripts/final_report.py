@@ -1,9 +1,11 @@
 """Day 7: the classifier against the hand-reviewed test sets -> reports/final/ (DECISIONS §12).
 
-Usage (from backend/):  python scripts/final_report.py   (after review_cli.py; needs trained_models/)
+Usage (from backend/):  python scripts/final_report.py [--classifier classifier_v1.pt] [--out final]
+(after the review of data/review/test_review.csv; needs trained_models/). Default: the system's classifier (v2).
 
-The reference is the blind human review (data/review/test_review.csv). Against it, per test set (in domain and out
-of domain): the network (classifier_v1.pt), the LR + flags baseline and Claude's labels (the teacher of train).
+The reference is the blind review (data/review/test_review.csv: by the owner with review_cli.py, or by Claude, as
+DECISIONS §4 records). Against it, per test set (in domain and out of domain): the network, the LR + flags baseline
+trained with the same encoder and Claude's labels (the teacher of train).
 Per class precision/recall/F1, accuracy, macro F1, confusion matrices, time per sentence, and the agreement
 (Cohen's kappa) between Claude and the human. Flash is not compared yet: it needs the API key.
 
@@ -12,6 +14,7 @@ unfinished review it still runs on the reviewed sentences and marks the report a
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import sys
@@ -27,6 +30,7 @@ import numpy as np  # noqa: E402
 from sklearn.metrics import cohen_kappa_score  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
+from app.services.ai.neural_network.classifier import DEFAULT_FILE, V1_FILE, SentenceClassifier  # noqa: E402
 from app.services.ai.neural_network.data import CLASSES  # noqa: E402
 from app.services.ai.neural_network.metrics import summarize  # noqa: E402
 
@@ -130,7 +134,7 @@ def plot_f1(result: dict, path: Path) -> None:
     plt.close(fig)
 
 
-def markdown(result: dict, timing: dict[str, float], partial: bool) -> list[str]:
+def markdown(result: dict, timing: dict[str, float], partial: bool, classifier_file: str) -> list[str]:
     md = ["# Reporte final del clasificador", ""]
     if partial:
         md += [
@@ -138,9 +142,9 @@ def markdown(result: dict, timing: dict[str, float], partial: bool) -> list[str]
             "",
         ]
     md += [
-        "Referencia: la revisión humana a ciegas de la prueba (`data/review/test_review.csv`). Se comparan la red "
-        "(`trained_models/classifier_v1.pt`), el baseline LR + banderas y las etiquetas de Claude (el maestro de "
-        "train). La comparación con Flash queda pendiente (necesita la API key).",
+        "Referencia: la revisión a ciegas de la prueba (`data/review/test_review.csv`; ver DECISIONS §4 para quién la "
+        f"hizo). Se comparan la red (`trained_models/{classifier_file}`), el baseline LR + banderas y las etiquetas "
+        "de Claude por lotes (el maestro de train). La comparación con Flash queda pendiente (necesita la API key).",
         "",
         "## Resumen",
         "",
@@ -198,6 +202,10 @@ def markdown(result: dict, timing: dict[str, float], partial: bool) -> list[str]
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--classifier", default=DEFAULT_FILE, help=f"file in trained_models/ ({V1_FILE} = day 3)")
+    parser.add_argument("--out", default="final", help="folder under reports/")
+    args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     settings = get_settings()
     human = load_human_labels(settings.data_dir / "review" / "test_review.csv")
@@ -212,10 +220,9 @@ def main() -> int:
     import joblib
 
     from app.services.ai.neural_network import baseline
-    from app.services.ai.neural_network.classifier import SentenceClassifier
 
     texts = [r["text"] for r in reviewed]
-    classifier = SentenceClassifier.load()
+    classifier = SentenceClassifier.load(settings.trained_models_dir / args.classifier)
     classifier.features(texts[:2])  # load e5 before timing
     start = time.perf_counter()
     features = classifier.features(texts)
@@ -223,7 +230,8 @@ def main() -> int:
     start = time.perf_counter()
     network = classifier.predict_proba(texts).argmax(1)
     network_time = time.perf_counter() - start
-    lr = joblib.load(settings.trained_models_dir / "baseline_logreg_lex.joblib")
+    baseline_file = "baseline_logreg_lex.joblib" if args.classifier == V1_FILE else "baseline_logreg_lex_day7.joblib"
+    lr = joblib.load(settings.trained_models_dir / baseline_file)
     start = time.perf_counter()
     lr_pred = baseline.predict_proba(lr, features).argmax(1)
     lr_time = time.perf_counter() - start + feature_time
@@ -235,7 +243,7 @@ def main() -> int:
     timing = {"network": network_time / len(texts), "baseline": lr_time / len(texts)}
 
     result = evaluate(rows, human, predictions)
-    out_dir = settings.reports_dir / "final"
+    out_dir = settings.reports_dir / args.out
     out_dir.mkdir(parents=True, exist_ok=True)
     payload = {"partial": partial, "timing_s_per_sentence": timing, "splits": result}
     (out_dir / "metrics.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -243,7 +251,7 @@ def main() -> int:
         if result[split]["systems"]:
             plot_confusion(result, split, out_dir / f"confusion_{split}.png")
     plot_f1(result, out_dir / "f1_by_class.png")
-    (out_dir / "RESULTS.md").write_text("\n".join(markdown(result, timing, partial)), encoding="utf-8")
+    (out_dir / "RESULTS.md").write_text("\n".join(markdown(result, timing, partial, args.classifier)), encoding="utf-8")
     for split, title in SPLITS.items():
         s = result[split]["systems"].get("network")
         if s:

@@ -9,10 +9,18 @@ import torch
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import create_db_engine, init_db
 from app.models import Chunk, Document, Sentence
+from app.services.ai.embeddings.e5 import MODEL_NAME
 from app.services.ai.neural_network import lexical, mlp
-from app.services.ai.neural_network.classifier import SentenceClassifier, build_head, flags_version
+from app.services.ai.neural_network.classifier import (
+    DEFAULT_FILE,
+    V1_FILE,
+    SentenceClassifier,
+    build_head,
+    flags_version,
+)
 from app.services.ai.neural_network.data import CLASSES
 from app.services.ai.neural_network.filtering import ChunkView, chunk_goes_to_llm, find_threshold, simulate
 from app.services.ai.neural_network.lexical import N_FLAGS
@@ -93,9 +101,12 @@ def test_the_threshold_rises_until_the_leakage_is_within_two_percent() -> None:
 
 
 class FakeEmbedder:
+    def __init__(self, dims: int = 384) -> None:
+        self.dims = dims
+
     def embed(self, texts: list[str]) -> np.ndarray:
         rng = np.random.default_rng(len(texts))
-        return rng.normal(size=(len(texts), 384)).astype(np.float32)
+        return rng.normal(size=(len(texts), self.dims)).astype(np.float32)
 
 
 def _save(path, config: dict, flags: str, seeds=(42, 43)) -> None:
@@ -109,6 +120,7 @@ def _save(path, config: dict, flags: str, seeds=(42, 43)) -> None:
         "threshold": 0.85,
         "flags": {"version": flags},
         "seeds": list(seeds),
+        "embedding_model": MODEL_NAME,
     }
     torch.save({"state_dicts": states, "metadata": metadata}, path)
 
@@ -131,14 +143,30 @@ def test_a_classifier_trained_with_other_flags_is_refused(tmp_path) -> None:
         SentenceClassifier.load(tmp_path / "c.pt", embedder=FakeEmbedder())
 
 
-def test_the_committed_classifier_loads_with_the_current_flags() -> None:
-    """trained_models/classifier_v1.pt is the system's classifier: a change to the flags that would refuse it
-    must fail here, in CI, and not when the app starts."""
-    clf = SentenceClassifier.load(embedder=FakeEmbedder())  # default path: trained_models/classifier_v1.pt
+@pytest.mark.parametrize("file_name", [V1_FILE, DEFAULT_FILE])
+def test_the_committed_classifiers_load_with_the_current_flags(file_name: str) -> None:
+    """trained_models/classifier_v2.pt is the system's classifier (v1 is kept to compare): a change to the flags
+    that would refuse them must fail here, in CI, and not when the app starts."""
+    path = get_settings().trained_models_dir / file_name
+    clf = SentenceClassifier.load(path, embedder=FakeEmbedder(dims=_saved_dims(path)))
     assert clf.metadata["flags"]["names"] == list(lexical.FLAGS)
-    assert clf.metadata["in_dim"] == IN_DIM and 0.5 < clf.threshold < 1.0
+    assert clf.metadata["in_dim"] == _saved_dims(path) + N_FLAGS and 0.5 < clf.threshold < 1.0
     probs = clf.predict_proba(["El alumno deberá inscribirse.", "Se envía el oficio."])
     assert probs.shape == (2, 5) and np.allclose(probs.sum(1), 1.0, atol=1e-5)
+
+
+def _saved_dims(path) -> int:
+    return torch.load(path, map_location="cpu", weights_only=False)["metadata"]["in_dim"] - N_FLAGS
+
+
+def test_the_classifier_embeds_with_the_encoder_named_in_its_metadata(tmp_path) -> None:
+    """RAG and the knowledge engine keep e5-small; the classifier brings its own encoder (no model is loaded here:
+    the embedder is lazy)."""
+    _save(tmp_path / "c.pt", {"kind": "mlp"}, flags_version())
+    clf = SentenceClassifier.load(tmp_path / "c.pt")
+    assert clf.embedder.model_name == clf.metadata["embedding_model"]
+    metadata = {**clf.metadata, "embedding_model": "intfloat/multilingual-e5-large"}
+    assert SentenceClassifier(clf.models, metadata).embedder.model_name == "intfloat/multilingual-e5-large"
 
 
 def test_the_flags_version_hashes_the_patterns_not_the_file(monkeypatch) -> None:

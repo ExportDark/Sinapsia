@@ -3,6 +3,8 @@
 Usage (from backend/):
     python scripts/train_nn.py cv [--only widedeep,mlpreg] [--tag _a]   # configurations x 3 seeds -> reports/day3/cv_results_ext*.json
     python scripts/train_nn.py select                                    # ranking, winner, seed ensemble -> reports/day3/selection_ext.json
+Day 7 round: add `--round day7 --encoder intfloat/multilingual-e5-large` to both commands (own reports folder and
+out-of-fold folder; `select` then ranks only the configurations that were run).
 Heads (all over the 384 e5 values + the 17 lexical flags): logistic regression (baseline only), the first-round
 MLP, a regularized MLP (weight decay, label smoothing) and Wide & Deep, each with synthetic sentences weighted
 0, 0.3 and 1. Finished configurations are skipped (resumable). The out-of-fold probabilities of every seed go to
@@ -34,6 +36,7 @@ from sklearn.metrics import f1_score  # noqa: E402
 from sklearn.model_selection import StratifiedGroupKFold  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
+from app.services.ai.embeddings.e5 import MODEL_NAME  # noqa: E402
 from app.services.ai.neural_network import baseline, mlp  # noqa: E402
 from app.services.ai.neural_network.classifier import build_head  # noqa: E402
 from app.services.ai.neural_network.data import CLASSES, Split, is_real, load_splits  # noqa: E402
@@ -45,8 +48,22 @@ ORIGINAL_DOMAINS = ("academic", "administrative", "commerce", "legal")  # the fi
 INNER_SPLITS = 10  # one tenth of the real training part stops the training early
 SYN_WEIGHTS = (0.0, 0.3, 1.0)
 TIE = 0.01  # scores closer than this are a tie: the lower synthetic weight wins
+ROUND = "day3"  # reports/<round>/ and storage/oof[_<round>]/; set by `configure`
+ENCODER = MODEL_NAME  # the sentence encoder of the round (its embeddings: data.encoder_dir)
 OOF_DIR = BACKEND_DIR / "storage" / "oof"
 SELECTION = "selection_ext.json"
+
+
+def configure(round_name: str = "day3", encoder: str = MODEL_NAME) -> None:
+    """Point the module at a round: day 3 keeps the original files, any other round gets its own."""
+    global ROUND, ENCODER, OOF_DIR, SELECTION
+    ROUND, ENCODER = round_name, encoder
+    OOF_DIR = BACKEND_DIR / "storage" / ("oof" if round_name == "day3" else f"oof_{round_name}")
+    SELECTION = "selection_ext.json" if round_name == "day3" else "selection.json"
+
+
+def round_dir() -> Path:
+    return get_settings().reports_dir / ROUND
 
 
 def architectures() -> list[dict]:
@@ -191,9 +208,9 @@ def summarize_config(config: dict, runs: list[dict]) -> dict:
 
 def cmd_cv(args: argparse.Namespace) -> int:
     torch.set_num_threads(4)
-    train = load_splits()["train"]
-    path = get_settings().reports_dir / "day3" / f"cv_results_ext{args.tag}.json"
-    path.parent.mkdir(exist_ok=True)
+    train = load_splits(ENCODER)["train"]
+    path = round_dir() / f"cv_results_ext{args.tag}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
     OOF_DIR.mkdir(parents=True, exist_ok=True)
     results = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     wanted = [w for w in args.only.split(",") if w]
@@ -226,7 +243,7 @@ def cmd_cv(args: argparse.Namespace) -> int:
 
 def load_results() -> dict[str, dict]:
     merged: dict[str, dict] = {}
-    for path in sorted((get_settings().reports_dir / "day3").glob("cv_results_ext*.json")):
+    for path in sorted(round_dir().glob("cv_results_ext*.json")):
         merged.update(json.loads(path.read_text(encoding="utf-8")))
     return merged
 
@@ -264,7 +281,7 @@ def ensemble_metrics(name: str, train: Split) -> dict:
 def cmd_select(_: argparse.Namespace) -> int:
     results = load_results()
     missing = [c["name"] for c in CONFIGS if c["name"] not in results]
-    if missing:
+    if ROUND == "day3" and missing:  # other rounds run a chosen subset of the configurations
         print(f"faltan {len(missing)} configuraciones: {', '.join(missing[:6])}...")
         return 1
     by_arch: dict[str, dict[float, dict]] = {}
@@ -276,10 +293,12 @@ def cmd_select(_: argparse.Namespace) -> int:
     weight = chosen[winner][0]
     baseline_weight = chosen["logreg_lex"][0]
     win, base = chosen[winner][1][weight], chosen["logreg_lex"][1][baseline_weight]
-    train = load_splits()["train"]
+    train = load_splits(ENCODER)["train"]
     name = win["config"]["name"]
     ensemble = ensemble_metrics(name, train)
     out = {
+        "round": ROUND,
+        "encoder": ENCODER,
         "winner": name,
         "winner_config": win["config"],
         "weights": {a: w for a, (w, _) in chosen.items()},
@@ -297,9 +316,7 @@ def cmd_select(_: argparse.Namespace) -> int:
             for r in sorted(results.values(), key=lambda r: -r["score"])
         ],
     }  # fmt: skip
-    (get_settings().reports_dir / "day3" / SELECTION).write_text(
-        json.dumps(out, indent=1), encoding="utf-8", newline="\n"
-    )
+    (round_dir() / SELECTION).write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
     print(f"ganador: {name} (puntaje {win['score']:.3f}; LR+banderas {base['score']:.3f} con peso {baseline_weight})")
     print(f"ensamble de {len(ensemble['seeds'])} semillas: cv {ensemble['cv']['macro_f1']:.3f}  lodo5 {ensemble['lodo_macro_f1']:.3f}  "
           f"lodo4 {ensemble['lodo4_macro_f1']:.3f}  recall CONDITION {ensemble['cv']['per_class']['CONDITION']['recall']:.3f}")  # fmt: skip
@@ -314,7 +331,11 @@ def main() -> int:
     cv.add_argument("--tag", default="", help="suffix of the results file, to run several windows at once")
     cv.set_defaults(func=cmd_cv)
     sub.add_parser("select").set_defaults(func=cmd_select)
+    for p in sub.choices.values():
+        p.add_argument("--round", default="day3", help="day3 (original files) or another name for a new round")
+        p.add_argument("--encoder", default=MODEL_NAME, help="sentence encoder of the round")
     args = parser.parse_args()
+    configure(args.round, args.encoder)
     sys.stdout.reconfigure(encoding="utf-8")
     return args.func(args)
 

@@ -1,8 +1,10 @@
-"""The system's sentence classifier: a seed ensemble of the chosen network head (DECISIONS §3, day 3 decisions).
+"""The system's sentence classifier: a seed ensemble of the chosen network head (DECISIONS §3, day 3 and day 7).
 
-`trained_models/classifier_v1.pt` holds the state dicts of the seeds, the configuration, the chunk-filter
+`trained_models/classifier_v2.pt` holds the state dicts of the seeds, the configuration, the chunk-filter
 threshold and the metadata that tie it to the pieces it was trained with (flags, guide, embedding model).
-Input: e5 embedding (384) + lexical flags (17); output: probabilities over the 5 classes, averaged over the seeds."""
+Input: e5 embedding (dims of the model in the metadata: 1024 for e5-large; v1 used e5-small, 384) + lexical flags
+(17); output: probabilities over the 5 classes, averaged over the seeds. The classifier embeds with its own
+encoder, read from the metadata: RAG and the knowledge engine keep e5-small."""
 
 from __future__ import annotations
 
@@ -20,7 +22,8 @@ from . import lexical, mlp
 from .data import CLASSES
 from .wide_deep import WideDeep
 
-DEFAULT_FILE = "classifier_v1.pt"
+DEFAULT_FILE = "classifier_v2.pt"
+V1_FILE = "classifier_v1.pt"  # day 3: e5-small, kept to compare
 
 
 def build_head(config: dict, in_dim: int) -> nn.Module:
@@ -66,9 +69,9 @@ class SentenceClassifier:
     @property
     def embedder(self):
         if self._embedder is None:
-            from app.services.ai.embeddings.e5 import E5Embedder
+            from app.services.ai.embeddings.e5 import MODEL_NAME, E5Embedder
 
-            self._embedder = E5Embedder()
+            self._embedder = E5Embedder(self.metadata.get("embedding_model", MODEL_NAME))
         return self._embedder
 
     def features(self, texts: list[str]) -> np.ndarray:

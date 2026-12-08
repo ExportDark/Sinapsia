@@ -2,7 +2,7 @@
 
 Usage (from backend/):  python scripts/ingest_corpus.py [--db URL] [--report PATH]
 
-With `--classify` the trained classifier (trained_models/classifier_v1.pt) also labels every sentence and applies the
+With `--classify` the trained classifier (trained_models/classifier_v2.pt) also labels every sentence and applies the
 chunk filter (`chunks.sent_to_llm`, DECISIONS §3); the report then lists how many chunks each document skips.
 Re-running replaces each document (deterministic ids), so it is idempotent. The tables are created
 with `create_all` (no migrations): after a schema change, delete storage/sqlite/sinapsia.db first.

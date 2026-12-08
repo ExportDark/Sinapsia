@@ -39,7 +39,9 @@ def test_human_labels_are_the_reference_and_unreviewed_rows_are_left_out() -> No
 def test_a_split_without_reviews_has_no_systems() -> None:
     result = fr.evaluate(ROWS, {"a": "RULE"}, _predictions())
     assert result["test_out"] == {"n": 2, "reviewed": 0, "systems": {}}
-    md = "\n".join(fr.markdown(result, {"network": 0.01, "baseline": 0.005}, partial=True))
+    md = "\n".join(
+        fr.markdown(result, {"network": 0.01, "baseline": 0.005}, partial=True, classifier_file="classifier_v2.pt")
+    )
     assert "**Parcial:**" in md and "Fuera de dominio" not in md.split("## Resumen")[1].split("## Metas")[0]
 
 
@@ -49,7 +51,9 @@ def test_outputs_are_written(tmp_path) -> None:
     fr.plot_confusion(result, "test_in", tmp_path / "c.png")
     fr.plot_f1(result, tmp_path / "f.png")
     assert (tmp_path / "c.png").stat().st_size > 0 and (tmp_path / "f.png").stat().st_size > 0
-    md = "\n".join(fr.markdown(result, {"network": 0.01, "baseline": 0.005}, partial=False))
+    md = "\n".join(
+        fr.markdown(result, {"network": 0.01, "baseline": 0.005}, partial=False, classifier_file="classifier_v2.pt")
+    )
     assert "Parcial" not in md and "| En dominio | 3/3 | Red neuronal |" in md
     assert "Fuera de dominio no más de ~10 puntos abajo" in md
 

@@ -1,16 +1,19 @@
-"""Final classifier of the system (day 3): seed ensemble of the selected head + chunk-filter threshold.
+"""Final classifier of the system: seed ensemble of the selected head + chunk-filter threshold.
 
 Usage (from backend/, after `train_nn.py cv` and `train_nn.py select`):  python scripts/build_classifier.py
+    day 3 (e5-small): python scripts/build_classifier.py --round day3   -> classifier_v1.pt
+    day 7 (default):  python scripts/build_classifier.py               -> classifier_v2.pt (encoder from the selection)
 1. Trains the selected head with every seed on ALL the data (real + synthetic at the selected weight) for the
-   median best epoch of the cross-validation, and saves `trained_models/classifier_v1.pt` with its metadata.
+   median best epoch of the cross-validation, and saves the classifier file with its metadata.
 2. Trains the logistic-regression baseline (LR + flags) the same way: `trained_models/baseline_logreg_lex.joblib`.
 3. Recomputes the chunk-filter threshold over the chunks of the training documents (DECISIONS §3): labeled
    sentences use the out-of-fold ensemble probabilities, the rest the final ensemble (they were never trained on).
-   Starts at 0.8 and rises by 0.05 until the leakage is <= 2 %. Writes `reports/day3/threshold.json`.
+   Starts at 0.8 and rises by 0.05 until the leakage is <= 2 %. Writes `reports/<round>/threshold.json`.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import sys
@@ -32,9 +35,8 @@ from sqlalchemy.orm import Session  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.database import create_db_engine  # noqa: E402
 from app.models import Chunk, Document, Sentence  # noqa: E402
-from app.services.ai.embeddings.e5 import MODEL_NAME  # noqa: E402
 from app.services.ai.llm.labeling import GUIDE  # noqa: E402
-from app.services.ai.neural_network.classifier import DEFAULT_FILE, SentenceClassifier, flags_version  # noqa: E402
+from app.services.ai.neural_network.classifier import DEFAULT_FILE, V1_FILE, SentenceClassifier, flags_version  # noqa: E402
 from app.services.ai.neural_network.data import CLASSES, is_real, load_splits  # noqa: E402
 from app.services.ai.neural_network.filtering import ChunkView, find_threshold  # noqa: E402
 from app.services.ai.neural_network.lexical import FLAG_NAMES  # noqa: E402
@@ -90,13 +92,20 @@ def chunk_views(train, ensemble_oof: np.ndarray, classifier: SentenceClassifier)
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--round", default="day7", help="day3 -> classifier_v1.pt, day7 -> classifier_v2.pt")
+    args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     torch.set_num_threads(8)
-    reports = get_settings().reports_dir / "day3"
+    tn.configure(args.round)
+    reports = tn.round_dir()
     selection = json.loads((reports / tn.SELECTION).read_text(encoding="utf-8"))
+    encoder = selection.get("encoder", tn.MODEL_NAME)
+    tn.configure(args.round, encoder)
+    file_name = V1_FILE if args.round == "day3" else DEFAULT_FILE
     config = selection["winner_config"]
     epochs = max(1, round(selection["median_best_epoch"]))
-    train = load_splits()["train"]
+    train = load_splits(encoder)["train"]
     seeds = list(tn.SEEDS)
     print(
         f"{config['name']}: {epochs} epochs, seeds {seeds}, {len(train)} rows ({int(is_real(train.rows).sum())} real)"
@@ -110,7 +119,8 @@ def main() -> int:
     baseline_model, _ = tn.fit(base_config, train, seeds[0])
     models_dir = get_settings().trained_models_dir
     models_dir.mkdir(exist_ok=True)
-    joblib.dump(baseline_model, models_dir / "baseline_logreg_lex.joblib")
+    baseline_file = "baseline_logreg_lex.joblib" if args.round == "day3" else f"baseline_logreg_lex_{args.round}.joblib"
+    joblib.dump(baseline_model, models_dir / baseline_file)
 
     metadata = {
         "config": config,
@@ -120,12 +130,12 @@ def main() -> int:
         "threshold": 0.8,  # replaced below
         "flags": {"names": FLAG_NAMES, "version": flags_version()},
         "guide_version": "g" + hashlib.sha1(GUIDE.encode("utf-8")).hexdigest()[:8],
-        "embedding_model": MODEL_NAME,
+        "embedding_model": encoder,
         "classes": CLASSES,
         "oof_metrics": {k: selection["ensemble"][k] for k in ("lodo_macro_f1", "lodo4_macro_f1", "score")}
         | {"cv_macro_f1": selection["ensemble"]["cv"]["macro_f1"]},
     }
-    path = models_dir / DEFAULT_FILE
+    path = models_dir / file_name
     torch.save({"state_dicts": states, "metadata": metadata}, path)
     classifier = SentenceClassifier.load(path)
 

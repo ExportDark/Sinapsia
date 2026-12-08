@@ -173,15 +173,23 @@ def labeled_ids() -> set[str]:
 
 
 def load_audit() -> dict[str, dict]:
-    """Label changes of the day 3 audit (`data/labels/audit_day3.jsonl`), by dataset id (`source-ordinal`).
+    """Label changes of the audits (`data/labels/audit_day3.jsonl`, `audit_day7.jsonl`), by dataset id (`source-ordinal`).
 
-    They are applied when the dataset is built; the Claude label files are never rewritten."""
-    path = labels_dir() / "audit_day3.jsonl"
-    if not path.exists():
-        return {}
-    return {
-        r["id"]: r for r in (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
-    }
+    They are applied when the dataset is built; the Claude label files are never rewritten. An id in two audits is
+    an error: each audit states the label it replaces, so two of them on one sentence would contradict."""
+    out: dict[str, dict] = {}
+    for name in ("audit_day3.jsonl", "audit_day7.jsonl"):
+        path = labels_dir() / name
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            if record["id"] in out:
+                raise SystemExit(f"auditoría: {record['id']} aparece en más de un archivo de auditoría")
+            out[record["id"]] = record
+    return out
 
 
 def previous_reviews(path: Path) -> dict[str, tuple[str, str]]:
@@ -846,7 +854,7 @@ def cmd_build() -> int:
         "",
     ]
     changes = parts["audit_changes"]
-    md += ["", "## Auditoría del día 3 (`data/labels/audit_day3.jsonl`, aplicada al construir)", ""]
+    md += ["", "## Auditorías (`audit_day3.jsonl` y `audit_day7.jsonl`, aplicadas al construir)", ""]
     if changes:
         md += table(["de", "a", "oraciones"], [[a, b, n] for (a, b), n in sorted(changes.items())])
         md += ["", f"Total: {sum(changes.values())} etiquetas cambiadas; los JSONL de Claude no se reescriben."]

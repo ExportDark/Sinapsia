@@ -3,6 +3,7 @@
 Usage (from backend/):
     python scripts/build_embeddings.py              # sentences + chunks
     python scripts/build_embeddings.py --only sentences|chunks
+    python scripts/build_embeddings.py --model intfloat/multilingual-e5-large   # sentences only, for the classifier
 
 Sentences (train, test_in, test_out: real, mined and synthetic) go to `storage/embeddings/sentences.npy`
 (float32, one row per id of `sentences_index.json`, same order). Chunks go to the Chroma collection
@@ -33,6 +34,7 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.database import create_db_engine  # noqa: E402
 from app.models import Chunk, Document, Sentence  # noqa: E402
 from app.services.ai.embeddings.e5 import DIMENSIONS, MODEL_NAME, E5Embedder  # noqa: E402
+from app.services.ai.neural_network.data import encoder_dir  # noqa: E402
 
 SENTENCE_BATCH = 256  # texts per progress step (sentence-transformers batches inside, by length)
 CHUNK_BATCH = 64
@@ -176,18 +178,30 @@ def write_report(sentences: dict | None, chunks: dict | None, total_seconds: flo
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", choices=["sentences", "chunks"], default=None)
+    parser.add_argument(
+        "--model", default=MODEL_NAME, help="another encoder for the classifier (day 7): sentences only, own folder"
+    )
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    embedder = E5Embedder()
+    if args.model != MODEL_NAME:
+        if args.only == "chunks":
+            raise SystemExit("los fragmentos (RAG, fusión) siguen con e5-small: --model solo vale para las oraciones")
+        args.only = (
+            "sentences"  # Chroma and the knowledge engine keep the default model (their thresholds depend on it)
+        )
+    embedder = E5Embedder(args.model)
     peak = [rss_mb()]
     started = time.time()
-    print(f"cargando {MODEL_NAME} …", flush=True)
+    print(f"cargando {args.model} …", flush=True)
     _ = embedder.model
     print(f"modelo listo en {time.time() - started:.0f} s (RSS {rss_mb():.0f} MB)", flush=True)
-    out_dir = BACKEND_DIR / "storage" / "embeddings"
+    out_dir = encoder_dir(args.model)
     sentences = build_sentences(embedder, out_dir, peak) if args.only in (None, "sentences") else None
     chunks = build_chunks(embedder, peak) if args.only in (None, "chunks") else None
-    write_report(sentences, chunks, time.time() - started, peak[0])
+    if args.model == MODEL_NAME:
+        write_report(sentences, chunks, time.time() - started, peak[0])
+    else:  # the day 2 report describes e5-small: do not overwrite it
+        print(f"{args.model}: {sentences} en {time.time() - started:.0f} s, RSS máx {peak[0]:.0f} MB")
     return 0
 
 

@@ -1,0 +1,39 @@
+{"id": "unam_reglamento_examenes-0026", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "unam_reglamento_inscripciones-0027", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "unam_reglamento_inscripciones-0078", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "fonacot_recursos_materiales-0229", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "fonacot_recursos_materiales-0666", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "fonacot_recursos_materiales-0670", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "se_ingreso_personal-0291", "old": "CONDITION", "new": "PROCESS", "reason": "Lo principal es una actividad ('realizan… la solicitud'); 'Requisitos:' solo encabeza lo que sigue (aclaración 1)."}
+{"id": "se_ingreso_personal-1692", "old": "OTHER", "new": "CONDITION", "reason": "Circunstancia misma o nodo de decisión de un flujo / requisito explícito ('se requiere'); OTHER se filtra y ante la duda va la otra clase (aclaraciones 5 y 12)."}
+{"id": "se_ingreso_personal-1777", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "se_ingreso_personal-1812", "old": "OTHER", "new": "CONDITION", "reason": "Circunstancia misma o nodo de decisión de un flujo / requisito explícito ('se requiere'); OTHER se filtra y ante la duda va la otra clase (aclaraciones 5 y 12)."}
+{"id": "se_tramites_pago-0358", "old": "OTHER", "new": "CONDITION", "reason": "Circunstancia misma o nodo de decisión de un flujo / requisito explícito ('se requiere'); OTHER se filtra y ante la duda va la otra clase (aclaraciones 5 y 12)."}
+{"id": "se_tramites_pago-0381", "old": "OTHER", "new": "EXCEPTION", "reason": "'excepto' es una exclusión explícita (aclaración 2; EXCEPTION gana el desempate)."}
+{"id": "se_tramites_pago-0521", "old": "OTHER", "new": "CONDITION", "reason": "Circunstancia misma o nodo de decisión de un flujo / requisito explícito ('se requiere'); OTHER se filtra y ante la duda va la otra clase (aclaraciones 5 y 12)."}
+{"id": "se_tramites_pago-1488", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "se_tramites_pago-2146", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "profeco_acuerdo_nacional_consumidores-0262", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "profeco_acuerdo_nacional_consumidores-0275", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "profeco_contrato_empeno-0083", "old": "OTHER", "new": "RULE", "reason": "Compromiso expreso de las partes ('se obligan… a lo siguiente'): aclaraciones 8 y 9."}
+{"id": "ley_lfpc-0216", "old": "RULE", "new": "EXCEPTION", "reason": "'salvo pacto en contrario' es una exclusión explícita (aclaración 2; EXCEPTION gana el desempate)."}
+{"id": "ley_lfpc-0274", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "ley_lfpc-0468", "old": "CONDITION", "new": "EXCEPTION", "reason": "'excepto cuando…' es una exclusión explícita (aclaración 2; EXCEPTION gana el desempate)."}
+{"id": "ley_lfpc-0583", "old": "PROCESS", "new": "RULE", "reason": "Marca de deber o futuro normativo: es regla (aclaración 3)."}
+{"id": "nom004_ssa3_2012-0265", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom030_stps_2009-0138", "old": "RULE", "new": "PROCESS", "reason": "'Corresponderá a… constatar' es una competencia (aclaración 5)."}
+{"id": "nom030_stps_2009-0231", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}
+{"id": "nom035_stps_2018-0023", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom035_stps_2018-0024", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom035_stps_2018-0025", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom035_stps_2018-0055", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom035_stps_2018-0081", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom035_stps_2018-0168", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom251_ssa1_2009-0032", "old": "RULE", "new": "OTHER", "reason": "Alcance de la norma, no un deber independiente (aclaración 5)."}
+{"id": "nom251_ssa1_2009-0201", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom251_ssa1_2009-0362", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "nom251_ssa1_2009-0366", "old": "PROCESS", "new": "RULE", "reason": "Marca de deber o futuro normativo: es regla (aclaración 3)."}
+{"id": "nom251_ssa1_2009-0503", "old": "OTHER", "new": "CONDITION", "reason": "Circunstancia misma o nodo de decisión de un flujo / requisito explícito ('se requiere'); OTHER se filtra y ante la duda va la otra clase (aclaraciones 5 y 12)."}
+{"id": "nom251_ssa1_2009-0549", "old": "CONDITION", "new": "RULE", "reason": "Lo principal es un deber o un permiso ('deberá', 'podrán'); el arranque o el contexto solo condiciona (aclaraciones 1 y 9)."}
+{"id": "se_ingreso_personal-1099", "old": "RULE", "new": "CONDITION", "reason": "'siempre y cuando medie solicitud' cierra la oración como requisito (aclaración 11)."}
+{"id": "se_tramites_pago-1140", "old": "OTHER", "new": "PROCESS", "reason": "Actividad, paso o competencia de quién hace qué; no es texto sin aporte al grafo (aclaraciones 3 y 5)."}

@@ -71,6 +71,26 @@ def test_the_audit_changes_the_label_and_is_counted(tmp_path: Path, monkeypatch:
     assert parts["audit_changes"] == {("CONDITION", "RULE"): 1}
 
 
+def test_the_day_3_and_day_7_audits_are_applied_together_and_never_overlap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def line(row_id: str, old: str, new: str) -> str:
+        return json.dumps({"id": row_id, "old": old, "new": new, "reason": "r"}) + "\n"
+
+    (tmp_path / "audit_day3.jsonl").write_text(line("doc-0001", "CONDITION", "RULE"), encoding="utf-8")
+    (tmp_path / "audit_day7.jsonl").write_text(line("doc-0002", "OTHER", "PROCESS"), encoding="utf-8")
+    monkeypatch.setattr(bd, "labels_dir", lambda: tmp_path)
+    monkeypatch.setattr(bd, "mining_candidates", lambda: [])
+    units = [_unit("doc", 1, "u1"), _unit("doc", 2, "u2")]
+    labels = {"u1": {"label": "CONDITION", "garbled": False}, "u2": {"label": "OTHER", "garbled": False}}
+    parts = bd.assemble_real(units, labels, bd.random.Random(42))
+    assert {r["id"]: r["label"] for r in parts["train"]} == {"doc-0001": "RULE", "doc-0002": "PROCESS"}
+
+    (tmp_path / "audit_day7.jsonl").write_text(line("doc-0001", "CONDITION", "PROCESS"), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        bd.load_audit()
+
+
 def test_the_audit_refuses_a_label_it_did_not_expect(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / "audit_day3.jsonl").write_text(
         json.dumps({"id": "doc-0001", "old": "EXCEPTION", "new": "OTHER", "reason": "r"}) + "\n", encoding="utf-8"
