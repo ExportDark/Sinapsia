@@ -1,6 +1,6 @@
 # Reporte final del clasificador
 
-Referencia: la revisión a ciegas de la prueba (`data/review/test_review.csv`; ver DECISIONS §4 para quién la hizo). Se comparan la red (`trained_models/classifier_v2.pt`), el baseline LR + banderas y las etiquetas de Claude por lotes (el maestro de train). La comparación con Flash queda pendiente (necesita la API key).
+Referencia: la revisión a ciegas de la prueba (`data/review/test_review.csv`; ver DECISIONS §4 para quién la hizo). Se comparan la red (`trained_models/classifier_v2.pt`), el baseline LR + banderas y las etiquetas de Claude por lotes (el maestro de train) y las de Gemini Flash (`build_dataset.py flash-test`).
 
 ## Resumen
 
@@ -9,21 +9,23 @@ Referencia: la revisión a ciegas de la prueba (`data/review/test_review.csv`; v
 | En dominio | 80/80 | Red neuronal | 0.548 | 0.588 |
 | En dominio | 80/80 | LR + banderas | 0.559 | 0.600 |
 | En dominio | 80/80 | Claude (maestro) | 0.664 | 0.725 |
+| En dominio | 80/80 | Gemini Flash | 0.666 | 0.713 |
 | Fuera de dominio | 100/100 | Red neuronal | 0.512 | 0.510 |
 | Fuera de dominio | 100/100 | LR + banderas | 0.385 | 0.370 |
 | Fuera de dominio | 100/100 | Claude (maestro) | 0.824 | 0.850 |
+| Fuera de dominio | 100/100 | Gemini Flash | 0.740 | 0.820 |
 
 F1 macro sobre las clases presentes en cada prueba (la de dominio no trae todas).
 
 ## En dominio
 
-| Clase | Soporte | F1 Red neuronal | F1 LR + banderas | F1 Claude (maestro) |
-|---|---|---|---|---|
-| Regla | 30 | 0.586 | 0.630 | 0.814 |
-| Condición | 14 | 0.296 | 0.296 | 0.400 |
-| Proceso | 24 | 0.809 | 0.776 | 0.816 |
-| Excepción | 0 | 0.000 | 0.000 | 0.000 |
-| Otro | 12 | 0.500 | 0.533 | 0.625 |
+| Clase | Soporte | F1 Red neuronal | F1 LR + banderas | F1 Claude (maestro) | F1 Gemini Flash |
+|---|---|---|---|---|---|
+| Regla | 30 | 0.586 | 0.630 | 0.814 | 0.733 |
+| Condición | 14 | 0.296 | 0.296 | 0.400 | 0.629 |
+| Proceso | 24 | 0.809 | 0.776 | 0.816 | 0.833 |
+| Excepción | 0 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Otro | 12 | 0.500 | 0.533 | 0.625 | 0.471 |
 
 Acuerdo Claude vs. humano (kappa de Cohen): 0.618.
 
@@ -31,13 +33,13 @@ Acuerdo Claude vs. humano (kappa de Cohen): 0.618.
 
 ## Fuera de dominio
 
-| Clase | Soporte | F1 Red neuronal | F1 LR + banderas | F1 Claude (maestro) |
-|---|---|---|---|---|
-| Regla | 24 | 0.545 | 0.308 | 0.824 |
-| Condición | 9 | 0.205 | 0.122 | 0.750 |
-| Proceso | 13 | 0.615 | 0.593 | 0.750 |
-| Excepción | 26 | 0.651 | 0.364 | 0.898 |
-| Otro | 28 | 0.542 | 0.538 | 0.900 |
+| Clase | Soporte | F1 Red neuronal | F1 LR + banderas | F1 Claude (maestro) | F1 Gemini Flash |
+|---|---|---|---|---|---|
+| Regla | 24 | 0.545 | 0.308 | 0.824 | 0.772 |
+| Condición | 9 | 0.205 | 0.122 | 0.750 | 0.615 |
+| Proceso | 13 | 0.615 | 0.593 | 0.750 | 0.471 |
+| Excepción | 26 | 0.651 | 0.364 | 0.898 | 0.941 |
+| Otro | 28 | 0.542 | 0.538 | 0.900 | 0.903 |
 
 Acuerdo Claude vs. humano (kappa de Cohen): 0.804.
 
@@ -50,7 +52,8 @@ Acuerdo Claude vs. humano (kappa de Cohen): 0.804.
 
 ## Tiempo por oración
 
-- Red neuronal: 130.2 ms (e5 + banderas incluidos, CPU).
-- LR + banderas: 133.7 ms (e5 + banderas incluidos, CPU).
+- Red neuronal: 109.9 ms (e5 + banderas incluidos, CPU).
+- LR + banderas: 110.6 ms (e5 + banderas incluidos, CPU).
+- Gemini Flash: 180 oraciones en 2 solicitudes (lotes de 100), sin costo en la cuota gratuita (20 solicitudes al día); requiere red y la API key, y a veces responde 503. La red corre local y sin costo.
 
 ![F1 por clase](f1_by_class.png)

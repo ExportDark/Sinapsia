@@ -31,10 +31,15 @@ Documento principal: `tecnm_cap12_residencia` (TecNM, cap. 12, Residencia Profes
 
 ## Qué decir si preguntan
 
-- **Cuánto acierta la red:** F1 macro 0.548 en dominio y 0.512 fuera de dominio contra una revisión humana a ciegas de 180 oraciones; no alcanza las metas de 0.75 (`backend/reports/day7/RESULTS.md`). CONDITION es la clase más débil. Por eso todo entra como propuesta y se revisa a mano.
+- **Cuánto acierta la red:** F1 macro 0.548 en dominio y 0.512 fuera de dominio contra una revisión humana a ciegas de 180 oraciones; no alcanza las metas de 0.75 (`backend/reports/day7/RESULTS.md`). CONDITION es la clase más débil. Por eso todo entra como propuesta y se revisa a mano. Gemini Flash saca 0.666 y 0.740 en la misma prueba, y Claude 0.664 y 0.824: la red local no los supera, su ventaja es correr sin red, sin costo y sin cuota (`backend/reports/final/RESULTS.md`).
 - **Por qué no se inventa nada:** cada relación guarda su cita y la cita se verifica contra el fragmento; sin cita verificada, no hay relación ni respuesta.
 
-## Pendiente antes de ensayar
+## Limitaciones del grafo de la demo
 
-- El prompt de extracción cambió (`INVOLVES` restringida, confianza calculada): hay que volver a correr `python scripts/day4_e2e.py --source tecnm_cap12_residencia` con Lite y comprobar que el grafo sigue siendo razonable (el reporte actual, `reports/day4/e2e_tecnm_cap12_residencia.md`, es anterior al cambio: 27 de 27 relaciones eran `INVOLVES`). Gasta llamadas reales a Lite porque la caché no tiene esas respuestas.
-- Ensayo completo en el celular real.
+- Con Lite, el cap. 12 sale con 74 nodos y 52 relaciones; **83 % son `INVOLVES`** y 10 de 12 condiciones quedan sin relación (detalle en DECISIONS §7, «Paso de condiciones»). Si preguntan, es el modelo ligero ignorando la guía del prompt; la extracción con Flash queda por probar.
+- Para la demo, enseña las relaciones `REQUIRES`/`TRIGGERS` («Requisitos para la acreditación», «Circunstancias especiales para cancelación de proyecto») además de las `INVOLVES`.
+
+## Estado del ensayo
+
+- Recorrido completo en el emulador (claro, oscuro) verificado el 8 de diciembre; capturas en `backend/reports/day8/app/`.
+- Falta el ensayo en el **celular real** (misma red Wi-Fi).

@@ -20,7 +20,7 @@
 - [x] Sintéticos con Lite (1,445 candidatas, 1,323 conservadas, 15 sectores, sin logística/fiscal; ≥ 300 por clase en train; filtro de consistencia con Claude)
 - [x] Selección de la prueba (80 de cap. 12 + 100 fuera de dominio) y CSV a ciegas para revisión del usuario (`data/review/test_review.csv`)
 - [x] Reales minadas de EXCEPTION/CONDITION (`claude_mined`) y validación cruzada de 5 particiones en vez de val fijo
-- [ ] Referencia Flash para la prueba (`python scripts/build_dataset.py flash-test`, cuando haya cuota)
+- [x] Referencia Flash para la prueba (`build_dataset.py flash-test`, 8 dic.): 180 oraciones etiquetadas; F1 macro contra la revisión humana 0.666 en dominio y 0.740 fuera
 - [x] Herramienta de revisión en terminal (`scripts/review_cli.py`)
 - [x] El usuario revisa 180 etiquetas (8 dic., en `backend/data/review/REVISION_MANUAL.md`; 27 difieren de la revisión de Claude)
 - [x] Embeddings e5: oraciones a `.npy` y fragmentos a ChromaDB (`chunks`; `nodes` llega con el motor de conocimiento, día 4)
@@ -31,7 +31,7 @@
 - [x] Métricas por clase, F1 macro, matriz de confusión; recall y 10 errores de EXCEPTION/CONDITION: `reports/nn_report.md`, `reports/nn_errors.md`
 - [x] Curva de aprendizaje (25/50/75/100 %)
 - [x] En dominio vs. fuera de dominio
-- [ ] Comparación MLP vs. logística vs. Gemini (F1, tiempo, costo): falta la referencia de Flash (la revisión humana ya está)
+- [x] Comparación MLP vs. logística vs. Gemini (`reports/final/RESULTS.md`): red 0.548 / 0.512, LR 0.559 / 0.385, Claude 0.664 / 0.824, Flash 0.666 / 0.740 (en dominio / fuera); la red no supera a Flash
 - [x] Reentrenamiento final de la primera ronda (`trained_models/mlp_final.pt`; las métricas salen de `mlp_eval.pt`); lo sustituye `classifier_v1.pt`
 - [x] Auditoría ciega de etiquetas EXCEPTION/CONDITION: `reports/day3/label_audit.md` (el dueño decide los cambios)
 - [x] Rasgos léxicos y red con atención sobre tokens: LR + banderas F1 macro 0.76 CV / 0.64 dominio excluido; la atención no supera: `reports/day3/lexical_attention.md`
@@ -82,9 +82,9 @@
 - [x] Fuga del filtro por fragmento con v2: 0.00 % con umbral 0.80 (13.7 % de fragmentos omitidos); `reports/day7/threshold.json`
 - [x] Día 8, ronda A del clasificador: estandarizar la entrada, contexto de vecinas y sesgos por clase no pasan el criterio (+0.02); se queda `classifier_v2.pt` (`reports/day8/RESULTS.md`)
 - [x] Día 8, ronda B: el dueño etiquetó 150 oraciones de train (56 cambian, kappa 0.503); el puntaje sube solo 0.003, así que se queda `classifier_v2.pt`; las correcciones quedan en el dataset (`reports/day8/RESULTS.md`)
-- [ ] Extracción del cap. 12 con el prompt nuevo: con Lite `INVOLVES` sigue en 43 de 48 relaciones y desaparecen REQUIRES y PRECEDES (`reports/day4/e2e_tecnm_cap12_residencia.md`); el intento con Flash falló con HTTP 503 (8 dic.), repetirlo cuando responda
+- [x] Extracción del cap. 12 con Lite y el paso de condiciones (8 dic.): 52 relaciones, 83 % `INVOLVES`, 4 `REQUIRES`/`TRIGGERS` nuevas, 10 condiciones sin relación; límite documentado (DECISIONS §7). Pendiente opcional: probar con Flash cuando haya cuota (se agotó el 8 dic.)
 - [x] Diseño de la app (tema índigo/gris, ícono, grafo con relaciones en español y leyenda de líneas, estados vacíos y chips de estado); pendiente: textos a `strings.xml` y recorrido en emulador/celular
-- [x] Reporte de métricas en `reports/final/` (JSON + PNG) con v2 y la revisión humana; falta la comparación con Flash (API key)
+- [x] Reporte de métricas en `reports/final/` (JSON + PNG) con v2, la revisión humana y Gemini Flash
 - [x] `README.md` (estado actualizado el 8 dic.) y guion de la demo en `docs/DEMO.md`
 - [ ] (Opcional) GPU: PyTorch con ROCm en la Radeon RX 6600 (gfx1032) en un venv aparte. Pospuesto: con estos volúmenes (e5-small procesa todo el corpus en ~1 min, la red entrena en segundos) la CPU basta, y ROCm de pruebas en gfx1032 puede costar horas
 

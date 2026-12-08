@@ -7,7 +7,7 @@ The reference is the blind review (data/review/test_review.csv: by the owner wit
 DECISIONS §4 records). Against it, per test set (in domain and out of domain): the network, the LR + flags baseline
 trained with the same encoder and Claude's labels (the teacher of train).
 Per class precision/recall/F1, accuracy, macro F1, confusion matrices, time per sentence, and the agreement
-(Cohen's kappa) between Claude and the human. Flash is not compared yet: it needs the API key.
+(Cohen's kappa) between Claude and the human. Gemini Flash is compared when its labels exist (`build_dataset.py flash-test`).
 
 Outputs: metrics.json, confusion_test_in.png, confusion_test_out.png, f1_by_class.png and RESULTS.md. With an
 unfinished review it still runs on the reviewed sentences and marks the report as partial."""
@@ -19,6 +19,7 @@ import csv
 import json
 import sys
 import time
+import uuid
 import warnings
 from pathlib import Path
 
@@ -30,12 +31,18 @@ import numpy as np  # noqa: E402
 from sklearn.metrics import cohen_kappa_score  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
+from app.services.ai.llm.checkpoint import JsonlCheckpoint  # noqa: E402
 from app.services.ai.neural_network.classifier import DEFAULT_FILE, V1_FILE, SentenceClassifier  # noqa: E402
 from app.services.ai.neural_network.data import CLASSES  # noqa: E402
 from app.services.ai.neural_network.metrics import summarize  # noqa: E402
 
 SPLITS = {"test_in": "En dominio", "test_out": "Fuera de dominio"}
-SYSTEMS = {"network": "Red neuronal", "baseline": "LR + banderas", "claude": "Claude (maestro)"}
+SYSTEMS = {
+    "network": "Red neuronal",
+    "baseline": "LR + banderas",
+    "claude": "Claude (maestro)",
+    "flash": "Gemini Flash",
+}
 NAMES = {"RULE": "Regla", "CONDITION": "Condición", "PROCESS": "Proceso", "EXCEPTION": "Excepción", "OTHER": "Otro"}
 
 
@@ -43,6 +50,23 @@ def load_human_labels(path: Path) -> dict[str, str]:
     """id -> label of the reviewed rows (the CSV of review_cli.py)."""
     with path.open(encoding="utf-8-sig", newline="") as f:
         return {r["id"]: r["human_label"] for r in csv.DictReader(f) if r["human_label"] in CLASSES}
+
+
+def load_flash_labels(rows: list[dict], labels_dir: Path) -> dict[str, str]:
+    """Dataset id -> Gemini Flash label (`build_dataset.py flash-test`). Flash labels are keyed by sentence uuid,
+    which is deterministic: uuid5(uuid5(URL, "sinapsia:<source>"), "s<ordinal>"), as ingest_corpus.py builds it."""
+    raw: dict[str, dict] = {}
+    for name in ("flash_real_labels.jsonl", "flash_test_labels.jsonl"):
+        path = labels_dir / name
+        if path.exists():
+            raw.update(JsonlCheckpoint(path).load())
+    out = {}
+    for r in rows:
+        doc_uuid = uuid.uuid5(uuid.NAMESPACE_URL, f"sinapsia:{r['doc_id']}")
+        key = str(uuid.uuid5(doc_uuid, f"s{int(r['id'].rpartition('-')[2])}"))
+        if key in raw and raw[key]["label"] in CLASSES:
+            out[r["id"]] = raw[key]["label"]
+    return out
 
 
 def load_test_rows(datasets_dir: Path) -> list[dict]:
@@ -67,8 +91,10 @@ def evaluate(rows: list[dict], human: dict[str, str], predictions: dict[str, dic
         y = np.array([index[human[i]] for i in reviewed])
         systems = {}
         for name, labels in predictions.items():
-            pred = np.array([index[labels[i]] for i in reviewed])
-            systems[name] = summarize(y, pred)
+            covered = [k for k, i in enumerate(reviewed) if i in labels]  # Flash may lack some sentences
+            if covered:
+                systems[name] = summarize(y[covered], np.array([index[labels[reviewed[k]]] for k in covered]))
+                systems[name]["n"] = len(covered)
         kappa = None
         if "claude" in predictions:
             with warnings.catch_warnings():
@@ -119,10 +145,11 @@ def plot_f1(result: dict, path: Path) -> None:
     fig, axes = plt.subplots(1, len(splits), figsize=(6.5 * len(splits), 4), sharey=True)
     width = 0.8 / len(SYSTEMS)
     for ax, split in zip(np.atleast_1d(axes), splits, strict=True):
-        for k, name in enumerate(n for n in SYSTEMS if n in result[split]["systems"]):
+        shown = [n for n in SYSTEMS if n in result[split]["systems"]]
+        for k, name in enumerate(shown):
             per_class = result[split]["systems"][name]["per_class"]
             values = [per_class[c]["f1"] for c in CLASSES]
-            ax.bar(np.arange(len(CLASSES)) + (k - 1) * width, values, width, label=SYSTEMS[name])
+            ax.bar(np.arange(len(CLASSES)) + (k - (len(shown) - 1) / 2) * width, values, width, label=SYSTEMS[name])
         ax.set_xticks(range(len(CLASSES)), [NAMES[c] for c in CLASSES])
         ax.set_ylim(0, 1)
         ax.set_title(SPLITS[split])
@@ -134,7 +161,9 @@ def plot_f1(result: dict, path: Path) -> None:
     plt.close(fig)
 
 
-def markdown(result: dict, timing: dict[str, float], partial: bool, classifier_file: str) -> list[str]:
+def markdown(
+    result: dict, timing: dict[str, float], partial: bool, classifier_file: str, flash: bool = False
+) -> list[str]:
     md = ["# Reporte final del clasificador", ""]
     if partial:
         md += [
@@ -144,7 +173,12 @@ def markdown(result: dict, timing: dict[str, float], partial: bool, classifier_f
     md += [
         "Referencia: la revisión a ciegas de la prueba (`data/review/test_review.csv`; ver DECISIONS §4 para quién la "
         f"hizo). Se comparan la red (`trained_models/{classifier_file}`), el baseline LR + banderas y las etiquetas "
-        "de Claude por lotes (el maestro de train). La comparación con Flash queda pendiente (necesita la API key).",
+        "de Claude por lotes (el maestro de train)"
+        + (
+            " y las de Gemini Flash (`build_dataset.py flash-test`)."
+            if flash
+            else ". La comparación con Flash queda pendiente."
+        ),
         "",
         "## Resumen",
         "",
@@ -164,11 +198,12 @@ def markdown(result: dict, timing: dict[str, float], partial: bool, classifier_f
         r = result[split]
         if not r["systems"]:
             continue
-        md += [f"## {title}", "", "| Clase | Soporte | " + " | ".join(f"F1 {v}" for v in SYSTEMS.values()) + " |"]
-        md.append("|---|---|" + "---|" * len(SYSTEMS))
+        shown = [n for n in SYSTEMS if n in r["systems"]]
+        md += [f"## {title}", "", "| Clase | Soporte | " + " | ".join(f"F1 {SYSTEMS[n]}" for n in shown) + " |"]
+        md.append("|---|---|" + "---|" * len(shown))
         for c in CLASSES:
             support = r["systems"]["network"]["per_class"][c]["support"]
-            cells = [f"{r['systems'][n]['per_class'][c]['f1']:.3f}" for n in SYSTEMS if n in r["systems"]]
+            cells = [f"{r['systems'][n]['per_class'][c]['f1']:.3f}" for n in shown]
             md.append(f"| {NAMES[c]} | {support} | " + " | ".join(cells) + " |")
         if r.get("kappa_claude_human") is not None:
             md += ["", f"Acuerdo Claude vs. humano (kappa de Cohen): {r['kappa_claude_human']:.3f}."]
@@ -194,6 +229,14 @@ def markdown(result: dict, timing: dict[str, float], partial: bool, classifier_f
         "## Tiempo por oración",
         "",
         *[f"- {SYSTEMS[n]}: {1000 * t:.1f} ms (e5 + banderas incluidos, CPU)." for n, t in timing.items()],
+        *(
+            [
+                "- Gemini Flash: 180 oraciones en 2 solicitudes (lotes de 100), sin costo en la cuota gratuita "
+                "(20 solicitudes al día); requiere red y la API key, y a veces responde 503. La red corre local y sin costo."
+            ]
+            if flash
+            else []
+        ),
         "",
         "![F1 por clase](f1_by_class.png)",
         "",
@@ -240,6 +283,9 @@ def main() -> int:
         "baseline": {r["id"]: CLASSES[p] for r, p in zip(reviewed, lr_pred, strict=True)},
         "claude": {r["id"]: r["label"] for r in reviewed},
     }
+    flash = load_flash_labels(reviewed, settings.data_dir / "labels")
+    if flash:
+        predictions["flash"] = flash
     timing = {"network": network_time / len(texts), "baseline": lr_time / len(texts)}
 
     result = evaluate(rows, human, predictions)
@@ -251,7 +297,8 @@ def main() -> int:
         if result[split]["systems"]:
             plot_confusion(result, split, out_dir / f"confusion_{split}.png")
     plot_f1(result, out_dir / "f1_by_class.png")
-    (out_dir / "RESULTS.md").write_text("\n".join(markdown(result, timing, partial, args.classifier)), encoding="utf-8")
+    report = markdown(result, timing, partial, args.classifier, bool(flash))
+    (out_dir / "RESULTS.md").write_text("\n".join(report), encoding="utf-8")
     for split, title in SPLITS.items():
         s = result[split]["systems"].get("network")
         if s:

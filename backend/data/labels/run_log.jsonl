@@ -110,3 +110,5 @@
 {"at": "2026-12-02T12:44:11", "command": "synthetic", "model": "gemini-3.5-flash-lite", "seconds": 7.9, "stats": {"requests": 1, "api_calls": 1, "cache_hits": 0, "retries": 0, "validation_failures": 0}, "status": "batch", "detail": ""}
 {"at": "2026-12-02T12:44:23", "command": "synthetic", "model": "gemini-3.5-flash-lite", "seconds": 11.8, "stats": {"requests": 1, "api_calls": 1, "cache_hits": 0, "retries": 0, "validation_failures": 0}, "status": "batch", "detail": ""}
 {"at": "2026-12-02T12:44:23", "command": "synthetic", "model": "gemini-3.5-flash-lite", "seconds": 0.0, "stats": {"requests": 0, "api_calls": 0, "cache_hits": 0, "retries": 0, "validation_failures": 0}, "status": "ok", "detail": ""}
+{"at": "2026-12-08T07:48:43", "command": "flash-test", "model": "gemini-3.5-flash", "seconds": 83.5, "stats": {"requests": 1, "api_calls": 4, "cache_hits": 0, "retries": 3, "validation_failures": 0}, "status": "batch", "detail": ""}
+{"at": "2026-12-08T07:48:43", "command": "flash-test", "model": "gemini-3.5-flash", "seconds": 0.0, "stats": {"requests": 0, "api_calls": 0, "cache_hits": 0, "retries": 0, "validation_failures": 0}, "status": "ok", "detail": ""}

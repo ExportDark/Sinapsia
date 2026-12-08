@@ -77,7 +77,7 @@
 | source_id, target_id | TEXT FK → nodes | tipos permitidos según DECISIONS §6 |
 | explanation | TEXT | |
 | confidence | REAL | 0–1 |
-| origin | TEXT | `chunk` \| `cross_chunk` |
+| origin | TEXT | `chunk` \| `cross_chunk` (el paso de condiciones crea `chunk`) |
 | status | TEXT | `PROPOSED` (defecto) \| `ACCEPTED` \| `REJECTED` |
 | created_at, updated_at | DATETIME | |
 

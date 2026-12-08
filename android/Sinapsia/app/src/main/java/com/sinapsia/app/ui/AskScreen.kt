@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -79,11 +80,11 @@ fun AskScreen(repository: SinapsiaRepository, documentId: String?, onBack: () ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             Box(Modifier.weight(1f)) {
                 if (items.isEmpty()) {
-                    Text(
-                        "Pregunta algo sobre tus documentos, por ejemplo: ¿Qué requisitos hay para iniciar la residencia? " +
+                    EmptyState(
+                        Icons.Filled.QuestionAnswer,
+                        "Pregunta sobre tus documentos",
+                        "Por ejemplo: ¿Qué requisitos hay para iniciar la residencia? " +
                             "Las respuestas salen solo de los documentos y citan la página.",
-                        modifier = Modifier.padding(24.dp),
-                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 LazyColumn(
