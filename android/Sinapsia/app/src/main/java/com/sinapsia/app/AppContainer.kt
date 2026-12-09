@@ -35,8 +35,9 @@ class AppContainer(context: Context) {
         AppMode.SERVER -> {
             // a saved address that is not valid (older versions did not check it) must not crash the app at launch
             val url = settings.baseUrl.takeIf(::isValidBaseUrl) ?: AppSettings.DEFAULT_URL
-            remote?.takeIf { (cachedUrl, _) -> cachedUrl == url }?.second
-                ?: RemoteRepository(url).also { remote = url to it }
+            val key = "$url|${settings.apiToken}"
+            remote?.takeIf { (cachedKey, _) -> cachedKey == key }?.second
+                ?: RemoteRepository(url, settings.apiToken).also { remote = key to it }
         }
     }
 }

@@ -21,18 +21,25 @@ sealed interface SharedItem {
 class ShareInbox {
     var item by mutableStateOf<SharedItem?>(null)
 
+    /** The job created by a share that was confirmed and uploaded; the app opens its progress screen. */
+    var jobToOpen by mutableStateOf<String?>(null)
+
     fun take(): SharedItem? = item.also { item = null }
 }
 
-/** A PDF or plain text in an ACTION_SEND intent; anything else is ignored. */
+/** A PDF or plain text in an ACTION_SEND intent; anything else is ignored. A PDF only counts if it comes as a
+ *  `content://` stream: a `file://` (or any other scheme) would let another app point us at files of our own. */
 fun parseShare(intent: Intent?): SharedItem? {
     if (intent?.action != Intent.ACTION_SEND) return null
     val type = intent.type.orEmpty()
     if (type == "application/pdf") {
-        return IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { SharedItem.Pdf(it) }
+        return IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            ?.takeIf { it.scheme == "content" }
+            ?.let { SharedItem.Pdf(it) }
     }
     if (type.startsWith("text/")) {
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() } ?: return null
+        if (text.toByteArray().size > MAX_TEXT_BYTES) return null // too big for the backend: not worth sending
         return SharedItem.Text(intent.getStringExtra(Intent.EXTRA_SUBJECT)?.takeIf { it.isNotBlank() }, text)
     }
     return null
@@ -50,7 +57,20 @@ suspend fun readPdf(context: Context, uri: Uri): Pair<String, ByteArray> = withC
         }
     }
     if (size > MAX_PDF_BYTES) error("El PDF pasa de 20 MB")
-    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer el archivo")
+    // the size column is optional and can lie: the read itself is capped
+    val bytes = resolver.openInputStream(uri)?.use { readAtMost(it, MAX_PDF_BYTES + 1) } ?: error("No se pudo leer el archivo")
     if (bytes.size > MAX_PDF_BYTES) error("El PDF pasa de 20 MB")
     name to bytes
+}
+
+/** Up to [limit] bytes of [input]; reading stops there even if the stream goes on. */
+fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(16 * 1024)
+    while (out.size() < limit) {
+        val n = input.read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
 }

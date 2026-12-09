@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.ui.platform.LocalConfiguration
@@ -22,6 +23,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -73,24 +75,49 @@ fun SinapsiaApp(container: AppContainer) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var settingsVersion by rememberSaveable { mutableIntStateOf(0) } // a new repository after saving the settings
-    val repository = remember(settingsVersion) { container.repository() }
+    val repository = remember(settingsVersion) { clearGraphCachesFor(settingsVersion); container.repository() }
     val serverMode = container.settings.mode == AppMode.SERVER
     val discovery = remember { ServerDiscovery(context) }
 
     // A PDF or text shared from another app: it is sent right away and the progress screen opens.
+    // Anyone can "share" to Sinapsia, so nothing is sent before the person confirms.
     val shared = container.shares.item
-    LaunchedEffect(shared) {
-        val item = container.shares.take() ?: return@LaunchedEffect
-        try {
-            Toast.makeText(context, "Enviando a Sinapsia…", Toast.LENGTH_SHORT).show()
-            val accepted = when (item) {
-                is SharedItem.Pdf -> readPdf(context, item.uri).let { (name, bytes) -> repository.uploadPdf(name, bytes, null) }
-                is SharedItem.Text -> repository.uploadText(item.title, item.text)
-            }
-            nav.navigate("job/${accepted.job_id}")
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            Toast.makeText(context, userMessage(e), Toast.LENGTH_LONG).show()
+    shared?.let { item ->
+        val what = when (item) {
+            is SharedItem.Pdf -> "un PDF"
+            is SharedItem.Text -> "un texto de ${item.text.length} caracteres"
+        }
+        AlertDialog(
+            onDismissRequest = { container.shares.take() },
+            title = { Text("¿Enviar a Sinapsia?") },
+            text = { Text("Otra app compartió $what. Se subirá al backend para convertirlo en un grafo.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    container.shares.take()
+                    // in the app scope: turning the phone or changing the theme must not cancel the upload
+                    container.appScope.launch {
+                        try {
+                            Toast.makeText(context, "Enviando a Sinapsia…", Toast.LENGTH_SHORT).show()
+                            val accepted = when (item) {
+                                is SharedItem.Pdf -> readPdf(context, item.uri).let { (name, bytes) -> repository.uploadPdf(name, bytes, null) }
+                                is SharedItem.Text -> repository.uploadText(item.title, item.text)
+                            }
+                            container.shares.jobToOpen = accepted.job_id
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            Toast.makeText(context, userMessage(e), Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }) { Text("Enviar") }
+            },
+            dismissButton = { TextButton(onClick = { container.shares.take() }) { Text("Cancelar") } },
+        )
+    }
+    val jobToOpen = container.shares.jobToOpen
+    LaunchedEffect(jobToOpen) {
+        if (jobToOpen != null) {
+            container.shares.jobToOpen = null
+            nav.navigate("job/$jobToOpen")
         }
     }
 
@@ -186,7 +213,7 @@ fun SinapsiaApp(container: AppContainer) {
                             searchingServer = false
                         }
                     },
-                    onOpenGraph = { nav.navigate("graph?documentId=${it.id}") },
+                    onOpenGraph = { nav.navigate("graph?documentId=${android.net.Uri.encode(it.id)}") },
                     onOpenJob = { nav.navigate("job/$it") },
                     onJobStarted = { nav.navigate("job/${it.job_id}") },
                     onSettings = { openTab(TABS.last()) },
@@ -211,6 +238,7 @@ fun SinapsiaApp(container: AppContainer) {
                 ),
             ) { e ->
                 val documentId = e.arguments?.getString("documentId")
+                val focus = e.arguments?.getString("focus")
                 GraphScreen(
                     repository = repository,
                     documentId = documentId,
@@ -218,8 +246,8 @@ fun SinapsiaApp(container: AppContainer) {
                     onRelation = { nav.navigate("relation/$it") { launchSingleTop = true } },
                     onAsk = { docId -> nav.navigate(if (docId != null) "ask?documentId=$docId" else "ask") },
                     onReview = { docId -> nav.navigate(if (docId != null) "review?documentId=$docId" else "review") },
-                    onBack = if (documentId != null) ({ nav.popBackStack() }) else null,
-                    focusNodeId = e.arguments?.getString("focus"),
+                    onBack = if (documentId != null || focus != null) ({ nav.popBackStack() }) else null,
+                    focusNodeId = focus,
                 )
             }
             composable("node/{nodeId}") { e ->
@@ -228,7 +256,7 @@ fun SinapsiaApp(container: AppContainer) {
                     nodeId = e.arguments?.getString("nodeId")!!,
                     onRelation = { nav.navigate("relation/$it") { launchSingleTop = true } },
                     onNode = { nav.navigate("node/$it") }, // no singleTop: it would replace this node, and Back would skip it
-                    onShowInGraph = { nav.navigate("graph?focus=$it") },
+                    onShowInGraph = { nav.navigate("graph?focus=${android.net.Uri.encode(it)}") },
                     onBack = { nav.popBackStack() },
                 )
             }
@@ -261,7 +289,7 @@ fun SinapsiaApp(container: AppContainer) {
                     sessions = container.chatSessions,
                     documentId = documentId,
                     onNode = { nav.navigate("node/$it") { launchSingleTop = true } },
-                    onOpenDocument = { nav.navigate("graph?documentId=$it") },
+                    onOpenDocument = { nav.navigate("graph?documentId=${android.net.Uri.encode(it)}") },
                     onSettings = { openTab(TABS.last()) },
                     onBack = if (documentId != null) ({ nav.popBackStack() }) else null,
                 )

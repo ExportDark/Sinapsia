@@ -111,4 +111,33 @@ class DiscoveryTest {
         assertFalse(looksLikeSinapsia("""{"status":"ok"}"""))
         assertFalse(looksLikeSinapsia("<html>router login</html>"))
     }
+
+    @Test
+    fun listsAndMapsMissingFromTheJsonBecomeEmptyNotNull() {
+        val node = apiGson.fromJson("""{"id": "n", "type": "RULE", "name": "x", "description": ""}""", NodeOut::class.java)
+        assertTrue(node.aliases.isEmpty() && node.evidences.isEmpty() && node.relations.isEmpty() && node.attributes.isEmpty())
+        val answer = apiGson.fromJson("""{"answer": "a", "has_evidence": false}""", AskOut::class.java)
+        assertTrue(answer.references.isEmpty() && answer.nodes.isEmpty())
+        val graph = apiGson.fromJson("""{"elements": {"nodes": [{"data": {"id": "a", "type": "RULE", "label": "A"}}]}}""", GraphOut::class.java)
+        assertTrue(graph.elements.edges.isEmpty() && graph.elements.nodes[0].data.document_ids.isEmpty())
+    }
+
+    @Test
+    fun errorsAreExplainedByTheirType() {
+        assertTrue(userMessage(java.net.SocketTimeoutException()).contains("tardó"))
+        assertTrue(userMessage(javax.net.ssl.SSLHandshakeException("x")).contains("http://"))
+        assertTrue(userMessage(com.google.gson.JsonSyntaxException("x")).contains("no es el backend"))
+        assertTrue(userMessage(java.io.FileNotFoundException()).contains("archivo"))
+        assertTrue(userMessage(SecurityException()).contains("archivo"))
+        assertTrue(userMessage(java.net.ConnectException()).startsWith("Sin conexión"))
+    }
+
+    @Test
+    fun readingStopsAtTheLimitEvenIfTheStreamGoesOn() {
+        val endless = object : java.io.InputStream() {
+            override fun read() = 7
+        }
+        assertEquals(1000, readAtMost(endless, 1000).size)
+        assertEquals(3, readAtMost(java.io.ByteArrayInputStream(byteArrayOf(1, 2, 3)), 1000).size)
+    }
 }

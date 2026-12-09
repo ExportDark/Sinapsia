@@ -1,6 +1,46 @@
 package com.sinapsia.app.data
 
+import com.google.gson.Gson
+import com.google.gson.TypeAdapter
+import com.google.gson.TypeAdapterFactory
+import com.google.gson.reflect.TypeToken
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
+import java.lang.reflect.Modifier
+
 // Shapes of docs/API_CONTRACT.md. Gson fills them by reflection, so optional fields are nullable.
+
+/**
+ * Gson builds objects without running the constructor: a list or map missing from the JSON (an older backend, or
+ * another server answering on that port) arrives as null in a field Kotlin declared non-null, and the crash comes
+ * later, far from the cause. After reading any model of this package, null lists and maps become empty ones.
+ */
+class EmptyCollectionsFactory : TypeAdapterFactory {
+    override fun <T> create(gson: Gson, type: TypeToken<T>): TypeAdapter<T>? {
+        if (!type.rawType.name.startsWith("com.sinapsia.app.data.")) return null
+        val delegate = gson.getDelegateAdapter(this, type)
+        return object : TypeAdapter<T>() {
+            override fun write(out: JsonWriter, value: T?) = delegate.write(out, value)
+
+            override fun read(reader: JsonReader): T? = delegate.read(reader)?.also(::fillCollections)
+        }
+    }
+
+    private fun fillCollections(model: Any) {
+        for (field in model.javaClass.declaredFields) {
+            if (Modifier.isStatic(field.modifiers)) continue
+            val empty: Any = when {
+                List::class.java.isAssignableFrom(field.type) -> emptyList<Any>()
+                Map::class.java.isAssignableFrom(field.type) -> emptyMap<Any, Any>()
+                else -> continue
+            }
+            field.isAccessible = true
+            if (field.get(model) == null) field.set(model, empty)
+        }
+    }
+}
+
+val apiGson: Gson = com.google.gson.GsonBuilder().registerTypeAdapterFactory(EmptyCollectionsFactory()).create()
 
 data class Accepted(val document_id: String, val job_id: String)
 

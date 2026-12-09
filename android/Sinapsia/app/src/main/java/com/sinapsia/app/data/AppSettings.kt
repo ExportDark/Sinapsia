@@ -24,7 +24,13 @@ class AppSettings(context: Context) {
         get() = prefs.getString(KEY_URL, DEFAULT_URL) ?: DEFAULT_URL
         set(value) = prefs.edit().putString(KEY_URL, value.trim()).apply()
 
+    /** The optional `API_TOKEN` of the backend; empty when the backend has none. */
+    var apiToken: String
+        get() = prefs.getString(KEY_TOKEN, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_TOKEN, value.trim()).apply()
+
     companion object {
+        private const val KEY_TOKEN = "api_token"
         const val DEFAULT_URL = "http://10.0.2.2:8000"
         private const val KEY_URL = "base_url"
         private const val KEY_MODE = "mode"

@@ -103,7 +103,8 @@ fun DocumentsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var documents by remember { mutableStateOf<List<DocumentSummary>?>(null) }
+    // a new repository (settings saved, demo on or off) must not show the documents of the old source
+    var documents by remember(repository) { mutableStateOf<List<DocumentSummary>?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -116,7 +117,7 @@ fun DocumentsScreen(
     var sortByTitle by rememberSaveable { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     BackHandler(enabled = searching) { searching = false; query = "" }
-    var hidden by remember { mutableStateOf(setOf<String>()) } // deleted, waiting for the "Deshacer" window
+    var hidden by remember(repository) { mutableStateOf(setOf<String>()) } // deleted, waiting for the "Deshacer" window
 
     /** With `report`, a failed refresh says so (the person asked for it); the background ones stay quiet. */
     suspend fun refresh(report: Boolean = false) {
@@ -126,7 +127,7 @@ fun DocumentsScreen(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (documents == null) loadError = userMessage(e)
-            else if (report) snackbar.showSnackbar(userMessage(e))
+            else if (report) scope.launch { snackbar.showSnackbar(userMessage(e)) } // the spinner must not wait for it
         }
     }
 
@@ -145,6 +146,7 @@ fun DocumentsScreen(
             try {
                 onJobStarted(action())
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 snackbar.showSnackbar(userMessage(e))
             } finally {
                 sending = false

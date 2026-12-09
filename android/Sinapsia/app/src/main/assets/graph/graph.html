@@ -35,33 +35,47 @@
 
   function set(list) { var s = {}; (list || []).forEach(function (x) { s[x] = true; }); return s; }
 
-  function nodeSize(n) { return 22 + Math.min(n.degree(false) * 3, 22); }
-  function confidence(e) { return e.data("confidence") || 0; }
-  function edgeColor(e) { return T.edges[e.data("status")] || T.edges.PROPOSED; }
+  var lastLod = null;        // which level of detail is applied, so panning and zooming only restyle on a change
+
+  // Sizes, colors and widths are computed once per graph into the data of each element and read with data(...):
+  // a function in the style runs again for every element each time its classes change.
+  function prepare() {
+    cy.batch(function () {
+      cy.nodes().forEach(function (n) {
+        var deg = n.degree(false);
+        n.data("size", 22 + Math.min(deg * 3, 22));
+        n.data("color", T.nodes[n.data("type")] || "#999999");
+        if (deg >= HUB_DEGREE) { n.addClass("hub"); }
+      });
+      cy.edges().forEach(function (e) {
+        var c = e.data("confidence") || 0, status = e.data("status");
+        e.data("w", status === "ACCEPTED" ? 3 + c * 1.5 : 1.5 + c * 2.5); // a surer relation is drawn thicker
+        e.data("op", 0.7 + 0.3 * c);
+        e.data("color", T.edges[status] || T.edges.PROPOSED);
+      });
+    });
+  }
 
   function buildStyle() {
     return [
       { selector: "node", style: {
-          "background-color": function (n) { return T.nodes[n.data("type")] || "#999999"; },
+          "background-color": "data(color)",
           "label": "", "color": T.text, "font-size": 11, "text-wrap": "wrap", "text-max-width": 120,
           "text-valign": "bottom", "text-margin-y": 4,
           "text-background-color": T.background, "text-background-opacity": 0.75, "text-background-padding": 2,
-          "width": nodeSize, "height": nodeSize, "border-width": 0, "border-color": T.accent } },
-      { selector: "node.lbl", style: { "label": "data(label)" } },
+          "width": "data(size)", "height": "data(size)", "border-width": 0, "border-color": T.accent } },
+      { selector: "node.lbl, node.hub", style: { "label": "data(label)" } },
       { selector: "node:selected", style: { "border-width": 4, "label": "data(label)" } },
       { selector: "node.match", style: { "border-width": 4, "label": "data(label)" } },
       { selector: "edge", style: {
           "curve-style": "bezier", "target-arrow-shape": "triangle",
-          // a surer relation is drawn thicker and stronger
-          "width": function (e) { return 1.5 + confidence(e) * 2.5; },
-          "opacity": function (e) { return 0.7 + 0.3 * confidence(e); },
-          "line-color": edgeColor, "target-arrow-color": edgeColor,
+          "width": "data(w)", "opacity": "data(op)",
+          "line-color": "data(color)", "target-arrow-color": "data(color)",
           "label": "", "font-size": 10, "color": T.text, "text-rotation": "autorotate",
           "text-background-color": T.background, "text-background-opacity": 0.8 } },
       { selector: "edge.labeled, edge.hl, edge:selected", style: {
           "label": function (e) { return T.names[e.data("type")] || e.data("type"); } } },
       { selector: "edge[status = 'PROPOSED']", style: { "line-style": "dashed" } },
-      { selector: "edge[status = 'ACCEPTED']", style: { "width": function (e) { return 3 + confidence(e) * 1.5; } } },
       { selector: "edge[status = 'REJECTED']", style: { "opacity": 0.3 } },
       { selector: "edge:selected", style: { "width": 5, "opacity": 1 } },
       { selector: ".faded", style: { "opacity": 0.12 } },
@@ -103,12 +117,16 @@
     bridge("onViewport", JSON.stringify({ zoom: cy.zoom(), pan: cy.pan() }));
   }
 
+  // Hubs carry their label from the start (class "hub"); the rest and the edges only change when the zoom crosses
+  // one of the two thresholds, not on every step of a pinch.
   function updateLod() {
     if (!cy) { return; }
-    var z = cy.zoom();
+    var z = cy.zoom(), nodes = z >= LABEL_ZOOM, edges = z >= EDGE_LABEL_ZOOM;
+    if (lastLod && lastLod.nodes === nodes && lastLod.edges === edges) { return; }
+    lastLod = { nodes: nodes, edges: edges };
     cy.batch(function () {
-      cy.nodes().forEach(function (n) { n.toggleClass("lbl", z >= LABEL_ZOOM || n.degree(false) >= HUB_DEGREE); });
-      cy.edges().toggleClass("labeled", z >= EDGE_LABEL_ZOOM);
+      cy.nodes().toggleClass("lbl", nodes);
+      cy.edges().toggleClass("labeled", edges);
     });
   }
 
@@ -169,24 +187,30 @@
     var f = JSON.parse(json);
     var hiddenTypes = set(f.hiddenTypes), hiddenStatuses = set(f.hiddenStatuses), hiddenDocs = set(f.hiddenDocs);
     cy.batch(function () {
-      cy.edges().forEach(function (e) {
-        var d = e.data();
-        e.toggleClass("hidden", (!f.showActors && d.type === "INVOLVES") || !!hiddenStatuses[d.status] || d.confidence < f.minConfidence);
-      });
-      var linked = {};
-      cy.edges().not(".hidden").forEach(function (e) { linked[e.data("source")] = true; linked[e.data("target")] = true; });
+      // first the nodes the type or the document filters hide: a link to one of them is not a link anymore
+      var off = {};
       cy.nodes().forEach(function (n) {
         var d = n.data();
         var docs = d.document_ids || [];
         var byDoc = docs.length > 0 && docs.every(function (id) { return hiddenDocs[id]; });
-        var orphan = !linked[d.id] && (!f.showActors || n.degree(false) > 0);
-        n.toggleClass("hidden", !!hiddenTypes[d.type] || byDoc || orphan);
+        off[d.id] = !!hiddenTypes[d.type] || byDoc;
+      });
+      var linked = {};
+      cy.edges().forEach(function (e) {
+        var d = e.data();
+        var hide = (!f.showActors && d.type === "INVOLVES") || !!hiddenStatuses[d.status] || d.confidence < f.minConfidence;
+        e.toggleClass("hidden", hide);
+        if (!hide && !off[d.source] && !off[d.target]) { linked[d.source] = true; linked[d.target] = true; }
+      });
+      cy.nodes().forEach(function (n) {
+        var id = n.id();
+        var orphan = !linked[id] && (!f.showActors || n.degree(false) > 0);
+        n.toggleClass("hidden", off[id] || orphan);
       });
     });
     var nodes = cy.nodes().not(".hidden");
     var edges = cy.edges().not(".hidden").filter(function (e) { return e.source().visible() && e.target().visible(); });
     bridge("onVisible", nodes.length, edges.length);
-    updateLod();
     if (!touched) { fitReadable(); }
   }
 
@@ -229,11 +253,15 @@
     var nodes = elements.nodes.slice().sort(function (a, b) { return a.data.id < b.data.id ? -1 : 1; })
       .map(function (n, i) { return { data: n.data, position: restored ? saved[n.data.id] : seedPosition(i) }; });
     if (cy) { cy.destroy(); }
+    lastLod = null;
     touched = !!viewport;
     // layout "preset" on purpose: without it Cytoscape runs its default grid layout at creation and throws away the
     // positions given to the nodes (the saved ones, when coming back from another screen).
     cy = cytoscape({ container: document.getElementById("cy"), elements: { nodes: nodes, edges: elements.edges },
-                     layout: { name: "preset" }, style: buildStyle(), minZoom: 0.15, maxZoom: 3 });
+                     layout: { name: "preset" }, style: buildStyle(), minZoom: 0.15, maxZoom: 3,
+                     pixelRatio: Math.min(window.devicePixelRatio || 1, 2), // a 3x screen paints 2.25x more than needed
+                     textureOnViewport: true }); // while panning or pinching, move a picture instead of redrawing
+    prepare();
     cy.on("tap", "node", function (e) { selectNode(e.target.id()); bridge("onNodeTap", e.target.id()); });
     cy.on("tap", "edge", function (e) { selectEdge(e.target.id()); bridge("onEdgeTap", e.target.id()); });
     cy.on("tap", function (e) { if (e.target === cy) { clearSelection(); bridge("onBackgroundTap"); } });

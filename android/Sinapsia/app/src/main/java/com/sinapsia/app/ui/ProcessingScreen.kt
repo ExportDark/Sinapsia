@@ -115,6 +115,7 @@ fun ProcessingScreen(
                                     try {
                                         onRetried(repository.retryDocument(current.document_id))
                                     } catch (e: Exception) {
+                                        if (e is kotlinx.coroutines.CancellationException) throw e
                                         connection = userMessage(e)
                                     } finally {
                                         retrying = false

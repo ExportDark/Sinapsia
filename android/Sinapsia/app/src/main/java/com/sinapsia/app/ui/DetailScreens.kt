@@ -215,6 +215,7 @@ fun NodeScreen(
             try {
                 statuses = statuses + (relation.id to repository.setRelationStatus(relation.id, status).status)
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 snackbar.showSnackbar(userMessage(e))
             } finally {
                 busy = null
@@ -351,6 +352,7 @@ fun RelationScreen(repository: SinapsiaRepository, relationId: String, onNode: (
                                 try {
                                     status = repository.setRelationStatus(r.id, new).status
                                 } catch (e: Exception) {
+                                    if (e is kotlinx.coroutines.CancellationException) throw e
                                     snackbar.showSnackbar(userMessage(e))
                                 } finally {
                                     busy = false

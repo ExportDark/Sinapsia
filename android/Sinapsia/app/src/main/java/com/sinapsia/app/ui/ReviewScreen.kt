@@ -108,6 +108,7 @@ fun ReviewScreen(repository: SinapsiaRepository, documentId: String?, onRelation
                 statuses = statuses + (id to repository.setRelationStatus(id, status).status)
                 done += id
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 snackbar.showSnackbar(userMessage(e))
                 break
             }

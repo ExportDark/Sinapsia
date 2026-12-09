@@ -10,8 +10,13 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
-class RemoteRepository(private val baseUrl: String) : SinapsiaRepository {
+class RemoteRepository(private val baseUrl: String, private val apiToken: String = "") : SinapsiaRepository {
     private val quick = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            // the optional API_TOKEN of the backend (Ajustes); a request without one is refused with 401
+            val request = if (apiToken.isBlank()) chain.request() else chain.request().newBuilder().header("X-Api-Token", apiToken.trim()).build()
+            chain.proceed(request)
+        }
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS) // a screen should not hang for a minute because the PC went away
         .build()
@@ -22,7 +27,7 @@ class RemoteRepository(private val baseUrl: String) : SinapsiaRepository {
     private fun apiOf(client: OkHttpClient): SinapsiaApi = Retrofit.Builder()
         .baseUrl(normalizeBaseUrl(baseUrl))
         .client(client)
-        .addConverterFactory(GsonConverterFactory.create())
+        .addConverterFactory(GsonConverterFactory.create(apiGson))
         .build()
         .create(SinapsiaApi::class.java)
 
@@ -36,7 +41,7 @@ class RemoteRepository(private val baseUrl: String) : SinapsiaRepository {
         return slowApi.uploadPdf(part, titlePart)
     }
 
-    override suspend fun uploadText(title: String?, text: String) = api.uploadText(TextIn(title, text))
+    override suspend fun uploadText(title: String?, text: String) = slowApi.uploadText(TextIn(title, text)) // up to 2 MB
     override suspend fun documents() = api.documents()
     override suspend fun document(id: String) = api.document(id)
     override suspend fun retryDocument(id: String) = api.retryDocument(id)

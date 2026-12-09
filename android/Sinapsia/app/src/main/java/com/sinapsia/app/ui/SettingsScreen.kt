@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(settings: AppSettings, connection: Connection, onSaved: () -> Unit, onBack: (() -> Unit)?) {
     var mode by rememberSaveable { mutableStateOf(settings.mode) }
     var url by rememberSaveable { mutableStateOf(settings.baseUrl) }
+    var token by rememberSaveable { mutableStateOf(settings.apiToken) }
     var check by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -51,7 +52,7 @@ fun SettingsScreen(settings: AppSettings, connection: Connection, onSaved: () ->
     val snackbar = remember { SnackbarHostState() }
     val discovery = remember { ServerDiscovery(context) }
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?" }
-    val changed = mode != settings.mode || url.trim() != settings.baseUrl
+    val changed = mode != settings.mode || url.trim() != settings.baseUrl || token.trim() != settings.apiToken
     val urlOk = mode != AppMode.SERVER || isValidBaseUrl(url)
 
     Scaffold(topBar = { SinapsiaTopBar("Ajustes", onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
@@ -69,6 +70,11 @@ fun SettingsScreen(settings: AppSettings, connection: Connection, onSaved: () ->
                         url, { url = it }, label = { Text("URL del backend") }, singleLine = true,
                         isError = !urlOk,
                         supportingText = { if (!urlOk) Text("Escribe una dirección válida, por ejemplo http://192.168.1.70:8000") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        token, { token = it }, label = { Text("Token de la API (opcional)") }, singleLine = true,
+                        supportingText = { Text("Solo si el backend tiene API_TOKEN en su .env") },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
@@ -109,6 +115,7 @@ fun SettingsScreen(settings: AppSettings, connection: Connection, onSaved: () ->
                 Button(enabled = changed && urlOk, onClick = {
                     settings.mode = mode
                     settings.baseUrl = url
+                    settings.apiToken = token
                     onSaved()
                     scope.launch { snackbar.showSnackbar("Ajustes guardados") }
                 }) { Text("Guardar") }

@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,25 +92,44 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import com.google.gson.Gson
+import com.sinapsia.app.data.apiGson
 import com.sinapsia.app.data.DocumentDetail
 import com.sinapsia.app.data.DocumentSummary
 import com.sinapsia.app.data.GraphOut
 import com.sinapsia.app.data.ImpactOut
 import com.sinapsia.app.data.SinapsiaRepository
 import com.sinapsia.app.data.userMessage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 private data class GraphData(val graph: GraphOut, val document: DocumentDetail?, val documents: List<DocumentSummary>)
 
 /** Where each node was left, per document: coming back from a detail screen the graph looks the way it was. */
-private val layoutCache = mutableMapOf<String, String>()
+private val layoutCache = boundedCache<String>(12)
 
 /** What the last visit to each graph loaded: coming back shows it at once and refreshes it in the background. */
-private val graphCache = mutableMapOf<String, GraphData>()
-private val viewportCache = mutableMapOf<String, String>()
+private val graphCache = boundedCache<GraphData>(6)
+private val viewportCache = boundedCache<String>(12)
+
+/** The three caches above keep the most recently used entries only: a big graph is not kept forever. */
+private fun <V> boundedCache(max: Int): MutableMap<String, V> = object : LinkedHashMap<String, V>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > max
+}
+
+private var cachesVersion = -1
+
+/** Another backend (or its token) is another graph: forget what the old one showed when the settings version
+ *  changes (rotating the phone keeps the version, so it keeps the caches). */
+fun clearGraphCachesFor(settingsVersion: Int) {
+    if (settingsVersion == cachesVersion) return
+    cachesVersion = settingsVersion
+    layoutCache.clear()
+    graphCache.clear()
+    viewportCache.clear()
+}
 
 /** The filters of the graph view (they hide, never rebuild). Rejected relations are hidden by default. */
 private data class GraphFilters(
@@ -119,7 +139,7 @@ private data class GraphFilters(
     val showActors: Boolean = false,
     val hiddenDocs: Set<String> = emptySet(),
 ) {
-    fun toJson(): String = Gson().toJson(
+    fun toJson(): String = apiGson.toJson(
         mapOf(
             "hiddenTypes" to hiddenTypes, "hiddenStatuses" to hiddenStatuses, "minConfidence" to minConfidence,
             "showActors" to showActors, "hiddenDocs" to hiddenDocs,
@@ -300,7 +320,7 @@ private fun GraphBody(
     val themeJson = remember(dark, colors) {
         fun hex(c: Color) = "#%06X".format(c.toArgb() and 0xFFFFFF)
         JSONObject.quote(
-            Gson().toJson(
+            apiGson.toJson(
                 mapOf(
                     "nodes" to NODE_COLORS.mapValues { hex(it.value) },
                     "edges" to EDGE_COLORS.mapValues { hex(it.value) },
@@ -313,25 +333,29 @@ private fun GraphBody(
         )
     }
     val labels = remember(graph) { elements.nodes.associate { it.data.id to it.data.label } }
-    val graphJson = remember(graph) { JSONObject.quote(Gson().toJson(graph)) }
+    // serializing a big graph takes a while: not on the main thread (the screen shows the spinner meanwhile)
+    val graphJsonState by produceState<String?>(null, graph) {
+        value = withContext(Dispatchers.Default) { JSONObject.quote(apiGson.toJson(graph)) }
+    }
+    val graphJson = graphJsonState
     val background = colors.background.toArgb()
 
     LaunchedEffect(ready, graphJson) {
-        if (ready) js("setGraph($graphJson, ${quote(layoutCache[cacheKey])}, ${quote(viewportCache[cacheKey])}, $themeJson)")
+        if (ready && graphJson != null) js("setGraph($graphJson, ${quote(layoutCache[cacheKey])}, ${quote(viewportCache[cacheKey])}, $themeJson)")
     }
     LaunchedEffect(ready, graphJson, filters) {
-        if (ready) js("applyFilters(${quote(filters.toJson())})")
+        if (ready && graphJson != null) js("applyFilters(${quote(filters.toJson())})")
     }
     var focusedOnce by rememberSaveable(focusNodeId) { mutableStateOf(false) } // not again after rotating or coming back
     LaunchedEffect(ready, graphJson, focusNodeId) {
-        if (ready && focusNodeId != null && !focusedOnce && focusNodeId in labels) {
+        if (ready && graphJson != null && focusNodeId != null && !focusedOnce && focusNodeId in labels) {
             js("focusNode(${quote(focusNodeId)})")
             selection = Selection.Node(focusNodeId)
             focusedOnce = true
         }
     }
     LaunchedEffect(ready, graphJson, query, searching) {
-        if (!ready) return@LaunchedEffect
+        if (!ready || graphJson == null) return@LaunchedEffect
         if (query.isNotBlank()) delay(250)
         js("search(${quote(if (searching) query else "")})")
     }
@@ -460,8 +484,9 @@ private fun GraphBody(
                                 val result = repository.impact(current.id, 2, "both")
                                 impactError = null
                                 impact = ImpactView(current.id, name, result.dependents.size, result.affected.size)
-                                js("highlightImpact(${quote(current.id)}, ${quote(Gson().toJson(impactMap(result)))})")
+                                js("highlightImpact(${quote(current.id)}, ${quote(apiGson.toJson(impactMap(result)))})")
                             } catch (e: Exception) {
+                                if (e is kotlinx.coroutines.CancellationException) throw e
                                 impactError = userMessage(e)
                             }
                         }

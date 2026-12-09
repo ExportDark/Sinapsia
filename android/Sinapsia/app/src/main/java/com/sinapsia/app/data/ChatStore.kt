@@ -94,6 +94,7 @@ class ChatSessions(private val store: ChatStore, private val scope: CoroutineSco
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 ChatMessage("failure", userMessage(e), question = text)
             }
             conversation.items += message
