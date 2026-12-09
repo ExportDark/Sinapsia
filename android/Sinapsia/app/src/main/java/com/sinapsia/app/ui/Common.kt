@@ -1,7 +1,22 @@
 package com.sinapsia.app.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,18 +61,22 @@ class LoadState<T>(val state: MutableState<Loadable<T>>, private val retry: Muta
     }
 }
 
-/** Runs `load` when the screen opens (and on `reload()`); errors become a Spanish message. */
+/**
+ * Runs `load` when the screen opens (and on `reload()`); errors become a Spanish message.
+ * With `cached` (what an earlier visit loaded) the screen starts with that and refreshes it in the background,
+ * instead of going back to the skeleton and the network every time the person comes back to it.
+ */
 @Composable
-fun <T> rememberLoad(vararg keys: Any?, load: suspend () -> T): LoadState<T> {
-    val state = remember { mutableStateOf<Loadable<T>>(Loadable.Loading) }
+fun <T> rememberLoad(vararg keys: Any?, cached: T? = null, load: suspend () -> T): LoadState<T> {
+    val state = remember { mutableStateOf<Loadable<T>>(if (cached != null) Loadable.Ready(cached) else Loadable.Loading) }
     val retry = remember { mutableIntStateOf(0) }
     LaunchedEffect(*keys, retry.intValue) {
-        state.value = Loadable.Loading
+        if (cached == null) state.value = Loadable.Loading
         state.value = try {
             Loadable.Ready(load())
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            Loadable.Failed(userMessage(e))
+            if (cached != null) state.value else Loadable.Failed(userMessage(e)) // a failed refresh keeps what was shown
         }
     }
     return LoadState(state, retry)
@@ -66,7 +85,7 @@ fun <T> rememberLoad(vararg keys: Any?, load: suspend () -> T): LoadState<T> {
 @Composable
 fun <T> LoadableContent(load: LoadState<T>, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
     when (val value = load.state.value) {
-        Loadable.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Loadable.Loading -> SkeletonList(modifier)
         is Loadable.Failed -> ErrorBox(value.message, modifier) { load.reload() }
         is Loadable.Ready -> Box(modifier.fillMaxSize()) { content(value.value) }
     }
@@ -118,11 +137,59 @@ fun StatusChip(text: String, icon: ImageVector, container: Color, content: Color
     }
 }
 
+/** Gray blocks that breathe while a screen loads, so the layout does not jump when the data arrives. */
+@Composable
+fun SkeletonList(modifier: Modifier = Modifier, rows: Int = 5) {
+    val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(
+        initialValue = 0.35f, targetValue = 0.8f,
+        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha",
+    )
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        repeat(rows) {
+            Box(
+                Modifier.fillMaxWidth().height(72.dp).alpha(alpha)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium),
+            )
+        }
+    }
+}
+
+/** Keeps forms and lists readable on wide screens: at most 640 dp, centered. */
+fun Modifier.readableWidth(): Modifier = this.widthIn(max = 640.dp)
+
+/** Connection to the PC, for the banner of the documents screen. */
+enum class Connection { Checking, Online, Offline, Demo }
+
+/** "No encuentro la PC": what to check, with the actions that fix it. */
+@Composable
+fun OfflineBanner(searching: Boolean, onFindAgain: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, modifier = modifier) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.CloudOff, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text("No encuentro la PC", style = MaterialTheme.typography.titleSmall)
+            }
+            Text(
+                "Enciende el backend (serve.ps1) y revisa que el celular esté en la misma Wi-Fi o en la red de la PC.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onFindAgain, enabled = !searching) { Text(if (searching) "Buscando…" else "Buscar de nuevo") }
+                TextButton(onClick = onSettings) { Text("Ajustes") }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SinapsiaTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}) {
+fun SinapsiaTopBar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+) {
     TopAppBar(
-        title = { Text(title, maxLines = 1) },
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás") }

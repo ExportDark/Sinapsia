@@ -7,7 +7,7 @@ import java.io.IOException
 /** A message in Spanish for the user, never a stack trace. */
 fun userMessage(error: Throwable): String = when (error) {
     is HttpException -> backendDetail(error) ?: "El servidor respondió con un error (HTTP ${error.code()})"
-    is IOException -> "Sin conexión con el servidor. Revisa la URL en Ajustes y que el backend esté encendido."
+    is IOException -> "Sin conexión con la PC. Revisa que el backend esté encendido (serve.ps1), que el celular y la PC estén en la misma red (o el celular en el punto de acceso de la PC), el firewall del puerto 8000 y la URL en Ajustes."
     else -> error.message ?: "Ocurrió un error inesperado"
 }
 

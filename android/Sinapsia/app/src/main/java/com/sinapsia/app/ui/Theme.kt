@@ -9,6 +9,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -17,8 +18,8 @@ import androidx.compose.ui.unit.sp
 /** One color per node type; Kotlin passes them to the graph (graph.html), so they live only here. */
 val NODE_COLORS = mapOf(
     "RULE" to Color(0xFF3F5FBF),
-    "CONDITION" to Color(0xFFD98A00),
-    "PROCESS" to Color(0xFF2E8B57),
+    "CONDITION" to Color(0xFFA65F00),
+    "PROCESS" to Color(0xFF277A4C),
     "EXCEPTION" to Color(0xFFC0392B),
     "ENTITY" to Color(0xFF7B5EA7),
     "DOCUMENT" to Color(0xFF6B6F80),
@@ -61,6 +62,9 @@ val STAGE_NAMES = mapOf(
 
 fun nodeColor(type: String): Color = NODE_COLORS[type] ?: Color.Gray
 
+/** Text color that stays readable on [color]: dark ink on light fills, white on dark ones (WCAG contrast). */
+fun onColorFor(color: Color): Color = if (color.luminance() > 0.179f) Color(0xFF1B1B21) else Color.White
+
 // Sober academic palette: indigo on cool grays (Material 3 tonal roles, light and dark).
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF3949AB),
@@ -87,6 +91,17 @@ private val LightScheme = lightColorScheme(
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
+    inverseSurface = Color(0xFF303036),
+    inverseOnSurface = Color(0xFFF2F0F7),
+    inversePrimary = Color(0xFFBAC3FF),
+    scrim = Color(0xFF000000),
+    surfaceDim = Color(0xFFDAD9E0),
+    surfaceBright = Color(0xFFFAF8FF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF4F2FA),
+    surfaceContainer = Color(0xFFEEEDF4),
+    surfaceContainerHigh = Color(0xFFE8E7EF),
+    surfaceContainerHighest = Color(0xFFE3E1E9),
 )
 
 private val DarkScheme = darkColorScheme(
@@ -114,6 +129,17 @@ private val DarkScheme = darkColorScheme(
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
+    inverseSurface = Color(0xFFE4E1E9),
+    inverseOnSurface = Color(0xFF303036),
+    inversePrimary = Color(0xFF3949AB),
+    scrim = Color(0xFF000000),
+    surfaceDim = Color(0xFF121318),
+    surfaceBright = Color(0xFF38393F),
+    surfaceContainerLowest = Color(0xFF0D0E13),
+    surfaceContainerLow = Color(0xFF1B1B21),
+    surfaceContainer = Color(0xFF1F1F25),
+    surfaceContainerHigh = Color(0xFF292A2F),
+    surfaceContainerHighest = Color(0xFF34343A),
 )
 
 private val SinapsiaTypography = Typography(
@@ -122,7 +148,11 @@ private val SinapsiaTypography = Typography(
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.1.sp),
     bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.2.sp),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, letterSpacing = 0.2.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp, letterSpacing = 0.3.sp),
     labelLarge = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
 )
 
 private val SinapsiaShapes = Shapes(

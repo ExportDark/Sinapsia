@@ -1,87 +1,254 @@
 <!DOCTYPE html>
-<!-- Graph screen (DECISIONS §11): Cytoscape.js packaged as a local asset, no CDN. Kotlin calls renderGraph(json)
-     with the answer of GET /graph; a tap on a node or edge goes back to Kotlin through the "Android" bridge. -->
+<!-- Graph screen (DECISIONS §11): Cytoscape.js packaged as a local asset, no CDN.
+     Kotlin calls setGraph() once with the answer of GET /graph; filters, search, selection and the impact view are
+     incremental calls that never rebuild the graph, so the layout and the zoom stay where the person left them.
+     Taps and the positions go back to Kotlin through the "Android" bridge. -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
-  html, body, #cy { margin: 0; width: 100%; height: 100%; }
-  #empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
-           font: 16px sans-serif; color: #777; text-align: center; padding: 24px; }
+  html, body, #cy { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 </style>
 <script src="cytoscape.min.js"></script>
 </head>
 <body>
 <div id="cy"></div>
-<div id="empty">Este documento todavía no tiene nodos.</div>
 <script>
-  // Colors and Spanish names of the types come from Kotlin (ui/Theme.kt), the only place that defines them.
+  // Colors, Spanish names and the theme come from Kotlin (ui/Theme.kt), the only place that defines them.
   var cy = null;
+  var T = null;
+  var touched = false;       // once the person moves the view, a resize no longer refits it
+  var viewportTimer = null;
 
-  // Below this zoom the labels cannot be read on a phone.
-  var MIN_READABLE_ZOOM = 0.75;
+  // Below this zoom even the hub labels cannot be read on a phone (the labels of the rest appear when zooming in).
+  var MIN_READABLE_ZOOM = 0.4;
   // A small graph is always shown whole, even with small labels: hiding some of a handful of nodes is worse.
-  var SMALL_GRAPH_NODES = 25;
+  var SMALL_GRAPH_NODES = 12;
+  // Level of detail: at low zoom only the hubs carry a label, edge labels appear when zoomed in.
+  var LABEL_ZOOM = 0.9, EDGE_LABEL_ZOOM = 1.3, HUB_DEGREE = 3;
+
+  function bridge(name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (window.Android && window.Android[name]) { window.Android[name].apply(window.Android, args); }
+  }
+
+  function set(list) { var s = {}; (list || []).forEach(function (x) { s[x] = true; }); return s; }
+
+  function nodeSize(n) { return 22 + Math.min(n.degree(false) * 3, 22); }
+  function confidence(e) { return e.data("confidence") || 0; }
+  function edgeColor(e) { return T.edges[e.data("status")] || T.edges.PROPOSED; }
+
+  function buildStyle() {
+    return [
+      { selector: "node", style: {
+          "background-color": function (n) { return T.nodes[n.data("type")] || "#999999"; },
+          "label": "", "color": T.text, "font-size": 11, "text-wrap": "wrap", "text-max-width": 120,
+          "text-valign": "bottom", "text-margin-y": 4,
+          "text-background-color": T.background, "text-background-opacity": 0.75, "text-background-padding": 2,
+          "width": nodeSize, "height": nodeSize, "border-width": 0, "border-color": T.accent } },
+      { selector: "node.lbl", style: { "label": "data(label)" } },
+      { selector: "node:selected", style: { "border-width": 4, "label": "data(label)" } },
+      { selector: "node.match", style: { "border-width": 4, "label": "data(label)" } },
+      { selector: "edge", style: {
+          "curve-style": "bezier", "target-arrow-shape": "triangle",
+          // a surer relation is drawn thicker and stronger
+          "width": function (e) { return 1.5 + confidence(e) * 2.5; },
+          "opacity": function (e) { return 0.45 + 0.55 * confidence(e); },
+          "line-color": edgeColor, "target-arrow-color": edgeColor,
+          "label": "", "font-size": 8, "color": T.text, "text-rotation": "autorotate",
+          "text-background-color": T.background, "text-background-opacity": 0.8 } },
+      { selector: "edge.labeled, edge.hl, edge:selected", style: {
+          "label": function (e) { return T.names[e.data("type")] || e.data("type"); } } },
+      { selector: "edge[status = 'PROPOSED']", style: { "line-style": "dashed" } },
+      { selector: "edge[status = 'ACCEPTED']", style: { "width": function (e) { return 3 + confidence(e) * 1.5; } } },
+      { selector: "edge[status = 'REJECTED']", style: { "opacity": 0.3 } },
+      { selector: "edge:selected", style: { "width": 5, "opacity": 1 } },
+      { selector: ".faded", style: { "opacity": 0.12 } },
+      { selector: "node.reach1", style: { "border-width": 5, "border-color": T.accent } },
+      { selector: "node.reach2", style: { "border-width": 3, "border-color": T.accent } },
+      { selector: "node.reach3", style: { "border-width": 2, "border-color": T.accent } },
+      { selector: "node.root", style: { "border-width": 6, "border-color": T.text } },
+      { selector: ".hidden", style: { "display": "none" } }
+    ];
+  }
 
   // Fit the whole graph; if that leaves the labels too small (a real document has dozens of nodes), zoom to a
   // readable level centered on the most connected node. Pinch and drag to see the rest.
   function fitReadable() {
     if (!cy || cy.nodes().length === 0) { return; }
-    cy.fit(undefined, 30);
-    if (cy.nodes().length <= SMALL_GRAPH_NODES || cy.zoom() >= MIN_READABLE_ZOOM) { return; }
-    var hub = cy.nodes().max(function (n) { return n.degree(false); }).ele;
+    var visible = cy.nodes().not(".hidden");
+    cy.fit(visible.length ? visible : undefined, 30);
+    if (visible.length <= SMALL_GRAPH_NODES || cy.zoom() >= MIN_READABLE_ZOOM) { return; }
+    var hub = visible.max(function (n) { return n.degree(false); }).ele;
     cy.zoom(MIN_READABLE_ZOOM);
     cy.center(hub);
   }
 
-  // The WebView can get its final size after the first render: keep the graph fitted to the view.
-  window.addEventListener("resize", function () { if (cy) { cy.resize(); fitReadable(); } });
-
-  function bridge(name, id) {
-    if (window.Android && window.Android[name]) { window.Android[name](id); }
+  // The same ids always get the same starting place, so the same graph always settles in the same layout.
+  function seedPosition(i) {
+    var angle = i * 2.399963, radius = 40 * Math.sqrt(i + 1);
+    return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
   }
 
-  // The WebView is opaque (a transparent WebView is not drawn on some devices): Kotlin passes the theme background.
-  function renderGraph(json, dark, background, styleJson) {
-    document.body.style.background = background;
-    var look = JSON.parse(styleJson);
-    var COLORS = look.nodes, EDGE = look.edges, NAMES = look.names;
-    var data = JSON.parse(json);
-    var elements = data.elements || { nodes: [], edges: [] };
-    document.getElementById("empty").style.display = elements.nodes.length ? "none" : "flex";
-    var text = dark ? "#EEEEEE" : "#222222";
-    if (cy) { cy.destroy(); }
-    cy = cytoscape({
-      container: document.getElementById("cy"),
-      elements: elements,
-      style: [
-        { selector: "node", style: {
-            "background-color": function (n) { return COLORS[n.data("type")] || "#999999"; },
-            "label": "data(label)", "color": text, "font-size": 11, "text-wrap": "wrap", "text-max-width": 120,
-            "text-valign": "bottom", "text-margin-y": 4,
-            // the more connected a node, the bigger it is
-            "width": function (n) { return 22 + Math.min(n.degree(false) * 3, 22); },
-            "height": function (n) { return 22 + Math.min(n.degree(false) * 3, 22); } } },
-        { selector: "node:selected", style: { "border-width": 4, "border-color": "#FFC107" } },
-        { selector: "edge", style: {
-            "curve-style": "bezier", "target-arrow-shape": "triangle", "width": 2,
-            "line-color": EDGE.PROPOSED, "target-arrow-color": EDGE.PROPOSED,
-            "label": function (e) { return NAMES[e.data("type")] || e.data("type"); }, "font-size": 8, "color": text, "text-rotation": "autorotate",
-            "text-background-color": background, "text-background-opacity": 0.7 } },
-        { selector: "edge[status = 'PROPOSED']", style: { "line-style": "dashed" } },
-        { selector: "edge[status = 'ACCEPTED']", style: { "line-color": EDGE.ACCEPTED, "target-arrow-color": EDGE.ACCEPTED, "width": 3 } },
-        { selector: "edge[status = 'REJECTED']", style: { "line-color": EDGE.REJECTED, "target-arrow-color": EDGE.REJECTED, "opacity": 0.35 } }
-      ]
+  function reportPositions() {
+    if (!cy) { return; }
+    var p = {};
+    cy.nodes().forEach(function (n) { var q = n.position(); p[n.id()] = { x: q.x, y: q.y }; });
+    bridge("onLayoutDone", JSON.stringify(p));
+  }
+
+  function reportViewport() {
+    if (!cy) { return; }
+    bridge("onViewport", JSON.stringify({ zoom: cy.zoom(), pan: cy.pan() }));
+  }
+
+  function updateLod() {
+    if (!cy) { return; }
+    var z = cy.zoom();
+    cy.batch(function () {
+      cy.nodes().forEach(function (n) { n.toggleClass("lbl", z >= LABEL_ZOOM || n.degree(false) >= HUB_DEGREE); });
+      cy.edges().toggleClass("labeled", z >= EDGE_LABEL_ZOOM);
     });
-    // The layout animates when it settles; the view is fitted once the nodes are in place.
-    cy.one("layoutstop", fitReadable);
-    cy.layout({ name: "cose", animate: "end", animationDuration: 500, nodeDimensionsIncludeLabels: true,
-                nodeRepulsion: 400000, idealEdgeLength: 110, nodeOverlap: 40, componentSpacing: 80, gravity: 0.5,
-                padding: 30 }).run();
-    cy.on("tap", "node", function (e) { bridge("onNodeTap", e.target.id()); });
-    cy.on("tap", "edge", function (e) { bridge("onEdgeTap", e.target.id()); });
   }
+
+  function clearSelection() {
+    if (!cy) { return; }
+    cy.elements().unselect();
+    cy.elements().removeClass("faded hl root reach1 reach2 reach3");
+  }
+
+  function selectNode(id) {
+    clearSelection();
+    var n = cy.getElementById(id);
+    if (!n.length) { return; }
+    n.select();
+    cy.elements().addClass("faded");
+    var around = n.closedNeighborhood();
+    around.removeClass("faded");
+    around.edges().addClass("hl");
+  }
+
+  function selectEdge(id) {
+    clearSelection();
+    var e = cy.getElementById(id);
+    if (e.length) { e.select(); }
+  }
+
+  // Kotlin passes {nodeId: distance} for what depends on a node or what it affects (GET /nodes/{id}/impact).
+  function highlightImpact(rootId, mapJson) {
+    if (!cy) { return; }
+    clearSelection();
+    var m = JSON.parse(mapJson);
+    cy.elements().addClass("faded");
+    var root = cy.getElementById(rootId);
+    root.removeClass("faded").addClass("root");
+    Object.keys(m).forEach(function (id) {
+      var n = cy.getElementById(id);
+      if (n.length) { n.removeClass("faded").addClass("reach" + Math.min(m[id], 3)); }
+    });
+    var lit = cy.nodes().not(".faded");
+    lit.edgesWith(lit).removeClass("faded").addClass("hl");
+    cy.animate({ fit: { eles: lit, padding: 60 }, duration: 300 });
+  }
+
+  // Filters hide elements; nothing is rebuilt, so the layout stays. A node with no visible link is hidden too
+  // (the actors and the steps that only had INVOLVES links, when actors are off).
+  function applyFilters(json) {
+    if (!cy) { return; }
+    var f = JSON.parse(json);
+    var hiddenTypes = set(f.hiddenTypes), hiddenStatuses = set(f.hiddenStatuses), hiddenDocs = set(f.hiddenDocs);
+    cy.batch(function () {
+      cy.edges().forEach(function (e) {
+        var d = e.data();
+        e.toggleClass("hidden", (!f.showActors && d.type === "INVOLVES") || !!hiddenStatuses[d.status] || d.confidence < f.minConfidence);
+      });
+      var linked = {};
+      cy.edges().not(".hidden").forEach(function (e) { linked[e.data("source")] = true; linked[e.data("target")] = true; });
+      cy.nodes().forEach(function (n) {
+        var d = n.data();
+        var docs = d.document_ids || [];
+        var byDoc = docs.length > 0 && docs.every(function (id) { return hiddenDocs[id]; });
+        var orphan = !linked[d.id] && (!f.showActors || n.degree(false) > 0);
+        n.toggleClass("hidden", !!hiddenTypes[d.type] || byDoc || orphan);
+      });
+    });
+    var nodes = cy.nodes().not(".hidden");
+    var edges = cy.edges().not(".hidden").filter(function (e) { return e.source().visible() && e.target().visible(); });
+    bridge("onVisible", nodes.length, edges.length);
+    updateLod();
+    if (!touched) { fitReadable(); }
+  }
+
+  function search(q) {
+    if (!cy) { return; }
+    q = (q || "").trim().toLowerCase();
+    cy.nodes().removeClass("match");
+    if (!q) { bridge("onSearch", 0); return; }
+    var found = cy.nodes().not(".hidden").filter(function (n) { return String(n.data("label")).toLowerCase().indexOf(q) >= 0; });
+    found.addClass("match");
+    bridge("onSearch", found.length);
+    if (found.length === 1) {
+      cy.animate({ center: { eles: found }, zoom: Math.max(cy.zoom(), 1.1), duration: 300 });
+    } else if (found.length > 1) {
+      cy.animate({ fit: { eles: found, padding: 70 }, duration: 300 });
+    }
+  }
+
+  function zoomBy(factor) {
+    if (!cy) { return; }
+    var level = Math.min(Math.max(cy.zoom() * factor, cy.minZoom()), cy.maxZoom());
+    cy.animate({ zoom: { level: level, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }, duration: 150 });
+  }
+
+  // "Ver todo el grafo": the whole graph in view, however small it gets (zoom in to read the labels).
+  function fit() {
+    if (!cy) { return; }
+    touched = false;
+    var visible = cy.nodes().not(".hidden");
+    cy.animate({ fit: { eles: visible.length ? visible : cy.elements(), padding: 30 }, duration: 250 });
+  }
+
+  function setGraph(json, positionsJson, viewportJson, themeJson) {
+    T = JSON.parse(themeJson);
+    document.body.style.background = T.background;
+    var elements = JSON.parse(json).elements || { nodes: [], edges: [] };
+    var saved = positionsJson ? JSON.parse(positionsJson) : null;
+    var restored = !!saved && elements.nodes.length > 0 && elements.nodes.every(function (n) { return saved[n.data.id]; });
+    var viewport = restored && viewportJson ? JSON.parse(viewportJson) : null;
+    var nodes = elements.nodes.slice().sort(function (a, b) { return a.data.id < b.data.id ? -1 : 1; })
+      .map(function (n, i) { return { data: n.data, position: restored ? saved[n.data.id] : seedPosition(i) }; });
+    if (cy) { cy.destroy(); }
+    touched = !!viewport;
+    // layout "preset" on purpose: without it Cytoscape runs its default grid layout at creation and throws away the
+    // positions given to the nodes (the saved ones, when coming back from another screen).
+    cy = cytoscape({ container: document.getElementById("cy"), elements: { nodes: nodes, edges: elements.edges },
+                     layout: { name: "preset" }, style: buildStyle(), minZoom: 0.15, maxZoom: 3 });
+    cy.on("tap", "node", function (e) { selectNode(e.target.id()); bridge("onNodeTap", e.target.id()); });
+    cy.on("tap", "edge", function (e) { selectEdge(e.target.id()); bridge("onEdgeTap", e.target.id()); });
+    cy.on("tap", function (e) { if (e.target === cy) { clearSelection(); bridge("onBackgroundTap"); } });
+    cy.on("vmousedown", function () { touched = true; });
+    cy.on("zoom", updateLod);
+    cy.on("dragfree", reportPositions);
+    cy.on("viewport", function () {
+      clearTimeout(viewportTimer);
+      viewportTimer = setTimeout(reportViewport, 300);
+    });
+    if (restored) {
+      cy.layout({ name: "preset" }).run();
+      if (viewport) { cy.zoom(viewport.zoom); cy.pan(viewport.pan); } else { fitReadable(); }
+    } else {
+      cy.layout({ name: "cose", animate: false, randomize: false, nodeDimensionsIncludeLabels: true,
+                  nodeRepulsion: 400000, idealEdgeLength: 110, nodeOverlap: 40, componentSpacing: 80, gravity: 0.5,
+                  padding: 30 }).run();
+      fitReadable();
+      reportPositions();
+    }
+    updateLod();
+  }
+
+  // The WebView can get its final size after the first render: keep a graph nobody touched fitted to the view.
+  window.addEventListener("resize", function () { if (cy) { cy.resize(); if (!touched) { fitReadable(); } } });
 </script>
 </body>
 </html>

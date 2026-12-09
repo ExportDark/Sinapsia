@@ -11,11 +11,14 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
     private val docId = "demo-residencia"
     private val title = "TecNM cap. 12 Residencia Profesional"
     private val documents = mutableListOf(
-        DocumentSummary(docId, title, "pdf", 24, "2026-12-01T10:30:00Z", "done"),
+        DocumentSummary(docId, title, "pdf", 24, "2026-12-01T10:30:00Z", "done", "demo-job-ok", null, 7, 6),
         // a failed upload, to try "Reintentar" without a backend
-        DocumentSummary("demo-biblioteca", "Reglamento de la biblioteca", "text", 1, "2026-12-02T09:00:00Z", "error"),
+        DocumentSummary("demo-biblioteca", "Reglamento de la biblioteca", "text", 1, "2026-12-02T09:00:00Z", "error", "demo-job-error", "Gemini no respondió después de varios intentos", null, null),
     )
-    private val jobs = mutableMapOf<String, JobOut>()
+    private val jobs = mutableMapOf(
+        "demo-job-ok" to JobOut("demo-job-ok", docId, "done", "saving", 100, null),
+        "demo-job-error" to JobOut("demo-job-error", "demo-biblioteca", "error", "extracting_knowledge", 62, "Gemini no respondió después de varios intentos"),
+    )
 
     private data class N(val id: String, val type: String, val name: String, val description: String, val attrs: Map<String, Any?>, val page: Int, val quote: String)
     private data class R(val id: String, val source: String, val type: String, val target: String, val explanation: String, val confidence: Double, val page: Int, val quote: String, var status: String = "PROPOSED")
@@ -55,14 +58,14 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
     override suspend fun uploadPdf(fileName: String, bytes: ByteArray, title: String?): Accepted {
         delay(latencyMs)
         val accepted = newJob()
-        documents.add(0, DocumentSummary(accepted.document_id, title?.ifBlank { null } ?: fileName.removeSuffix(".pdf"), "pdf", 1, "2026-12-03T12:00:00Z", "pending"))
+        documents.add(0, DocumentSummary(accepted.document_id, title?.ifBlank { null } ?: fileName.removeSuffix(".pdf"), "pdf", 1, "2026-12-03T12:00:00Z", "pending", accepted.job_id))
         return accepted
     }
 
     override suspend fun uploadText(title: String?, text: String): Accepted {
         delay(latencyMs)
         val accepted = newJob()
-        documents.add(0, DocumentSummary(accepted.document_id, title?.ifBlank { null } ?: "Texto pegado", "text", 1, "2026-12-03T12:00:00Z", "pending"))
+        documents.add(0, DocumentSummary(accepted.document_id, title?.ifBlank { null } ?: "Texto pegado", "text", 1, "2026-12-03T12:00:00Z", "pending", accepted.job_id))
         return accepted
     }
 
@@ -88,8 +91,9 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
     override suspend fun retryDocument(id: String): Accepted {
         delay(latencyMs)
         val i = requireIdle(id)
-        documents[i] = documents[i].copy(job_status = "pending")
-        return newJob(id)
+        val accepted = newJob(id)
+        documents[i] = documents[i].copy(job_status = "pending", job_id = accepted.job_id, job_error = null)
+        return accepted
     }
 
     override suspend fun deleteDocument(id: String) {
@@ -101,14 +105,20 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
         delay(latencyMs)
         val job = jobs[id] ?: error("El job no existe")
         val stages = listOf("extracting", "segmenting", "embedding", "classifying", "extracting_knowledge", "linking", "saving")
-        val next = if (job.progress >= 100) job else {
+        val next = if (job.finished) job else {
             val progress = minOf(job.progress + 15, 100)
             val stage = stages[minOf(progress * stages.size / 101, stages.size - 1)]
             job.copy(status = if (progress == 100) "done" else "processing", stage = stage, progress = progress)
         }
         jobs[id] = next
         val i = documents.indexOfFirst { it.id == next.document_id }
-        if (i >= 0) documents[i] = documents[i].copy(job_status = next.status)
+        if (i >= 0) {
+            documents[i] = documents[i].copy(
+                job_status = next.status,
+                nodes = if (next.status == "done") nodes.size else null,
+                relations = if (next.status == "done") relations.size else null,
+            )
+        }
         return next
     }
 
@@ -132,6 +142,37 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
             NodeRelationOut(r.id, r.type, if (out) "out" else "in", other.id, other.name, r.status)
         }
         return NodeOut(n.id, n.type, n.name, n.description, n.attrs, emptyList(), listOf(evidence(n.page, n.quote)), rels)
+    }
+
+    override suspend fun impact(nodeId: String, depth: Int, direction: String): ImpactOut {
+        delay(latencyMs)
+        if (nodes.none { it.id == nodeId }) error("El nodo no existe")
+        fun walk(incoming: Boolean): List<ReachedOut> {
+            val seen = mutableSetOf(nodeId)
+            val found = mutableListOf<ReachedOut>()
+            var frontier = listOf(listOf(nodeId))
+            for (distance in 1..depth.coerceIn(1, 5)) {
+                val next = mutableListOf<List<String>>()
+                for (path in frontier) {
+                    val edges = relations.filter { it.status != "REJECTED" && (if (incoming) it.target else it.source) == path.last() }
+                        .sortedWith(compareBy({ if (incoming) it.source else it.target }, { it.type }))
+                    for (r in edges) {
+                        val other = if (incoming) r.source else r.target
+                        if (!seen.add(other)) continue
+                        val n = nodes.first { it.id == other }
+                        found += ReachedOut(n.id, n.name, n.type, distance, path + other, r.type)
+                        next += listOf(path + other)
+                    }
+                }
+                frontier = next
+            }
+            return found
+        }
+        return ImpactOut(
+            nodeId, depth,
+            if (direction == "dependents" || direction == "both") walk(true) else emptyList(),
+            if (direction == "affected" || direction == "both") walk(false) else emptyList(),
+        )
     }
 
     override suspend fun relation(id: String): RelationOut {

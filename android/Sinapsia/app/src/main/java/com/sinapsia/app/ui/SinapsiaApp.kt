@@ -1,92 +1,232 @@
 package com.sinapsia.app.ui
 
+import android.net.ConnectivityManager
+import android.net.Network
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.navArgument
 import com.sinapsia.app.AppContainer
+import com.sinapsia.app.data.AppMode
+import com.sinapsia.app.data.ServerDiscovery
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-/** Screens of DECISIONS §11: Documentos, Procesamiento, Grafo, Detalle, Preguntas (+ Ajustes). */
+private class Tab(val route: String, val label: String, val icon: ImageVector, val matches: (NavBackStackEntry) -> Boolean)
+
+private val TABS = listOf(
+    Tab("documents", "Documentos", Icons.Filled.Description) { it.destination.route == "documents" },
+    Tab("graph", "Grafo", Icons.Filled.AccountTree) {
+        it.destination.route?.startsWith("graph") == true && it.arguments?.getString("documentId") == null
+    },
+    Tab("ask", "Preguntas", Icons.AutoMirrored.Filled.Chat) {
+        it.destination.route?.startsWith("ask") == true && it.arguments?.getString("documentId") == null
+    },
+    Tab("settings", "Ajustes", Icons.Filled.Settings) { it.destination.route == "settings" },
+)
+
+/** Screens of DECISIONS §10: Documentos, Procesamiento, Grafo, Detalle, Preguntas, Revisión (+ Ajustes). */
 @Composable
 fun SinapsiaApp(container: AppContainer) {
     val nav = rememberNavController()
-    var settingsVersion by remember { mutableIntStateOf(0) } // a new repository after saving the settings
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var settingsVersion by rememberSaveable { mutableIntStateOf(0) } // a new repository after saving the settings
     val repository = remember(settingsVersion) { container.repository() }
+    val serverMode = container.settings.mode == AppMode.SERVER
+    val discovery = remember { ServerDiscovery(context) }
 
-    NavHost(nav, startDestination = "documents") {
-        composable("documents") {
-            DocumentsScreen(
-                repository = repository,
-                demoMode = container.settings.demoMode,
-                onOpenDocument = { nav.navigate("graph?documentId=${it.id}") },
-                onJobStarted = { nav.navigate("job/${it.job_id}") },
-                onAsk = { nav.navigate("ask") },
-                onSettings = { nav.navigate("settings") },
-            )
+    // Is the backend on the PC answering? Checked again when the network changes.
+    var recheck by remember { mutableIntStateOf(0) }
+    var searchingServer by remember { mutableStateOf(false) }
+    DisposableEffect(serverMode) {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { recheck++ }
+            override fun onLost(network: Network) { recheck++ }
         }
-        composable("job/{jobId}") { entry ->
-            ProcessingScreen(
-                repository = repository,
-                jobId = entry.arguments?.getString("jobId")!!,
-                onDone = { docId -> nav.navigate("graph?documentId=$docId") { popUpTo("documents") } },
-                onBack = { nav.popBackStack("documents", inclusive = false) },
-            )
+        if (serverMode) runCatching { manager.registerDefaultNetworkCallback(callback) }
+        onDispose { runCatching { manager.unregisterNetworkCallback(callback) } }
+    }
+    val connection by produceState(Connection.Checking, serverMode, settingsVersion, recheck) {
+        if (!serverMode) {
+            value = Connection.Demo
+            return@produceState
         }
-        composable(
-            "graph?documentId={documentId}",
-            arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
-        ) { entry ->
-            GraphScreen(
-                repository = repository,
-                documentId = entry.arguments?.getString("documentId"),
-                onNode = { nav.navigate("node/$it") },
-                onRelation = { nav.navigate("relation/$it") },
-                onAsk = { docId -> nav.navigate(if (docId != null) "ask?documentId=$docId" else "ask") },
-                onBack = { nav.popBackStack() },
-            )
+        while (true) {
+            val up = discovery.isReachable(container.settings.baseUrl)
+            value = if (up) Connection.Online else Connection.Offline
+            delay(if (up) 20_000 else 5_000)
         }
-        composable("node/{nodeId}") { entry ->
-            NodeScreen(
-                repository = repository,
-                nodeId = entry.arguments?.getString("nodeId")!!,
-                onRelation = { nav.navigate("relation/$it") },
-                onNode = { nav.navigate("node/$it") },
-                onBack = { nav.popBackStack() },
-            )
-        }
-        composable("relation/{relationId}") { entry ->
-            RelationScreen(
-                repository = repository,
-                relationId = entry.arguments?.getString("relationId")!!,
-                onNode = { nav.navigate("node/$it") },
-                onBack = { nav.popBackStack() },
-            )
-        }
-        composable(
-            "ask?documentId={documentId}",
-            arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
-        ) { entry ->
-            AskScreen(
-                repository = repository,
-                documentId = entry.arguments?.getString("documentId"),
-                onBack = { nav.popBackStack() },
-            )
-        }
-        composable("settings") {
-            SettingsScreen(
-                settings = container.settings,
-                onSaved = {
-                    settingsVersion++
-                    nav.popBackStack()
-                },
-                onBack = { nav.popBackStack() },
-            )
+    }
+
+    fun openTab(tab: Tab) = nav.navigate(tab.route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
+    val entry by nav.currentBackStackEntryAsState()
+    val currentTab = entry?.let { e -> TABS.firstOrNull { it.matches(e) } }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (currentTab != null) {
+                NavigationBar {
+                    TABS.forEach { tab ->
+                        NavigationBarItem(
+                            selected = tab == currentTab,
+                            onClick = { if (tab != currentTab) openTab(tab) },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { inner ->
+        val barOnly = PaddingValues(bottom = inner.calculateBottomPadding())
+        NavHost(
+            nav,
+            startDestination = "documents",
+            modifier = Modifier.padding(barOnly).consumeWindowInsets(barOnly),
+        ) {
+            composable("documents") {
+                DocumentsScreen(
+                    repository = repository,
+                    demoMode = container.settings.mode == AppMode.DEMO,
+                    connection = connection,
+                    searchingServer = searchingServer,
+                    onFindServer = {
+                        searchingServer = true
+                        scope.launch {
+                            val found = discovery.find(container.settings.baseUrl)
+                            if (found != null) {
+                                container.settings.baseUrl = found.trimEnd('/')
+                                settingsVersion++
+                            }
+                            recheck++
+                            searchingServer = false
+                        }
+                    },
+                    onOpenGraph = { nav.navigate("graph?documentId=${it.id}") },
+                    onOpenJob = { nav.navigate("job/$it") },
+                    onJobStarted = { nav.navigate("job/${it.job_id}") },
+                    onSettings = { openTab(TABS.last()) },
+                )
+            }
+            composable("job/{jobId}") { e ->
+                ProcessingScreen(
+                    repository = repository,
+                    jobId = e.arguments?.getString("jobId")!!,
+                    showGeminiHint = container.settings.mode == AppMode.SERVER,
+                    onDone = { docId -> nav.navigate("graph?documentId=$docId") { popUpTo("documents") } },
+                    onRetried = { accepted -> nav.navigate("job/${accepted.job_id}") { popUpTo("job/{jobId}") { inclusive = true } } },
+                    onSettings = { openTab(TABS.last()) },
+                    onBack = { nav.popBackStack("documents", inclusive = false) },
+                )
+            }
+            composable(
+                "graph?documentId={documentId}",
+                arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
+            ) { e ->
+                val documentId = e.arguments?.getString("documentId")
+                GraphScreen(
+                    repository = repository,
+                    documentId = documentId,
+                    onNode = { nav.navigate("node/$it") { launchSingleTop = true } },
+                    onRelation = { nav.navigate("relation/$it") { launchSingleTop = true } },
+                    onAsk = { docId -> nav.navigate(if (docId != null) "ask?documentId=$docId" else "ask") },
+                    onReview = { docId -> nav.navigate(if (docId != null) "review?documentId=$docId" else "review") },
+                    onBack = if (documentId != null) ({ nav.popBackStack() }) else null,
+                )
+            }
+            composable("node/{nodeId}") { e ->
+                NodeScreen(
+                    repository = repository,
+                    nodeId = e.arguments?.getString("nodeId")!!,
+                    onRelation = { nav.navigate("relation/$it") { launchSingleTop = true } },
+                    onNode = { nav.navigate("node/$it") { launchSingleTop = true } },
+                    onBack = { nav.popBackStack() },
+                )
+            }
+            composable("relation/{relationId}") { e ->
+                RelationScreen(
+                    repository = repository,
+                    relationId = e.arguments?.getString("relationId")!!,
+                    onNode = { nav.navigate("node/$it") { launchSingleTop = true } },
+                    onBack = { nav.popBackStack() },
+                )
+            }
+            composable(
+                "review?documentId={documentId}",
+                arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
+            ) { e ->
+                ReviewScreen(
+                    repository = repository,
+                    documentId = e.arguments?.getString("documentId"),
+                    onRelation = { nav.navigate("relation/$it") { launchSingleTop = true } },
+                    onBack = { nav.popBackStack() },
+                )
+            }
+            composable(
+                "ask?documentId={documentId}",
+                arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
+            ) { e ->
+                val documentId = e.arguments?.getString("documentId")
+                AskScreen(
+                    repository = repository,
+                    chats = container.chats,
+                    documentId = documentId,
+                    onNode = { nav.navigate("node/$it") { launchSingleTop = true } },
+                    onOpenDocument = { nav.navigate("graph?documentId=$it") },
+                    onSettings = { openTab(TABS.last()) },
+                    onBack = if (documentId != null) ({ nav.popBackStack() }) else null,
+                )
+            }
+            composable("settings") {
+                SettingsScreen(
+                    settings = container.settings,
+                    connection = connection,
+                    onSaved = {
+                        settingsVersion++
+                        recheck++
+                    },
+                    onBack = null,
+                )
+            }
         }
     }
 }

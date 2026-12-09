@@ -13,6 +13,10 @@ data class DocumentSummary(
     val page_count: Int,
     val created_at: String,
     val job_status: String?,
+    val job_id: String? = null, // the latest job: reopens its progress
+    val job_error: String? = null,
+    val nodes: Int? = null,
+    val relations: Int? = null,
 )
 
 data class DocumentStats(
@@ -22,6 +26,9 @@ data class DocumentStats(
     val nodes: Int?,
     val relations: Int?,
     val relations_dropped_bad_quote: Int?,
+    val noise: Int? = null,
+    val filter: Map<String, Any?>? = null, // free-form counts of the classifier filter
+    val knowledge: Map<String, Any?>? = null, // engine counters and LLM usage
 )
 
 data class DocumentDetail(
@@ -125,3 +132,14 @@ data class AskOut(
     val nodes: List<String>,
     val has_evidence: Boolean,
 )
+
+data class ReachedOut(
+    val id: String,
+    val name: String,
+    val type: String,
+    val distance: Int,
+    val path: List<String>,
+    val relation_type: String,
+)
+
+data class ImpactOut(val node_id: String, val depth: Int, val dependents: List<ReachedOut>, val affected: List<ReachedOut>)

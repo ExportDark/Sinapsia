@@ -40,6 +40,7 @@ class RemoteRepository(baseUrl: String) : SinapsiaRepository {
     override suspend fun job(id: String) = api.job(id)
     override suspend fun graph(documentId: String?) = api.graph(documentId)
     override suspend fun node(id: String) = api.node(id)
+    override suspend fun impact(nodeId: String, depth: Int, direction: String) = api.impact(nodeId, depth, direction)
     override suspend fun relation(id: String) = api.relation(id)
     override suspend fun setRelationStatus(id: String, status: String) = api.setRelationStatus(id, StatusIn(status))
     override suspend fun ask(question: String, documentId: String?) = api.ask(AskIn(question, documentId))

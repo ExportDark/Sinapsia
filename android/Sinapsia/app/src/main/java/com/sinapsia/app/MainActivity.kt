@@ -11,7 +11,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val container = AppContainer(this)
+        val container = (application as SinapsiaApplication).container
         setContent { SinapsiaTheme { SinapsiaApp(container) } }
     }
 }

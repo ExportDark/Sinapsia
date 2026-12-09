@@ -66,3 +66,29 @@ class DataTest {
         assertTrue(runCatching { repo.retryDocument(failed.id) }.isFailure)
     }
 }
+
+class DiscoveryTest {
+    @Test
+    fun subnetSweepSkipsThePhoneAndCoversTheRest() {
+        val hosts = subnetHosts("192.168.1.45")
+        assertEquals(253, hosts.size)
+        assertFalse("192.168.1.45" in hosts)
+        assertTrue("192.168.1.70" in hosts)
+        assertTrue(subnetHosts(null).isEmpty())
+        assertTrue(subnetHosts("fe80::1").isEmpty())
+    }
+
+    @Test
+    fun priorityHostsStartWithTheSavedUrlThenTheGateway() {
+        assertEquals(listOf(null, "192.168.1.1", "10.0.2.2", HOTSPOT_PC_HOST), priorityHosts("192.168.1.1"))
+        assertEquals(listOf(null, "10.0.2.2", HOTSPOT_PC_HOST), priorityHosts(null))
+        assertEquals(listOf(null, "10.0.2.2", HOTSPOT_PC_HOST), priorityHosts("10.0.2.2"))
+    }
+
+    @Test
+    fun onlyTheSinapsiaHealthAnswerCounts() {
+        assertTrue(looksLikeSinapsia("""{"status":"ok","version":"0.1.0","llm_configured":false}"""))
+        assertFalse(looksLikeSinapsia("""{"status":"ok"}"""))
+        assertFalse(looksLikeSinapsia("<html>router login</html>"))
+    }
+}

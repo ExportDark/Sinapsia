@@ -43,6 +43,9 @@ interface SinapsiaApi {
     @GET("nodes/{id}")
     suspend fun node(@Path("id") id: String): NodeOut
 
+    @GET("nodes/{id}/impact")
+    suspend fun impact(@Path("id") id: String, @Query("depth") depth: Int, @Query("direction") direction: String): ImpactOut
+
     @GET("relations/{id}")
     suspend fun relation(@Path("id") id: String): RelationOut
 
