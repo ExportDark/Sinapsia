@@ -204,6 +204,10 @@ class DocumentSummary(BaseModel):
     page_count: int
     created_at: datetime
     job_status: str | None  # status of the latest job
+    job_id: str | None = None  # the latest job, so the app can reopen its progress
+    job_error: str | None = None
+    nodes: int | None = None  # from the document stats (None until processed)
+    relations: int | None = None
 
 
 class DocumentStats(BaseModel):
@@ -213,6 +217,9 @@ class DocumentStats(BaseModel):
     nodes: int | None = None
     relations: int | None = None
     relations_dropped_bad_quote: int | None = None
+    noise: int | None = None
+    filter: dict | None = None  # classifier filter counts (predicted per class, chunks skipped)
+    knowledge: dict | None = None  # engine counters and the LLM usage of the job
 
 
 class DocumentDetail(BaseModel):
@@ -231,22 +238,28 @@ def _utc(moment: datetime) -> datetime:
     return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment
 
 
-def _latest_jobs(session: Session) -> dict[str, str]:
-    latest: dict[str, str] = {}
+def _latest_job_rows(session: Session) -> dict[str, Job]:
+    latest: dict[str, Job] = {}
     for job in session.scalars(select(Job).order_by(Job.created_at)):
-        latest[job.document_id] = job.status  # later jobs overwrite earlier ones
+        latest[job.document_id] = job  # later jobs overwrite earlier ones
     return latest
+
+
+def _latest_jobs(session: Session) -> dict[str, str]:
+    return {document_id: job.status for document_id, job in _latest_job_rows(session).items()}
 
 
 @router.get("/documents", response_model=list[DocumentSummary])
 def list_documents(factory: sessionmaker[Session] = Depends(get_session_factory)) -> list[DocumentSummary]:
     with factory() as session:
-        jobs = _latest_jobs(session)
+        jobs = _latest_job_rows(session)
         docs = session.scalars(select(Document).order_by(Document.created_at.desc()))
         return [
             DocumentSummary(
                 id=d.id, title=d.title, source_type=d.source_type, page_count=d.page_count,
-                created_at=_utc(d.created_at), job_status=jobs.get(d.id),
+                created_at=_utc(d.created_at), job_status=job.status if (job := jobs.get(d.id)) else None,
+                job_id=job.id if job else None, job_error=job.error if job and job.status == "error" else None,
+                nodes=(d.stats or {}).get("nodes"), relations=(d.stats or {}).get("relations"),
             )
             for d in docs
         ]  # fmt: skip

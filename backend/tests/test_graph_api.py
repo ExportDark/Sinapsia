@@ -61,6 +61,8 @@ def test_a_relation_is_accepted_or_rejected_by_a_person(env) -> None:
     assert accepted.status_code == 200 and accepted.json()["status"] == "ACCEPTED"
     assert client.get("/graph").json()["elements"]["edges"][0]["data"]["status"] == "ACCEPTED"
     assert client.patch(f"/relations/{rel_id}", json={"status": "REJECTED"}).json()["status"] == "REJECTED"
-    assert client.patch(f"/relations/{rel_id}", json={"status": "PROPOSED"}).status_code == 422
+    # a review can be undone: back to PROPOSED
+    assert client.patch(f"/relations/{rel_id}", json={"status": "PROPOSED"}).json()["status"] == "PROPOSED"
+    assert client.patch(f"/relations/{rel_id}", json={"status": "MAYBE"}).status_code == 422
     assert client.patch("/relations/nope", json={"status": "ACCEPTED"}).status_code == 404
     assert client.get("/relations/nope").status_code == 404

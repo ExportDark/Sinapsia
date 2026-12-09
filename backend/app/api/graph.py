@@ -64,7 +64,7 @@ class RelationOut(BaseModel):
 
 
 class StatusIn(BaseModel):
-    status: Literal["ACCEPTED", "REJECTED"]
+    status: Literal["PROPOSED", "ACCEPTED", "REJECTED"]
 
 
 def _evidences(session: Session, evidences: list[Evidence]) -> list[EvidenceOut]:
@@ -168,7 +168,7 @@ def get_relation(relation_id: str, factory: sessionmaker[Session] = Depends(get_
 def set_relation_status(
     relation_id: str, body: StatusIn, factory: sessionmaker[Session] = Depends(get_session_factory)
 ) -> RelationOut:
-    """A person accepts or rejects a PROPOSED relation (DECISIONS §6-§7)."""
+    """A person accepts or rejects a PROPOSED relation, or puts it back to PROPOSED (DECISIONS §6-§7)."""
     with factory() as session:
         relation = session.get(Relation, relation_id)
         if relation is None:

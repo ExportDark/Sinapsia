@@ -10,6 +10,7 @@ import random
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from functools import lru_cache
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -35,6 +36,12 @@ def next_quota_reset(now: datetime | None = None) -> datetime:
     return (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
+@lru_cache(maxsize=4)
+def _shared_client(api_key: str) -> Any:
+    """Building a genai client costs ~0.4 s; /ask makes a provider per question, so they share one client."""
+    return genai.Client(api_key=api_key)
+
+
 class GeminiProvider(LLMProvider):
     def __init__(
         self,
@@ -52,7 +59,7 @@ class GeminiProvider(LLMProvider):
         self.model = model
         self.rpm = max(rpm, 1)
         self.cache = cache
-        self._client = client or genai.Client(api_key=api_key)  # keep a reference: it closes on GC
+        self._client = client or _shared_client(api_key)  # the cache keeps the reference: a client closes on GC
         self._sleep = sleep
         self._clock = clock
         self._jitter = jitter

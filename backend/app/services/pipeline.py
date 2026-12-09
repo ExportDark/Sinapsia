@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.models import Chunk, Document, Evidence, Job, Node, Relation, Sentence
 from app.services.ai.knowledge.engine import ChunkContext, build_graph, remove_orphans
-from app.services.ai.knowledge.second_pass import run_condition_pass, run_second_pass
+from app.services.ai.knowledge.second_pass import run_condition_pass, run_second_pass, run_structure_pass
 from app.services.ai.llm.base import LLMError, LLMProvider
 from app.services.ai.llm.extraction import ChunkInput, extract_batch, make_batches
 from app.services.ingestion.service import classify_document, ingest_pdf, ingest_text, save_ingested
@@ -75,6 +75,15 @@ class Pipeline:
         from app.services.ai.rag.store import ChromaStore
 
         return ChromaStore(self.settings.chroma_dir)
+
+    def warm_up(self) -> None:
+        """Load what the first question needs (e5 takes ~12 s, Chroma ~1 s) before anyone asks it."""
+        from app.services.ai.embeddings.e5 import QUERY_PREFIX
+
+        self.embedder.embed(["warm up"], prefix=QUERY_PREFIX)
+        self.store.chunks.count()
+        if self.settings.llm_configured:
+            self.provider()
 
     def provider(self) -> LLMProvider:
         from app.services.ai.llm.gemini import GeminiProvider
@@ -219,12 +228,14 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     _set(session, job, "linking", 0.5)
     second = run_second_pass(session, provider, graph, contexts, doc_id)
     conditions = run_condition_pass(session, provider, graph, contexts, doc_id)
+    structure = run_structure_pass(session, provider, graph, contexts, doc_id)
     session.commit()
 
     # 7. stats
     _set(session, job, "saving")
     stats = Counter(graph.stats) + Counter({f"second_pass_{k}": v for k, v in second.items()})
     stats += Counter({f"condition_pass_{k}": v for k, v in conditions.items()})
+    stats += Counter({f"structure_pass_{k}": v for k, v in structure.items()})
     doc_nodes = session.scalar(
         select(func.count(func.distinct(Evidence.node_id))).where(Evidence.document_id == doc_id)
     )
@@ -244,7 +255,8 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
         "relations": doc_relations,
         "relations_dropped_bad_quote": stats["relations_dropped_bad_quote"]
         + stats["second_pass_relations_dropped_bad_quote"]
-        + stats["condition_pass_relations_dropped_bad_quote"],
+        + stats["condition_pass_relations_dropped_bad_quote"]
+        + stats["structure_pass_relations_dropped_bad_quote"],
         "knowledge": knowledge,
     }
     session.commit()
