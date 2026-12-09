@@ -386,7 +386,7 @@ private fun DocumentCard(
                 }
                 if (doc.job_status == "done" && doc.nodes != null) {
                     Text(
-                        "${doc.nodes} nodos · ${doc.relations ?: 0} relaciones",
+                        "${plural(doc.nodes ?: 0, "nodo", "nodos")} · ${plural(doc.relations ?: 0, "relación", "relaciones")}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                     )

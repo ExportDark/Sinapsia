@@ -53,6 +53,8 @@ class ScreensLogicTest {
         assertNotNull(errorAdvice("GEMINI_API_KEY no configurada"))
         assertNotNull(errorAdvice("Se agotó la cuota diaria"))
         assertNull(errorAdvice("El PDF no tiene texto"))
+        assertNull(errorAdvice("El servidor respondió en el teclado (keyboard) de la página 429"))
+        assertNotNull(errorAdvice("Gemini no respondió tras 5 reintentos (HTTP 429)"))
         assertNull(errorAdvice(null))
     }
 

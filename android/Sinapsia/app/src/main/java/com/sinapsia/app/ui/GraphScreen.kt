@@ -100,6 +100,8 @@ import com.sinapsia.app.data.ImpactOut
 import com.sinapsia.app.data.SinapsiaRepository
 import com.sinapsia.app.data.userMessage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -184,11 +186,15 @@ fun GraphScreen(
 ) {
     val dataKey = "${System.identityHashCode(repository)}|${documentId ?: "all"}"
     val load = rememberLoad(repository, documentId, cached = graphCache[dataKey]) {
-        GraphData(
-            repository.graph(documentId),
-            documentId?.let { repository.document(it) },
-            if (documentId == null) runCatching { repository.documents() }.getOrDefault(emptyList()) else emptyList(),
-        ).also { graphCache[dataKey] = it }
+        // the three requests go out together: the screen waits for the slowest, not for the sum
+        coroutineScope {
+            val graph = async { repository.graph(documentId) }
+            val document = async { documentId?.let { repository.document(it) } }
+            val documents = async {
+                if (documentId == null) runCatching { repository.documents() }.getOrDefault(emptyList()) else emptyList()
+            }
+            GraphData(graph.await(), document.await(), documents.await())
+        }.also { graphCache[dataKey] = it }
     }
     val data = (load.state.value as? Loadable.Ready)?.value
     val title = if (documentId == null) "Grafo completo" else data?.document?.title ?: "Grafo"
@@ -197,6 +203,8 @@ fun GraphScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
+    var listMode by rememberSaveable { mutableStateOf(false) } // the graph as a list, for a screen reader
+    var listQuery by rememberSaveable { mutableStateOf("") }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(load.refreshError.value) {
         load.refreshError.value?.let { snackbar.showSnackbar("No se pudo actualizar: $it") }
@@ -208,14 +216,14 @@ fun GraphScreen(
     Scaffold(
         topBar = {
             SinapsiaTopBar(title, onBack) {
-                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
+                if (!listMode) IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, if (searching) "Cerrar la búsqueda" else "Buscar un nodo")
                 }
                 if (proposed > 0) {
                     // the review is the main thing to do with a fresh graph: not hidden in the menu
                     IconButton(onClick = { onReview(documentId) }) {
                         BadgedBox(badge = { Badge { Text(if (proposed > 99) "99+" else "$proposed") } }) {
-                            Icon(Icons.Filled.TaskAlt, "Revisar $proposed propuestas")
+                            Icon(Icons.Filled.TaskAlt, plural(proposed, "propuesta", "propuestas").let { "Revisar $it" })
                         }
                     }
                 }
@@ -230,6 +238,10 @@ fun GraphScreen(
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Más opciones") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Actualizar") }, onClick = { menu = false; load.reload() })
+                        DropdownMenuItem(
+                            text = { Text(if (listMode) "Ver como grafo" else "Ver como lista") },
+                            onClick = { menu = false; listMode = !listMode },
+                        )
                         DropdownMenuItem(
                             text = { Text(if (proposed > 0) "Revisar propuestas ($proposed)" else "Revisar propuestas") },
                             enabled = proposed > 0,
@@ -247,10 +259,14 @@ fun GraphScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         LoadableContent(load, Modifier.padding(padding)) { loaded ->
-            GraphBody(
-                repository, documentId, loaded, filters, { filters = it }, showFilters, searching, query, { query = it },
-                onNode, onRelation, focusNodeId,
-            )
+            if (listMode) {
+                GraphList(loaded.graph, filters.hiddenTypes, listQuery, { listQuery = it }, onNode)
+            } else {
+                GraphBody(
+                    repository, documentId, loaded, filters, { filters = it }, showFilters, searching, query, { query = it },
+                    onNode, onRelation, focusNodeId,
+                )
+            }
         }
     }
 }
@@ -368,7 +384,7 @@ private fun GraphBody(
         if (searching) {
             OutlinedTextField(
                 query, onQuery, label = { Text("Buscar un nodo por nombre") }, singleLine = true,
-                supportingText = { matches?.let { if (query.isNotBlank()) Text(if (it == 0) "Sin coincidencias" else "$it coincidencia(s)") } },
+                supportingText = { matches?.let { if (query.isNotBlank()) Text(if (it == 0) "Sin coincidencias" else plural(it, "coincidencia", "coincidencias")) } },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
@@ -528,7 +544,7 @@ private fun NodeSheet(
                 TypeChip(node.type)
                 Text(node.name, style = MaterialTheme.typography.titleLarge)
                 if (node.description.isNotBlank()) Text(node.description, maxLines = 5, overflow = TextOverflow.Ellipsis)
-                Text("$degree relaciones en el grafo · ${node.evidences.size} evidencia(s)", style = MaterialTheme.typography.bodySmall)
+                Text("${plural(degree, "relación", "relaciones")} en el grafo · ${plural(node.evidences.size, "evidencia", "evidencias")}", style = MaterialTheme.typography.bodySmall)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -563,9 +579,9 @@ private fun EdgeSheet(
 private fun Stats(data: GraphData, open: Boolean, onToggle: () -> Unit) {
     val s = data.document?.stats
     val summary = if (s != null) {
-        listOfNotNull(s.nodes?.let { "$it nodos" }, s.relations?.let { "$it relaciones" }, s.filtered_pct?.let { "${formatCount(it)} % de fragmentos filtrados" })
+        listOfNotNull(s.nodes?.let { plural(it, "nodo", "nodos") }, s.relations?.let { plural(it, "relación", "relaciones") }, s.filtered_pct?.let { "${formatCount(it)} % de fragmentos filtrados" })
     } else {
-        listOf("${data.graph.elements.nodes.size} nodos", "${data.graph.elements.edges.size} relaciones")
+        listOf(plural(data.graph.elements.nodes.size, "nodo", "nodos"), plural(data.graph.elements.edges.size, "relación", "relaciones"))
     }.joinToString(" · ")
     Column(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

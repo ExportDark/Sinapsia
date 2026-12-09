@@ -1,6 +1,7 @@
 package com.sinapsia.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -47,5 +48,25 @@ class ChatStoreTest {
         assertEquals(2, restored.size)
         assertTrue(restored[0].references.isEmpty() && restored[0].nodes.isEmpty())
         assertTrue(restored[0].id.isNotBlank() && restored[0].id != restored[1].id)
+    }
+
+    @Test
+    fun askingKeepsTheQuestionAndAnswerAndSavesThemInOrder() = kotlinx.coroutines.test.runTest {
+        val dir = java.nio.file.Files.createTempDirectory("chats").toFile()
+        val store = ChatStore(dir)
+        val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)
+        val sessions = ChatSessions(store, kotlinx.coroutines.CoroutineScope(dispatcher), dispatcher)
+        val conversation = sessions.conversation(null)
+        sessions.ask(conversation, DemoRepository(latencyMs = 0), "¿Qué requisitos hay?")
+        assertTrue(conversation.asking)
+        sessions.ask(conversation, DemoRepository(latencyMs = 0), "otra mientras tanto") // ignored: one at a time
+        assertEquals(1, conversation.items.size)
+        testScheduler.advanceUntilIdle()
+        assertFalse(conversation.asking)
+        assertEquals(listOf("question", "answer"), conversation.items.map { it.kind })
+        assertEquals(listOf("question", "answer"), store.load(null).map { it.kind }) // what was written last wins
+        sessions.clear(conversation)
+        testScheduler.advanceUntilIdle()
+        assertTrue(store.load(null).isEmpty())
     }
 }

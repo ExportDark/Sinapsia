@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
@@ -75,7 +77,17 @@ class Conversation(val documentId: String?, initial: List<ChatMessage>) {
  * The questions run here, not in the screen: leaving the screen (another tab, a node chip, rotating) no longer
  * cancels a request that can take a minute, and its answer is saved when it arrives.
  */
-class ChatSessions(private val store: ChatStore, private val scope: CoroutineScope) {
+class ChatSessions(
+    private val store: ChatStore,
+    private val scope: CoroutineScope,
+    // one writer at a time, off the main thread: the files are written in the order the changes were made
+    private val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+) {
+    private fun persist(conversation: Conversation) {
+        val snapshot = conversation.items.toList() // copied here, on the thread that owns the list
+        scope.launch(io) { store.save(conversation.documentId, snapshot) }
+    }
+
     private val open = mutableMapOf<String, Conversation>()
     private val names = mutableMapOf<String, String>() // node id -> name, so a chip is not fetched again when it scrolls back
 
@@ -86,7 +98,7 @@ class ChatSessions(private val store: ChatStore, private val scope: CoroutineSco
         if (text.isBlank() || conversation.asking) return
         if (showQuestion) conversation.items += ChatMessage("question", text)
         conversation.asking = true
-        store.save(conversation.documentId, conversation.items.toList())
+        persist(conversation)
         scope.launch {
             val message = try {
                 val answer = repository.ask(text, conversation.documentId)
@@ -99,18 +111,18 @@ class ChatSessions(private val store: ChatStore, private val scope: CoroutineSco
             }
             conversation.items += message
             conversation.asking = false
-            store.save(conversation.documentId, conversation.items.toList())
+            persist(conversation)
         }
     }
 
     fun remove(conversation: Conversation, message: ChatMessage) {
         conversation.items.remove(message)
-        store.save(conversation.documentId, conversation.items.toList())
+        persist(conversation)
     }
 
     fun clear(conversation: Conversation) {
         conversation.items.clear()
-        store.clear(conversation.documentId)
+        scope.launch(io) { store.clear(conversation.documentId) }
     }
 
     suspend fun nodeName(repository: SinapsiaRepository, id: String): String? =

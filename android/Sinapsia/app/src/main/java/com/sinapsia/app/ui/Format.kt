@@ -23,6 +23,9 @@ fun formatCreated(iso: String, now: Instant = Instant.now(), zone: ZoneId = Zone
 }
 
 /** Gson reads JSON numbers inside free-form maps as Double: 12.0 is shown as 12. */
+/** "1 relación", "2 relaciones": Spanish has one singular form and the counts in the app were all written as plurals. */
+fun plural(count: Int, one: String, many: String): String = if (count == 1) "1 $one" else "$count $many"
+
 fun formatCount(value: Any?): String = when (value) {
     null -> "—"
     is Double -> if (value % 1.0 == 0.0) value.toLong().toString() else "%.1f".format(ES, value)

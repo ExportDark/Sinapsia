@@ -124,9 +124,10 @@ fun ReviewScreen(repository: SinapsiaRepository, documentId: String?, onRelation
             val done = apply(ids, status, "PROPOSED")
             selected = selected - done.toSet()
             if (done.isEmpty()) return@launch
-            val word = if (status == "ACCEPTED") "aceptaron" else "rechazaron"
+            val one = done.size == 1
+            val word = if (status == "ACCEPTED") (if (one) "aceptó" else "aceptaron") else (if (one) "rechazó" else "rechazaron")
             val result = snackbar.showSnackbar(
-                "Se $word ${done.size} relaciones", actionLabel = "Deshacer", duration = SnackbarDuration.Long,
+                "Se $word ${plural(done.size, "relación", "relaciones")}", actionLabel = "Deshacer", duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) apply(done, "PROPOSED", status)
         }
@@ -190,7 +191,7 @@ fun ReviewScreen(repository: SinapsiaRepository, documentId: String?, onRelation
                                     ) { Text(if (chosen.size == shown.size && shown.isNotEmpty()) "Ninguna" else "Todas") }
                                 }
                                 TextButton(onClick = { confirmHigh = high }, enabled = high.isNotEmpty() && working == null) {
-                                    Text("Aceptar las ${high.size} de 90 % o más")
+                                    Text(if (high.size == 1) "Aceptar la de 90 % o más" else "Aceptar las ${high.size} de 90 % o más")
                                 }
                                 working?.let { (done, total) ->
                                     LinearProgressIndicator(progress = { done / total.toFloat() }, modifier = Modifier.fillMaxWidth())
@@ -237,7 +238,7 @@ fun ReviewScreen(repository: SinapsiaRepository, documentId: String?, onRelation
     confirmHigh?.let { list ->
         AlertDialog(
             onDismissRequest = { confirmHigh = null },
-            title = { Text("¿Aceptar ${list.size} relaciones?") },
+            title = { Text(if (list.size == 1) "¿Aceptar 1 relación?" else "¿Aceptar ${list.size} relaciones?") },
             text = { Text("Son las propuestas visibles con confianza de 90 % o más. Podrás deshacerlo justo después, o revisar cada una desde su detalle.") },
             confirmButton = {
                 TextButton(onClick = {

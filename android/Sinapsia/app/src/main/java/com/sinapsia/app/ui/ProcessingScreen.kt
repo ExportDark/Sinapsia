@@ -46,9 +46,9 @@ private const val POLL_MS = 1500L
 internal fun errorAdvice(error: String?): String? {
     val text = error?.lowercase() ?: return null
     return when {
-        "key" in text || "api_key" in text || "gemini" in text && "configur" in text ->
+        "api_key" in text || ("gemini" in text && ("key" in text || "configur" in text)) ->
             "La key de Gemini va en backend/.env (GEMINI_API_KEY) en la PC; después reinicia el backend y reintenta."
-        "cuota" in text || "quota" in text || "429" in text ->
+        "cuota" in text || "quota" in text || "http 429" in text ->
             "Se agotó la cuota de Gemini. Espera a que se renueve (diaria) o usa otro modelo en backend/.env, y reintenta."
         else -> null
     }

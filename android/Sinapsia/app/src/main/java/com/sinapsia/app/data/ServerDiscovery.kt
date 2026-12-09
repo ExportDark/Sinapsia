@@ -5,14 +5,22 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
 import java.net.Inet4Address
+import kotlin.coroutines.resume
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -32,27 +40,33 @@ class ServerDiscovery(private val context: Context, private val timeoutMs: Long 
         .dispatcher(Dispatcher().apply { maxRequests = 128; maxRequestsPerHost = 128 })
         .build()
 
-    /** Whether the backend answers at [baseUrl]. */
-    suspend fun isReachable(baseUrl: String): Boolean = withContext(Dispatchers.IO) { probe(normalizeBaseUrl(baseUrl)) }
+    // The sweep wants a fast "no" for each of 253 hosts; checking the one saved address can wait a few seconds, so a
+    // busy PC (loading the models) is not shown as "Sin conexión" and the banner does not flicker.
+    private val patient = client.newBuilder()
+        .connectTimeout(3, TimeUnit.SECONDS)
+        .readTimeout(4, TimeUnit.SECONDS)
+        .build()
+
+    /** Whether the backend answers at [baseUrl]. Cancelling the caller cancels the request. */
+    suspend fun isReachable(baseUrl: String): Boolean = probe(normalizeBaseUrl(baseUrl), patient)
 
     /** The first reachable base URL (like `http://192.168.1.70:8000/`), or null. */
     suspend fun find(savedUrl: String): String? {
-        val network = localNetwork()
-        for (host in priorityHosts(network.gateway)) {
-            val url = if (host == null) normalizeBaseUrl(savedUrl) else "http://$host:$BACKEND_PORT/"
-            if (isReachable(url)) return url
+        val network = withContext(Dispatchers.IO) { localNetwork() }
+        val priority = priorityHosts(network.gateway)
+        // all the likely hosts at once; the answer is the first one in the order of preference that is up
+        val answers = coroutineScope {
+            priority.map { host ->
+                val url = if (host == null) normalizeBaseUrl(savedUrl) else "http://$host:$BACKEND_PORT/"
+                async { url to probe(url, client) }
+            }.awaitAll()
         }
-        val tried = priorityHosts(network.gateway).filterNotNull().toSet()
+        answers.firstOrNull { it.second }?.let { return it.first }
+        val tried = priority.filterNotNull().toSet()
         return sweep(subnetHosts(network.phoneIp).filter { it !in tried })
     }
 
-    private fun probe(url: String): Boolean = try {
-        client.newCall(Request.Builder().url(url + "health").build()).execute().use { response ->
-            response.isSuccessful && looksLikeSinapsia(response.body?.string().orEmpty())
-        }
-    } catch (_: Exception) {
-        false
-    }
+    private suspend fun probe(url: String, http: OkHttpClient = client): Boolean = probeHealth(http, url)
 
     private suspend fun sweep(hosts: List<String>): String? {
         if (hosts.isEmpty()) return null
@@ -60,7 +74,7 @@ class ServerDiscovery(private val context: Context, private val timeoutMs: Long 
             val found = CompletableDeferred<String?>()
             val remaining = AtomicInteger(hosts.size)
             val jobs = hosts.map { host ->
-                launch(Dispatchers.IO) {
+                launch {
                     val url = "http://$host:$BACKEND_PORT/"
                     if (probe(url)) found.complete(url)
                     if (remaining.decrementAndGet() == 0) found.complete(null)
@@ -84,6 +98,29 @@ class ServerDiscovery(private val context: Context, private val timeoutMs: Long 
         val onLan = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) != true
         val phoneIp = if (onLan) props.linkAddresses.map { it.address }.filterIsInstance<Inet4Address>().firstOrNull()?.hostAddress else null
         return LocalNetwork(gateway, phoneIp)
+    }
+}
+
+/** Asks `GET {url}health` without blocking a thread: the call is cancelled with the coroutine. */
+internal suspend fun probeHealth(http: OkHttpClient, url: String): Boolean {
+    val request = try {
+        Request.Builder().url(url + "health").build()
+    } catch (_: IllegalArgumentException) {
+        return false // an address that is not a URL
+    }
+    return suspendCancellableCoroutine { continuation ->
+        val call = http.newCall(request)
+        continuation.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                if (continuation.isActive) continuation.resume(false)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val ok = response.use { it.isSuccessful && looksLikeSinapsia(it.body?.string().orEmpty()) }
+                if (continuation.isActive) continuation.resume(ok)
+            }
+        })
     }
 }
 

@@ -40,4 +40,11 @@ class FormatTest {
         assertEquals("28", lines["Respuestas de la caché"])
         assertTrue(statLines(DocumentStats(null, null, null, null, null, null)).isEmpty())
     }
+
+    @Test
+    fun countsUseTheSingularOnlyForOne() {
+        assertEquals("1 relación", plural(1, "relación", "relaciones"))
+        assertEquals("0 relaciones", plural(0, "relación", "relaciones"))
+        assertEquals("12 nodos", plural(12, "nodo", "nodos"))
+    }
 }

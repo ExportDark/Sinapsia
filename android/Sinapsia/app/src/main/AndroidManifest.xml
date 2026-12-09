@@ -4,9 +4,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- El tráfico en claro (http://) está permitido a propósito: la dirección de la PC se escribe en Ajustes y es una
+         IP de la red local, que no tiene certificado (ver res/xml/network_security_config.xml). -->
     <application
         android:name=".SinapsiaApplication"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

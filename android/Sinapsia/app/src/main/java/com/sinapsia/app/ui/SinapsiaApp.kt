@@ -140,7 +140,11 @@ fun SinapsiaApp(container: AppContainer) {
             return@RepeatWhenResumed
         }
         while (true) {
-            val up = discovery.isReachable(container.settings.baseUrl)
+            var up = discovery.isReachable(container.settings.baseUrl)
+            if (!up && connection == Connection.Online) {
+                delay(2_000) // one failed check is not an outage: look again before showing the banner
+                up = discovery.isReachable(container.settings.baseUrl)
+            }
             connection = if (up) Connection.Online else Connection.Offline
             delay(if (up) 20_000 else 5_000)
         }
