@@ -243,3 +243,59 @@ def test_the_condition_pass_fixes_a_reversed_direction_when_the_ontology_allows_
     relation = s.scalars(select(Relation)).one()
     assert stats["relations_direction_fixed"] == 1
     assert (relation.type, relation.source.type, relation.target.type) == ("REQUIRES", "PROCESS", "CONDITION")
+
+
+T4 = "El residente entrega el informe. Después el asesor revisa el informe."
+
+
+class StructureEmbedder:
+    VECTORS = {
+        "Entrega del informe": _unit(1, 0.1),
+        "Revisión del informe": _unit(1, 0.3),
+        "Residente": _unit(0, 1),
+    }
+
+    def embed(self, texts):
+        return np.stack([next(v for k, v in self.VECTORS.items() if t.startswith(k)) for t in texts])
+
+
+def _structure_setup():
+    engine = create_db_engine("sqlite://")
+    init_db(engine)
+    s = Session(engine)
+    s.add(Document(id="d1", title="Doc", source_type="text"))
+    s.add(
+        Chunk(id="c1", document_id="d1", ordinal=1, text=T4, sentence_start=0, sentence_end=1, page_start=1, page_end=1)
+    )
+    s.flush()
+    chunk = ChunkContext("c1", "d1", T4, 1, [(t + ".", 1) for t in T4.rstrip(".").split(". ")])
+    extraction = FragmentExtraction.model_validate({"fragment": 1, "elements": [
+        {"id": "E1", "type": "PROCESS", "name": "Entrega del informe", "quote": "entrega el informe"},
+        {"id": "E2", "type": "PROCESS", "name": "Revisión del informe", "quote": "asesor revisa el informe"},
+        {"id": "E3", "type": "ENTITY", "name": "Residente", "quote": "El residente entrega"}]})  # fmt: skip
+    return s, chunk, build_graph(s, [chunk], {"c1": extraction}, StructureEmbedder(), NodeIndex())
+
+
+def test_the_structure_pass_pairs_the_steps_of_a_chunk_and_never_an_entity() -> None:
+    from app.models import Node
+    from app.services.ai.knowledge.second_pass import run_structure_pass, select_structure_pairs
+
+    s, chunk, result = _structure_setup()
+    ids = {n.name: n.id for n in s.scalars(select(Node))}
+    pairs = select_structure_pairs(s, result)
+    assert [frozenset((a, b)) for a, b, _ in pairs] == [
+        frozenset((ids["Entrega del informe"], ids["Revisión del informe"]))
+    ]  # the ENTITY is left out: only INVOLVES fits there
+
+    def decide(n, prompt):
+        assert "MISMA parte" in prompt and "PRECEDES" in prompt
+        first_is_a = prompt.index("Entrega") < prompt.index("Revisión")
+        return {"pair": n, "related": True, "type": "PRECEDES", "direction": "A_TO_B" if first_is_a else "B_TO_A",
+                "quote_a": "entrega el informe" if first_is_a else "asesor revisa el informe",
+                "quote_b": "asesor revisa el informe" if first_is_a else "entrega el informe"}  # fmt: skip
+
+    stats = run_structure_pass(s, FakeProvider(decide), result, [chunk], "d1")
+    relation = s.scalars(select(Relation)).one()
+    assert stats["relations_created_chunk"] == 1 and relation.type == "PRECEDES"
+    assert (relation.source_id, relation.target_id) == (ids["Entrega del informe"], ids["Revisión del informe"])
+    assert select_structure_pairs(s, result) == []  # related now: not asked again

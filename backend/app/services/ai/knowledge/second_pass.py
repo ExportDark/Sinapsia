@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Evidence, Node, Relation
 from app.services.ai.llm.base import LLMProvider
-from app.services.ai.llm.relating import CONDITION_GUIDE, NodeSide, PairInput, relate_pairs
+from app.services.ai.llm.relating import CONDITION_GUIDE, STRUCTURE_GUIDE, NodeSide, PairInput, relate_pairs
 from app.services.ingestion.dedup import normalize_text
 
 from .engine import ChunkContext, GraphResult, add_relation
@@ -26,6 +26,7 @@ TOP_K = 3
 MAX_PAIRS = 60
 CONDITION_PARTNERS = 8  # candidates per isolated CONDITION node
 CONDITION_MAX_PAIRS = 100
+STRUCTURE_MAX_PAIRS = 150
 
 
 def _any_allowed(type_a: str, type_b: str) -> bool:
@@ -190,22 +191,19 @@ def select_condition_pairs(
     return pairs[:max_pairs]
 
 
-def run_condition_pass(
+def _relate_same_chunk(
     session: Session,
     provider: LLMProvider,
-    result: GraphResult,
     chunks: Sequence[ChunkContext],
     document_id: str,
-    **limits,
+    pairs: list[tuple[str, str, str]],
+    guide: str,
 ) -> Counter:
-    """Third step: a CONDITION node the extraction left without relations is paired with the nodes of its own chunk
-    and the model decides, quoting both sides; the quotes and the allowed types are checked like in the second pass."""
+    """The model decides on (node, node, chunk) pairs of one chunk, quoting both sides; the quotes and the allowed
+    types are checked like in the second pass and the relation is created as `chunk`."""
     stats: Counter = Counter()
     by_chunk = {c.id: c for c in chunks}
-    pairs = select_condition_pairs(session, result, **limits)
     stats["pairs_proposed"] = len(pairs)
-    if not pairs:
-        return stats
     inputs, chunk_of = [], {}
     for a, b, chunk_id in pairs:
         side_a, chunk = _side(session, a, document_id, by_chunk, chunk_id)
@@ -217,7 +215,7 @@ def run_condition_pass(
         chunk_of[(a, b)] = chunk
     if not inputs:
         return stats
-    decisions, requests = relate_pairs(provider, inputs, guide=CONDITION_GUIDE)
+    decisions, requests = relate_pairs(provider, inputs, guide=guide)
     stats["requests"] = requests
     for pair, decision in decisions:
         stats["pairs_related"] += 1
@@ -247,3 +245,51 @@ def run_condition_pass(
         )
     session.flush()
     return stats
+
+
+def run_condition_pass(
+    session: Session,
+    provider: LLMProvider,
+    result: GraphResult,
+    chunks: Sequence[ChunkContext],
+    document_id: str,
+    **limits,
+) -> Counter:
+    """Third step: a CONDITION node the extraction left without relations is paired with the nodes of its own chunk
+    and the model decides, quoting both sides; the quotes and the allowed types are checked like in the second pass."""
+    pairs = select_condition_pairs(session, result, **limits)
+    return _relate_same_chunk(session, provider, chunks, document_id, pairs, CONDITION_GUIDE) if pairs else Counter()
+
+
+def select_structure_pairs(
+    session: Session, result: GraphResult, *, max_pairs: int = STRUCTURE_MAX_PAIRS
+) -> list[tuple[str, str, str]]:
+    """(node, node, shared chunk) for the non-ENTITY nodes of one chunk that are not related yet and whose types allow
+    some relation. Between a PROCESS or RULE and an ENTITY the ontology only allows INVOLVES (CONSTRAINS from a RULE),
+    so the extraction piles up INVOLVES; these pairs are where PRECEDES, TRIGGERS, REQUIRES, CONSTRAINS or PART_OF
+    can show up. Closest by cosine first; the order depends on names, not on random ids."""
+    nodes = {n.id: n for n in session.scalars(select(Node).where(Node.id.in_(result.node_ids)))}
+    key = lambda i: (nodes[i].type, nodes[i].normalized_name, nodes[i].name, i)  # noqa: E731
+    ids = sorted((i for i in nodes if nodes[i].type != "ENTITY"), key=key)
+    found: list[tuple[float, int, int, str]] = []
+    for x, a in enumerate(ids):
+        for y in range(x + 1, len(ids)):
+            b = ids[y]
+            shared = result.node_chunks[a] & result.node_chunks[b]
+            if shared and _any_allowed(nodes[a].type, nodes[b].type) and not _related(session, a, b):
+                found.append((-float(result.node_vectors[a] @ result.node_vectors[b]), x, y, sorted(shared)[0]))
+    found.sort()
+    return [(ids[x], ids[y], chunk) for _, x, y, chunk in found[:max_pairs]]
+
+
+def run_structure_pass(
+    session: Session,
+    provider: LLMProvider,
+    result: GraphResult,
+    chunks: Sequence[ChunkContext],
+    document_id: str,
+    **limits,
+) -> Counter:
+    """Fourth step: same-chunk pairs of non-ENTITY nodes (see `select_structure_pairs`); the model decides."""
+    pairs = select_structure_pairs(session, result, **limits)
+    return _relate_same_chunk(session, provider, chunks, document_id, pairs, STRUCTURE_GUIDE) if pairs else Counter()
