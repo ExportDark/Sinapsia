@@ -16,6 +16,16 @@ class DataTest {
     }
 
     @Test
+    fun aMalformedBackendUrlIsNotValid() {
+        assertTrue(isValidBaseUrl("192.168.1.70:8000"))
+        assertTrue(isValidBaseUrl("http://10.0.2.2:8000"))
+        assertFalse(isValidBaseUrl(""))
+        assertFalse(isValidBaseUrl("   "))
+        assertFalse(isValidBaseUrl("http://"))
+        assertFalse(isValidBaseUrl("http://exa mple:80"))
+    }
+
+    @Test
     fun fastApiDetailIsReadAsTheMessage() {
         assertEquals("El PDF pasa de 20 MB", parseDetail("""{"detail": "El PDF pasa de 20 MB"}"""))
         assertEquals("Field required", parseDetail("""{"detail": [{"msg": "Field required", "loc": ["body"]}]}"""))

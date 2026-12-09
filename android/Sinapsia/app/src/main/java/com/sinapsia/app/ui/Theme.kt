@@ -43,7 +43,7 @@ val TYPE_NAMES = mapOf(
 
 /** Edge styles by review status; the graph and its legend both read these. */
 val EDGE_COLORS = mapOf(
-    "PROPOSED" to Color(0xFF9094A6),
+    "PROPOSED" to Color(0xFF6F748A),
     "ACCEPTED" to Color(0xFF2E8B57),
     "REJECTED" to Color(0xFFC0392B),
 )

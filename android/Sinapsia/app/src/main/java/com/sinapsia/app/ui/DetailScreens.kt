@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -196,6 +199,7 @@ fun NodeScreen(
     nodeId: String,
     onRelation: (String) -> Unit,
     onNode: (String) -> Unit,
+    onShowInGraph: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val load = rememberLoad(repository, nodeId) { repository.node(nodeId) }
@@ -229,6 +233,11 @@ fun NodeScreen(
                         TypeChip(node.type)
                         Text(node.name, style = MaterialTheme.typography.headlineSmall)
                         if (node.description.isNotBlank()) Text(node.description)
+                        OutlinedButton(onClick = { onShowInGraph(node.id) }) {
+                            Icon(Icons.Filled.AccountTree, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Ver en el grafo")
+                        }
                         if (node.aliases.isNotEmpty()) {
                             Text("También: ${node.aliases.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
                         }

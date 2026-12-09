@@ -16,6 +16,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Row
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
@@ -55,7 +58,12 @@ sealed interface Loadable<out T> {
     data class Ready<T>(val value: T) : Loadable<T>
 }
 
-class LoadState<T>(val state: MutableState<Loadable<T>>, private val retry: MutableIntState) {
+/** `refreshError`: a refresh that failed while the screen kept showing what it had (so it is not silent). */
+class LoadState<T>(
+    val state: MutableState<Loadable<T>>,
+    private val retry: MutableIntState,
+    val refreshError: MutableState<String?> = mutableStateOf(null),
+) {
     fun reload() {
         retry.intValue++
     }
@@ -70,16 +78,32 @@ class LoadState<T>(val state: MutableState<Loadable<T>>, private val retry: Muta
 fun <T> rememberLoad(vararg keys: Any?, cached: T? = null, load: suspend () -> T): LoadState<T> {
     val state = remember { mutableStateOf<Loadable<T>>(if (cached != null) Loadable.Ready(cached) else Loadable.Loading) }
     val retry = remember { mutableIntStateOf(0) }
+    val refreshError = remember { mutableStateOf<String?>(null) }
     LaunchedEffect(*keys, retry.intValue) {
         if (cached == null) state.value = Loadable.Loading
         state.value = try {
-            Loadable.Ready(load())
+            Loadable.Ready(load().also { refreshError.value = null })
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            if (cached != null) state.value else Loadable.Failed(userMessage(e)) // a failed refresh keeps what was shown
+            if (cached != null) {
+                refreshError.value = userMessage(e)
+                state.value // a failed refresh keeps what was shown
+            } else {
+                Loadable.Failed(userMessage(e))
+            }
         }
     }
-    return LoadState(state, retry)
+    return LoadState(state, retry, refreshError)
+}
+
+/**
+ * Runs `block` (usually a polling loop) only while the screen is in front: it stops when the app goes to the
+ * background or another screen covers this one, and starts again from the top when it comes back.
+ */
+@Composable
+fun RepeatWhenResumed(vararg keys: Any?, block: suspend () -> Unit) {
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner, *keys) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { block() } }
 }
 
 @Composable

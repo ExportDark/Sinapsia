@@ -1,7 +1,7 @@
 package com.sinapsia.app.ui
 
 import android.net.Uri
-import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -71,12 +71,13 @@ import androidx.compose.ui.unit.dp
 import com.sinapsia.app.data.Accepted
 import com.sinapsia.app.data.DocumentDetail
 import com.sinapsia.app.data.DocumentSummary
-import com.sinapsia.app.data.MAX_PDF_BYTES
+import com.sinapsia.app.data.readPdf
 import com.sinapsia.app.data.MAX_TEXT_BYTES
 import com.sinapsia.app.data.SinapsiaRepository
 import com.sinapsia.app.data.userMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -114,21 +115,24 @@ fun DocumentsScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var sortByTitle by rememberSaveable { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
+    BackHandler(enabled = searching) { searching = false; query = "" }
     var hidden by remember { mutableStateOf(setOf<String>()) } // deleted, waiting for the "Deshacer" window
 
-    suspend fun refresh() {
+    /** With `report`, a failed refresh says so (the person asked for it); the background ones stay quiet. */
+    suspend fun refresh(report: Boolean = false) {
         try {
             documents = repository.documents()
             loadError = null
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (documents == null) loadError = userMessage(e)
+            else if (report) snackbar.showSnackbar(userMessage(e))
         }
     }
 
     LaunchedEffect(repository, connection) { refresh() }
     val anyBusy = documents.orEmpty().any { it.isBusy() }
-    LaunchedEffect(repository, anyBusy) {
+    RepeatWhenResumed(repository, anyBusy) { // only while the screen is in front
         while (anyBusy) {
             delay(POLL_MS)
             refresh()
@@ -148,11 +152,19 @@ fun DocumentsScreen(
         }
     }
 
-    /** Hides the document and deletes it for real unless "Deshacer" is pressed within the snackbar's time. */
+    /**
+     * Hides the document and deletes it for real unless "Deshacer" is pressed within the snackbar's time.
+     * Leaving the screen while the snackbar is up counts as not undoing: the deletion still happens.
+     */
     fun deleteWithUndo(doc: DocumentSummary) {
         hidden = hidden + doc.id
         scope.launch {
-            val result = snackbar.showSnackbar("Se borró «${doc.title}»", actionLabel = "Deshacer", duration = SnackbarDuration.Short)
+            val result = try {
+                snackbar.showSnackbar("Se borró «${doc.title}»", actionLabel = "Deshacer", duration = SnackbarDuration.Short)
+            } catch (e: CancellationException) {
+                withContext(NonCancellable) { runCatching { repository.deleteDocument(doc.id) } }
+                throw e
+            }
             if (result == SnackbarResult.ActionPerformed) {
                 hidden = hidden - doc.id
             } else {
@@ -160,6 +172,7 @@ fun DocumentsScreen(
                     repository.deleteDocument(doc.id)
                     refresh()
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     snackbar.showSnackbar(userMessage(e))
                 }
                 hidden = hidden - doc.id
@@ -170,21 +183,7 @@ fun DocumentsScreen(
     val pickPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         submit {
-            val (name, bytes) = withContext(Dispatchers.IO) {
-                val resolver = context.contentResolver
-                var name = "documento.pdf"
-                var size = -1L
-                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
-                    if (c.moveToFirst()) {
-                        c.getString(0)?.let { name = it }
-                        if (!c.isNull(1)) size = c.getLong(1)
-                    }
-                }
-                if (size > MAX_PDF_BYTES) error("El PDF pasa de 20 MB") // before reading it into memory
-                val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer el archivo")
-                name to bytes
-            }
-            if (bytes.size > MAX_PDF_BYTES) error("El PDF pasa de 20 MB")
+            val (name, bytes) = readPdf(context, uri)
             repository.uploadPdf(name, bytes, null)
         }
     }
@@ -254,7 +253,7 @@ fun DocumentsScreen(
                 list == null -> SkeletonList()
                 else -> PullToRefreshBox(
                     isRefreshing = refreshing,
-                    onRefresh = { scope.launch { refreshing = true; refresh(); refreshing = false } },
+                    onRefresh = { scope.launch { refreshing = true; refresh(report = true); refreshing = false } },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     if (list.isEmpty()) {
@@ -269,7 +268,8 @@ fun DocumentsScreen(
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             LazyColumn(
                                 Modifier.readableWidth().fillMaxSize(),
-                                contentPadding = PaddingValues(16.dp),
+                                // room at the bottom so the "Agregar" button never covers the ⋮ of the last card
+                                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 items(shown, key = { it.id }) { doc ->
@@ -285,7 +285,7 @@ fun DocumentsScreen(
                                         },
                                         onInfo = { info = doc },
                                         onReprocess = { if (!sending) submit { repository.retryDocument(doc.id) } },
-                                        onDelete = { if (doc.job_status == "done") confirmDelete = doc else deleteWithUndo(doc) },
+                                        onDelete = { confirmDelete = doc },
                                     )
                                 }
                             }
@@ -406,7 +406,7 @@ private fun DocumentCard(
                     DropdownMenuItem(text = { Text("Información") }, onClick = { menu = false; onInfo() })
                     if (!busy) {
                         DropdownMenuItem(
-                            text = { Text(if (doc.job_status == "error") "Reintentar" else "Procesar de nuevo") },
+                            text = { Text(when (doc.job_status) { "error" -> "Reintentar"; null -> "Procesar"; else -> "Procesar de nuevo" }) },
                             onClick = { menu = false; onReprocess() },
                         )
                         DropdownMenuItem(
@@ -458,9 +458,10 @@ private fun InfoRows(detail: DocumentDetail) {
 @Composable
 private fun PasteTextDialog(onDismiss: () -> Unit, onSend: (String?, String) -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
-    var text by rememberSaveable { mutableStateOf("") }
+    // not rememberSaveable: up to 2 MB of text would overflow the saved-state transaction (TransactionTooLargeException)
+    var text by remember { mutableStateOf("") }
     val clipboard = LocalClipboardManager.current
-    val bytes = text.toByteArray().size
+    val bytes = remember(text) { text.toByteArray().size }
     val tooBig = bytes > MAX_TEXT_BYTES
     AlertDialog(
         onDismissRequest = onDismiss,

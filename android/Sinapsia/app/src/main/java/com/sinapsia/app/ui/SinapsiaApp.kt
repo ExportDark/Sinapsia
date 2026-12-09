@@ -21,7 +21,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,6 +38,11 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.navArgument
 import com.sinapsia.app.AppContainer
 import com.sinapsia.app.data.AppMode
+import androidx.compose.runtime.LaunchedEffect
+import com.sinapsia.app.data.userMessage
+import com.sinapsia.app.data.readPdf
+import com.sinapsia.app.data.SharedItem
+import android.widget.Toast
 import com.sinapsia.app.data.ServerDiscovery
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,6 +71,23 @@ fun SinapsiaApp(container: AppContainer) {
     val serverMode = container.settings.mode == AppMode.SERVER
     val discovery = remember { ServerDiscovery(context) }
 
+    // A PDF or text shared from another app: it is sent right away and the progress screen opens.
+    val shared = container.shares.item
+    LaunchedEffect(shared) {
+        val item = container.shares.take() ?: return@LaunchedEffect
+        try {
+            Toast.makeText(context, "Enviando a Sinapsia…", Toast.LENGTH_SHORT).show()
+            val accepted = when (item) {
+                is SharedItem.Pdf -> readPdf(context, item.uri).let { (name, bytes) -> repository.uploadPdf(name, bytes, null) }
+                is SharedItem.Text -> repository.uploadText(item.title, item.text)
+            }
+            nav.navigate("job/${accepted.job_id}")
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Toast.makeText(context, userMessage(e), Toast.LENGTH_LONG).show()
+        }
+    }
+
     // Is the backend on the PC answering? Checked again when the network changes.
     var recheck by remember { mutableIntStateOf(0) }
     var searchingServer by remember { mutableStateOf(false) }
@@ -79,14 +100,15 @@ fun SinapsiaApp(container: AppContainer) {
         if (serverMode) runCatching { manager.registerDefaultNetworkCallback(callback) }
         onDispose { runCatching { manager.unregisterNetworkCallback(callback) } }
     }
-    val connection by produceState(Connection.Checking, serverMode, settingsVersion, recheck) {
+    var connection by remember { mutableStateOf(if (serverMode) Connection.Checking else Connection.Demo) }
+    RepeatWhenResumed(serverMode, settingsVersion, recheck) { // not while the app is in the background
         if (!serverMode) {
-            value = Connection.Demo
-            return@produceState
+            connection = Connection.Demo
+            return@RepeatWhenResumed
         }
         while (true) {
             val up = discovery.isReachable(container.settings.baseUrl)
-            value = if (up) Connection.Online else Connection.Offline
+            connection = if (up) Connection.Online else Connection.Offline
             delay(if (up) 20_000 else 5_000)
         }
     }
@@ -159,8 +181,11 @@ fun SinapsiaApp(container: AppContainer) {
                 )
             }
             composable(
-                "graph?documentId={documentId}",
-                arguments = listOf(navArgument("documentId") { type = NavType.StringType; nullable = true }),
+                "graph?documentId={documentId}&focus={focus}",
+                arguments = listOf(
+                    navArgument("documentId") { type = NavType.StringType; nullable = true },
+                    navArgument("focus") { type = NavType.StringType; nullable = true },
+                ),
             ) { e ->
                 val documentId = e.arguments?.getString("documentId")
                 GraphScreen(
@@ -171,6 +196,7 @@ fun SinapsiaApp(container: AppContainer) {
                     onAsk = { docId -> nav.navigate(if (docId != null) "ask?documentId=$docId" else "ask") },
                     onReview = { docId -> nav.navigate(if (docId != null) "review?documentId=$docId" else "review") },
                     onBack = if (documentId != null) ({ nav.popBackStack() }) else null,
+                    focusNodeId = e.arguments?.getString("focus"),
                 )
             }
             composable("node/{nodeId}") { e ->
@@ -178,7 +204,8 @@ fun SinapsiaApp(container: AppContainer) {
                     repository = repository,
                     nodeId = e.arguments?.getString("nodeId")!!,
                     onRelation = { nav.navigate("relation/$it") { launchSingleTop = true } },
-                    onNode = { nav.navigate("node/$it") { launchSingleTop = true } },
+                    onNode = { nav.navigate("node/$it") }, // no singleTop: it would replace this node, and Back would skip it
+                    onShowInGraph = { nav.navigate("graph?focus=$it") },
                     onBack = { nav.popBackStack() },
                 )
             }
@@ -208,7 +235,7 @@ fun SinapsiaApp(container: AppContainer) {
                 val documentId = e.arguments?.getString("documentId")
                 AskScreen(
                     repository = repository,
-                    chats = container.chats,
+                    sessions = container.chatSessions,
                     documentId = documentId,
                     onNode = { nav.navigate("node/$it") { launchSingleTop = true } },
                     onOpenDocument = { nav.navigate("graph?documentId=$it") },

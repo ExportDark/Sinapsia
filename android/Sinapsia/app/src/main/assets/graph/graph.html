@@ -54,9 +54,9 @@
           "curve-style": "bezier", "target-arrow-shape": "triangle",
           // a surer relation is drawn thicker and stronger
           "width": function (e) { return 1.5 + confidence(e) * 2.5; },
-          "opacity": function (e) { return 0.45 + 0.55 * confidence(e); },
+          "opacity": function (e) { return 0.7 + 0.3 * confidence(e); },
           "line-color": edgeColor, "target-arrow-color": edgeColor,
-          "label": "", "font-size": 8, "color": T.text, "text-rotation": "autorotate",
+          "label": "", "font-size": 10, "color": T.text, "text-rotation": "autorotate",
           "text-background-color": T.background, "text-background-opacity": 0.8 } },
       { selector: "edge.labeled, edge.hl, edge:selected", style: {
           "label": function (e) { return T.names[e.data("type")] || e.data("type"); } } },
@@ -127,6 +127,16 @@
     var around = n.closedNeighborhood();
     around.removeClass("faded");
     around.edges().addClass("hl");
+  }
+
+  // "Ver en el grafo" from a node's detail: select it and bring it to the middle without fitting everything again.
+  function focusNode(id) {
+    if (!cy) { return; }
+    var n = cy.getElementById(id);
+    if (!n.length) { return; }
+    selectNode(id);
+    touched = true;
+    cy.animate({ center: { eles: n }, zoom: Math.max(cy.zoom(), 1) }, { duration: 300 });
   }
 
   function selectEdge(id) {

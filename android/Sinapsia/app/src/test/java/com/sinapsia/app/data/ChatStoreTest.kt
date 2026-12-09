@@ -38,4 +38,14 @@ class ChatStoreTest {
         java.io.File(dir, "global.json").writeText("{not json")
         assertTrue(ChatStore(dir).load(null).isEmpty())
     }
+
+    @Test
+    fun anOldFileWithMissingFieldsGetsItsDefaultsBack() {
+        dir.mkdirs()
+        java.io.File(dir, "global.json").writeText("""[{"kind":"answer","text":"Hola"},{"kind":"question","text":"¿Qué?"}]""")
+        val restored = ChatStore(dir).load(null)
+        assertEquals(2, restored.size)
+        assertTrue(restored[0].references.isEmpty() && restored[0].nodes.isEmpty())
+        assertTrue(restored[0].id.isNotBlank() && restored[0].id != restored[1].id)
+    }
 }

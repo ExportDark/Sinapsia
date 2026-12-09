@@ -58,9 +58,33 @@ class ScreensLogicTest {
 
     @Test
     fun citationsAreStyledInsideTheAnswer() {
-        val text = highlightCitations("Se requiere el 80 % [Doc, p. 5] y cuatro meses [Doc, p. 6].", Color.Red)
-        assertEquals("Se requiere el 80 % [Doc, p. 5] y cuatro meses [Doc, p. 6].", text.text)
+        val text = highlightCitations("Se requiere el 80 % [1] y cuatro meses [1, 2].", Color.Red)
+        assertEquals("Se requiere el 80 % [1] y cuatro meses [1, 2].", text.text)
         assertEquals(2, text.spanStyles.size)
+        assertEquals("[1]", text.text.substring(text.spanStyles[0].start, text.spanStyles[0].end))
+        assertEquals("[1, 2]", text.text.substring(text.spanStyles[1].start, text.spanStyles[1].end))
+    }
+
+    @Test
+    fun everyNumberOfACitationIsALinkToItsSource() {
+        val opened = mutableListOf<Int>()
+        val text = highlightCitations("Dato [1] y otro [1, 3].", Color.Red) { opened += it }
+        assertEquals("Dato [1] y otro [1, 3].", text.text)
+        val links = text.getLinkAnnotations(0, text.length)
+        assertEquals(listOf("1", "1", "3"), links.map { text.text.substring(it.start, it.end) })
+        links.forEach { (it.item as androidx.compose.ui.text.LinkAnnotation.Clickable).linkInteractionListener?.onClick(it.item) }
+        assertEquals(listOf(1, 1, 3), opened)
+    }
+
+    @Test
+    fun oldFileCitationsAreNotLinks() {
+        val text = highlightCitations("Dato [Doc, p. 5].", Color.Red) { }
+        assertEquals(0, text.getLinkAnnotations(0, text.length).size)
+    }
+
+    @Test
+    fun answersSavedWithTheOldFileCitationsStillRender() {
+        val text = highlightCitations("Se requiere el 80 % [Doc, p. 5].", Color.Red)
         assertEquals("[Doc, p. 5]", text.text.substring(text.spanStyles[0].start, text.spanStyles[0].end))
     }
 

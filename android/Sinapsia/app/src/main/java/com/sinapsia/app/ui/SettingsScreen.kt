@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sinapsia.app.data.AppMode
+import com.sinapsia.app.data.isValidBaseUrl
 import com.sinapsia.app.data.AppSettings
 import com.sinapsia.app.data.ServerDiscovery
 import kotlinx.coroutines.launch
@@ -50,6 +51,7 @@ fun SettingsScreen(settings: AppSettings, connection: Connection, onSaved: () ->
     val discovery = remember { ServerDiscovery(context) }
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?" }
     val changed = mode != settings.mode || url.trim() != settings.baseUrl
+    val urlOk = mode != AppMode.SERVER || isValidBaseUrl(url)
 
     Scaffold(topBar = { SinapsiaTopBar("Ajustes", onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
@@ -64,6 +66,8 @@ fun SettingsScreen(settings: AppSettings, connection: Connection, onSaved: () ->
                 if (mode == AppMode.SERVER) {
                     OutlinedTextField(
                         url, { url = it }, label = { Text("URL del backend") }, singleLine = true,
+                        isError = !urlOk,
+                        supportingText = { if (!urlOk) Text("Escribe una dirección válida, por ejemplo http://192.168.1.70:8000") },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
@@ -101,7 +105,7 @@ fun SettingsScreen(settings: AppSettings, connection: Connection, onSaved: () ->
                     check?.let { Text(it) }
                 }
 
-                Button(enabled = changed, onClick = {
+                Button(enabled = changed && urlOk, onClick = {
                     settings.mode = mode
                     settings.baseUrl = url
                     onSaved()

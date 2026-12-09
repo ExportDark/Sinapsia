@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.animation.AnimatedVisibility
@@ -55,10 +56,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,6 +80,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import com.google.gson.Gson
 import com.sinapsia.app.data.DocumentDetail
 import com.sinapsia.app.data.DocumentSummary
@@ -143,6 +155,7 @@ fun GraphScreen(
     onAsk: (documentId: String?) -> Unit,
     onReview: (documentId: String?) -> Unit,
     onBack: (() -> Unit)?,
+    focusNodeId: String? = null, // "Ver en el grafo": this node is selected and centered when the graph appears
 ) {
     val dataKey = "${System.identityHashCode(repository)}|${documentId ?: "all"}"
     val load = rememberLoad(repository, documentId, cached = graphCache[dataKey]) {
@@ -153,12 +166,18 @@ fun GraphScreen(
         ).also { graphCache[dataKey] = it }
     }
     val data = (load.state.value as? Loadable.Ready)?.value
-    val title = if (documentId == null) "Todos los documentos" else data?.document?.title ?: "Grafo"
+    val title = if (documentId == null) "Grafo completo" else data?.document?.title ?: "Grafo"
     var filters by rememberSaveable(stateSaver = FiltersSaver) { mutableStateOf(GraphFilters()) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(load.refreshError.value) {
+        load.refreshError.value?.let { snackbar.showSnackbar("No se pudo actualizar: $it") }
+    }
+    // Back closes the search first (it hides the keyboard and the highlight), and only then leaves the graph
+    BackHandler(enabled = searching) { searching = false; query = "" }
     val proposed = data?.graph?.elements?.edges?.count { it.data.status == "PROPOSED" } ?: 0
 
     Scaffold(
@@ -167,8 +186,20 @@ fun GraphScreen(
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(if (searching) Icons.Filled.Close else Icons.Filled.Search, if (searching) "Cerrar la búsqueda" else "Buscar un nodo")
                 }
+                if (proposed > 0) {
+                    // the review is the main thing to do with a fresh graph: not hidden in the menu
+                    IconButton(onClick = { onReview(documentId) }) {
+                        BadgedBox(badge = { Badge { Text(if (proposed > 99) "99+" else "$proposed") } }) {
+                            Icon(Icons.Filled.TaskAlt, "Revisar $proposed propuestas")
+                        }
+                    }
+                }
                 IconButton(onClick = { showFilters = !showFilters }) {
-                    Icon(if (filters == GraphFilters()) Icons.Filled.FilterAlt else Icons.Filled.FilterAltOff, "Filtros del grafo")
+                    val active = filters != GraphFilters()
+                    Icon(
+                        if (active) Icons.Filled.FilterAltOff else Icons.Filled.FilterAlt,
+                        if (active) "Filtros del grafo (hay filtros activos)" else "Filtros del grafo",
+                    )
                 }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Más opciones") }
@@ -188,11 +219,12 @@ fun GraphScreen(
                 }
             }
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         LoadableContent(load, Modifier.padding(padding)) { loaded ->
             GraphBody(
                 repository, documentId, loaded, filters, { filters = it }, showFilters, searching, query, { query = it },
-                onNode, onRelation,
+                onNode, onRelation, focusNodeId,
             )
         }
     }
@@ -213,6 +245,7 @@ private fun GraphBody(
     onQuery: (String) -> Unit,
     onNode: (String) -> Unit,
     onRelation: (String) -> Unit,
+    focusNodeId: String?,
 ) {
     val scope = rememberCoroutineScope()
     val cacheKey = documentId ?: "all"
@@ -226,6 +259,20 @@ private fun GraphBody(
     var impact by remember { mutableStateOf<ImpactView?>(null) }
     var impactError by remember { mutableStateOf<String?>(null) }
     var statsOpen by remember { mutableStateOf(false) }
+    var webEpoch by remember { mutableIntStateOf(0) } // a new WebView after its render process died
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, web) {
+        // a hidden graph must not keep running JavaScript and animations in the background
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> web?.onPause()
+                Lifecycle.Event.ON_RESUME -> web?.onResume()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val currentNode by rememberUpdatedState(onNode)
     val bridge = remember {
@@ -259,6 +306,7 @@ private fun GraphBody(
             ),
         )
     }
+    val labels = remember(graph) { elements.nodes.associate { it.data.id to it.data.label } }
     val graphJson = remember(graph) { JSONObject.quote(Gson().toJson(graph)) }
     val background = colors.background.toArgb()
 
@@ -268,6 +316,14 @@ private fun GraphBody(
     LaunchedEffect(ready, graphJson, filters) {
         if (ready) js("applyFilters(${quote(filters.toJson())})")
     }
+    var focusedOnce by rememberSaveable(focusNodeId) { mutableStateOf(false) } // not again after rotating or coming back
+    LaunchedEffect(ready, graphJson, focusNodeId) {
+        if (ready && focusNodeId != null && !focusedOnce && focusNodeId in labels) {
+            js("focusNode(${quote(focusNodeId)})")
+            selection = Selection.Node(focusNodeId)
+            focusedOnce = true
+        }
+    }
     LaunchedEffect(ready, graphJson, query, searching) {
         if (!ready) return@LaunchedEffect
         if (query.isNotBlank()) delay(250)
@@ -275,7 +331,6 @@ private fun GraphBody(
     }
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
 
-    val labels = remember(graph) { elements.nodes.associate { it.data.id to it.data.label } }
     val actorLinks = elements.edges.count { it.data.type == "INVOLVES" }
     val statusCounts = elements.edges.groupingBy { it.data.status }.eachCount()
 
@@ -304,11 +359,17 @@ private fun GraphBody(
                 }
             }
         }
-        impactError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
+        impactError?.let { message ->
+            Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                TextButton(onClick = { impactError = null }) { Text("Cerrar") }
+            }
+        }
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            AndroidView(
+            key(webEpoch) { AndroidView(
                 modifier = Modifier.fillMaxSize(),
+                onRelease = { view -> view.destroy() }, // otherwise every visit to the graph leaves a WebView in memory
                 factory = { context ->
                     WebView(context).apply {
                         layoutParams = android.view.ViewGroup.LayoutParams(
@@ -326,12 +387,19 @@ private fun GraphBody(
                             override fun onPageFinished(view: WebView, url: String) {
                                 ready = true
                             }
+
+                            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                                ready = false
+                                web = null
+                                webEpoch++ // the page is rebuilt; the effects below send the graph again when it is ready
+                                return true
+                            }
                         }
                         loadUrl("file:///android_asset/graph/graph.html")
                         web = this
                     }
                 },
-            )
+            ) }
             val noNodes = elements.nodes.isEmpty()
             if (noNodes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

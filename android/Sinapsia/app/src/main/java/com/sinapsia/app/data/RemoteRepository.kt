@@ -1,5 +1,6 @@
 package com.sinapsia.app.data
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -9,24 +10,30 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
-class RemoteRepository(baseUrl: String) : SinapsiaRepository {
-    private val api: SinapsiaApi = Retrofit.Builder()
+class RemoteRepository(private val baseUrl: String) : SinapsiaRepository {
+    private val quick = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS) // a screen should not hang for a minute because the PC went away
+        .build()
+
+    // only the model's answer and the upload of a big PDF have reason to wait longer
+    private val slow = quick.newBuilder().readTimeout(90, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).build()
+
+    private fun apiOf(client: OkHttpClient): SinapsiaApi = Retrofit.Builder()
         .baseUrl(normalizeBaseUrl(baseUrl))
-        .client(
-            OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(90, TimeUnit.SECONDS) // /ask waits for the language model
-                .build(),
-        )
+        .client(client)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
         .create(SinapsiaApi::class.java)
+
+    private val api = apiOf(quick)
+    private val slowApi = apiOf(slow)
 
     override suspend fun uploadPdf(fileName: String, bytes: ByteArray, title: String?): Accepted {
         val pdf = "application/pdf".toMediaType()
         val part = MultipartBody.Part.createFormData("file", fileName, bytes.toRequestBody(pdf))
         val titlePart = title?.takeIf { it.isNotBlank() }?.toRequestBody("text/plain".toMediaType())
-        return api.uploadPdf(part, titlePart)
+        return slowApi.uploadPdf(part, titlePart)
     }
 
     override suspend fun uploadText(title: String?, text: String) = api.uploadText(TextIn(title, text))
@@ -43,8 +50,11 @@ class RemoteRepository(baseUrl: String) : SinapsiaRepository {
     override suspend fun impact(nodeId: String, depth: Int, direction: String) = api.impact(nodeId, depth, direction)
     override suspend fun relation(id: String) = api.relation(id)
     override suspend fun setRelationStatus(id: String, status: String) = api.setRelationStatus(id, StatusIn(status))
-    override suspend fun ask(question: String, documentId: String?) = api.ask(AskIn(question, documentId))
+    override suspend fun ask(question: String, documentId: String?) = slowApi.ask(AskIn(question, documentId))
 }
+
+/** Can Retrofit use it? An empty or malformed address makes `baseUrl()` throw, and a saved one would crash every launch. */
+fun isValidBaseUrl(raw: String): Boolean = raw.isNotBlank() && normalizeBaseUrl(raw).toHttpUrlOrNull() != null
 
 /** "192.168.1.70:8000" -> "http://192.168.1.70:8000/": Retrofit needs a scheme and a trailing slash. */
 fun normalizeBaseUrl(raw: String): String {

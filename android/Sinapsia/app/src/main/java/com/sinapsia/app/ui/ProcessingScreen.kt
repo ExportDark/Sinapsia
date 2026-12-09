@@ -70,8 +70,8 @@ fun ProcessingScreen(
     var summary by remember { mutableStateOf<DocumentDetail?>(null) }
     var retrying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(jobId) {
-        while (true) {
+    RepeatWhenResumed(jobId) {
+        while (job?.finished != true) {
             try {
                 val current = repository.job(jobId)
                 job = current
@@ -80,6 +80,7 @@ fun ProcessingScreen(
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 connection = userMessage(e)
+                if ((e as? retrofit2.HttpException)?.code() == 404) break // the job is gone (the document was deleted): nothing to wait for
             }
             delay(POLL_MS)
         }

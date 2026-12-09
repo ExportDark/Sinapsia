@@ -192,8 +192,8 @@ class DemoRepository(private val latencyMs: Long = 300) : SinapsiaRepository {
         val q = question.lowercase()
         return if ("residencia" in q || "requisito" in q || "crédito" in q || "credito" in q) {
             AskOut(
-                "Para solicitar la residencia se requiere haber aprobado el 80 % de los créditos [$title, p. 5]. " +
-                    "La residencia dura al menos cuatro meses [$title, p. 6].",
+                "Para solicitar la residencia se requiere haber aprobado el 80 % de los créditos [1]. " +
+                    "La residencia dura al menos cuatro meses [2].",
                 listOf(
                     ReferenceOut(docId, title, 5, "c5", "haber aprobado el 80 % de los créditos"),
                     ReferenceOut(docId, title, 6, "c6", "tendrá una duración mínima de cuatro meses"),
