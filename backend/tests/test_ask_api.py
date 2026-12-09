@@ -5,7 +5,7 @@ from pipeline_fakes import TEXT, BrokenProvider, FakePipeline, FakeProvider
 from app.api.documents import get_pipeline
 from app.main import app
 from app.schemas.answer import AnswerResponse
-from app.services.ai.rag.answer import NO_EVIDENCE
+from app.services.ai.rag.answer import MAX_QUOTE_CHARS, NO_EVIDENCE, Reference, _shorten, number_citations
 
 LIBRARY = """Reglamento de la biblioteca
 
@@ -39,7 +39,7 @@ def test_answer_carries_verified_references_and_the_graph_context(env) -> None:
     response = client.post("/ask", json={"question": "¿Qué debe entregar el solicitante de la beca?"})
     assert response.status_code == 200
     body = response.json()
-    assert body["has_evidence"] is True and body["answer"] == "Respuesta [Becas, p. 1]."
+    assert body["has_evidence"] is True and body["answer"] == "Respuesta [1]."
     assert len(body["references"]) == 1  # the citation of a fragment that does not exist is dropped
     ref = body["references"][0]
     assert (ref["document_id"], ref["document_title"], ref["page"]) == (becas, "Becas", 1)
@@ -61,7 +61,7 @@ def test_document_id_limits_the_search(env) -> None:
 def test_unverified_or_missing_evidence_becomes_no_evidence(env) -> None:
     client, _, _ = env
     for answer in (
-        {"answer": "Inventado [Becas, p. 1].", "has_evidence": True,
+        {"answer": "Inventado [1].", "has_evidence": True,
          "citations": [{"fragment": 1, "quote": "El alumno podrá faltar sin justificar."}]},
         {"answer": "No hay datos.", "has_evidence": False, "citations": []},
     ):  # fmt: skip
@@ -89,3 +89,27 @@ def test_errors(env) -> None:
     app.dependency_overrides[get_pipeline] = lambda: broken
     response = client.post("/ask", json={"question": "¿Qué debe entregar el solicitante?"})
     assert response.status_code == 503 and "GEMINI_API_KEY" in response.json()["detail"]
+
+
+def _ref(n: int) -> Reference:
+    return Reference(document_id="d", document_title=f"Doc {n}", page=n, chunk_id=f"c{n}", quote=f"cita {n}")
+
+
+def test_citations_are_numbered_in_order_of_appearance_and_the_references_follow() -> None:
+    verified = {2: _ref(2), 4: _ref(4), 5: _ref(5)}  # fragments 1 and 3 had no verified quote
+    answer, references = number_citations("Primero [4]. Luego [1, 2] y [3] y otra vez [4].", verified)
+    assert answer == "Primero [1]. Luego [2] y y otra vez [1]."
+    assert [r.chunk_id for r in references] == ["c4", "c2", "c5"]  # [1]=c4, [2]=c2; c5 never marked goes last
+
+
+def test_file_names_in_the_text_are_removed() -> None:
+    answer, references = number_citations("Se requiere el 80 % [TecNM cap. 12, p. 5] [1].", {1: _ref(1)})
+    assert answer == "Se requiere el 80 % [1]."
+    assert len(references) == 1
+
+
+def test_a_long_quote_is_cut_at_a_word() -> None:
+    quote = " ".join(["palabra"] * 80)
+    short = _shorten(quote)
+    assert len(short) <= MAX_QUOTE_CHARS + 1 and short.endswith("…") and not short.endswith(" …")
+    assert _shorten("corta") == "corta"

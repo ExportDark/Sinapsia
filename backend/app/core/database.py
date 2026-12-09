@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 from app.models import Base
 
+BUSY_TIMEOUT_SECONDS = 30
+
 
 def create_db_engine(url: str | None = None) -> Engine:
     """Engine for `url`, or for the configured SQLite file (creating its folder)."""
@@ -17,12 +19,16 @@ def create_db_engine(url: str | None = None) -> Engine:
         path = get_settings().sqlite_path
         path.parent.mkdir(parents=True, exist_ok=True)
         url = f"sqlite:///{path}"
-    engine = create_engine(url)
+    # `timeout` is SQLite's busy timeout: a writer waits for the lock instead of failing at once ("database is locked").
+    engine = create_engine(url, connect_args={"timeout": BUSY_TIMEOUT_SECONDS})
 
     @event.listens_for(engine, "connect")
-    def _enable_foreign_keys(dbapi_connection, _record) -> None:  # noqa: ANN001
+    def _configure(dbapi_connection, _record) -> None:  # noqa: ANN001
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        # WAL: readers (the app polling /documents and /graph) no longer wait for the writer of a long job
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
         cursor.close()
 
     return engine
@@ -30,6 +36,10 @@ def create_db_engine(url: str | None = None) -> Engine:
 
 def init_db(engine: Engine) -> None:
     Base.metadata.create_all(engine)
+    # create_all leaves an existing table as it is: an index added later has to be created on its own
+    for table in Base.metadata.sorted_tables:
+        for index in table.indexes:
+            index.create(engine, checkfirst=True)
 
 
 @lru_cache

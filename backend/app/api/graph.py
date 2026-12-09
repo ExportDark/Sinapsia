@@ -6,13 +6,14 @@ from collections import defaultdict
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from app.core.database import get_session_factory
 from app.models import Document, Evidence, Node, Relation
-from app.services.ai.knowledge.impact import MAX_DEPTH, walk
+from app.services.ai.knowledge.impact import MAX_DEPTH, load_edges, walk
+from app.services.ingestion.dedup import normalize_text
 
 router = APIRouter()
 
@@ -88,18 +89,23 @@ def relation_out(session: Session, r: Relation) -> RelationOut:
 
 
 @router.get("/graph")
-def get_graph(document_id: str | None = None, factory: sessionmaker[Session] = Depends(get_session_factory)) -> dict:
-    """Cytoscape elements. With `document_id`, the nodes and relations that have evidence in that document."""
+def get_graph(
+    document_id: str | None = None,
+    status: list[Literal["PROPOSED", "ACCEPTED", "REJECTED"]] | None = Query(default=None),
+    min_confidence: float = Query(default=0.0, ge=0.0, le=1.0),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> dict:
+    """Cytoscape elements. With `document_id`, the nodes and relations that have evidence in that document. `status`
+    and `min_confidence` filter the relations only (the nodes stay, so the shape of the graph does not change)."""
     with factory() as session:
         if document_id is not None and session.get(Document, document_id) is None:
             raise HTTPException(404, "El documento no existe")
-        node_docs: dict[str, set[str]] = defaultdict(set)
-        for node_id, doc_id in session.execute(
-            select(Evidence.node_id, Evidence.document_id).where(Evidence.node_id.is_not(None))
-        ):
-            node_docs[node_id].add(doc_id)
         query = select(Node).order_by(Node.type, Node.name)
         relations_query = select(Relation).order_by(Relation.id)
+        if status:
+            relations_query = relations_query.where(Relation.status.in_(status))
+        if min_confidence > 0:
+            relations_query = relations_query.where(Relation.confidence >= min_confidence)
         if document_id is not None:
             query = query.where(Node.id.in_(select(Evidence.node_id).where(Evidence.document_id == document_id)))
             relations_query = relations_query.where(
@@ -107,6 +113,11 @@ def get_graph(document_id: str | None = None, factory: sessionmaker[Session] = D
             )
         nodes = list(session.scalars(query))
         ids = {n.id for n in nodes}
+        node_docs: dict[str, set[str]] = defaultdict(set)  # every document that supports each node shown
+        for node_id, doc_id in session.execute(
+            select(Evidence.node_id, Evidence.document_id).where(Evidence.node_id.in_(ids))
+        ):
+            node_docs[node_id].add(doc_id)
         edges = [r for r in session.scalars(relations_query) if r.source_id in ids and r.target_id in ids]
         return {
             "elements": {
@@ -131,6 +142,90 @@ def get_graph(document_id: str | None = None, factory: sessionmaker[Session] = D
         }
 
 
+class NodeBriefOut(BaseModel):
+    id: str
+    type: str
+    name: str
+    description: str
+    document_ids: list[str]
+
+
+@router.get("/nodes", response_model=list[NodeBriefOut])
+def search_nodes(
+    q: str = Query(min_length=2, max_length=200),
+    document_id: str | None = None,
+    type: Literal["RULE", "CONDITION", "PROCESS", "EXCEPTION", "ENTITY"] | None = None,  # noqa: A002
+    limit: int = Query(default=25, ge=1, le=100),
+    factory: sessionmaker[Session] = Depends(get_session_factory),
+) -> list[NodeBriefOut]:
+    """Nodes whose name or alias contains `q` (no case, no accents): names that start with it first, then names
+    that contain it, then aliases. The graph is small, so the matching is done here and not in SQL."""
+    needle = normalize_text(q)
+    if len(needle) < 2:
+        raise HTTPException(422, "La búsqueda es demasiado corta")
+    with factory() as session:
+        if document_id is not None and session.get(Document, document_id) is None:
+            raise HTTPException(404, "El documento no existe")
+        query = select(Node).order_by(Node.name)
+        if type is not None:
+            query = query.where(Node.type == type)
+        if document_id is not None:
+            query = query.where(Node.id.in_(select(Evidence.node_id).where(Evidence.document_id == document_id)))
+        ranked: list[tuple[int, Node]] = []
+        for node in session.scalars(query):
+            if node.normalized_name.startswith(needle):
+                ranked.append((0, node))
+            elif needle in node.normalized_name:
+                ranked.append((1, node))
+            elif any(needle in normalize_text(str(alias)) for alias in node.aliases or []):
+                ranked.append((2, node))
+        found = [node for _, node in sorted(ranked, key=lambda pair: pair[0])[:limit]]
+        docs: dict[str, set[str]] = defaultdict(set)
+        for node_id, doc_id in session.execute(
+            select(Evidence.node_id, Evidence.document_id).where(Evidence.node_id.in_([n.id for n in found]))
+        ):
+            docs[node_id].add(doc_id)
+        return [
+            NodeBriefOut(id=n.id, type=n.type, name=n.name, description=n.description, document_ids=sorted(docs[n.id]))
+            for n in found
+        ]
+
+
+class ReviewIn(BaseModel):
+    status: Literal["PROPOSED", "ACCEPTED", "REJECTED"]
+    from_status: Literal["PROPOSED", "ACCEPTED", "REJECTED"] = "PROPOSED"
+    min_confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    relation_ids: list[str] | None = None
+
+
+class ReviewOut(BaseModel):
+    updated: int
+
+
+@router.post("/documents/{document_id}/relations/review", response_model=ReviewOut)
+def review_document_relations(
+    document_id: str, body: ReviewIn, factory: sessionmaker[Session] = Depends(get_session_factory)
+) -> ReviewOut:
+    """A person accepts or rejects, in one go, the relations of a document that are in `from_status` (DECISIONS §6)."""
+    with factory() as session:
+        if session.get(Document, document_id) is None:
+            raise HTTPException(404, "El documento no existe")
+        if body.status == body.from_status:
+            return ReviewOut(updated=0)
+        query = (
+            select(Relation)
+            .where(Relation.id.in_(select(Evidence.relation_id).where(Evidence.document_id == document_id)))
+            .where(Relation.status == body.from_status, Relation.confidence >= body.min_confidence)
+        )
+        if body.relation_ids is not None:
+            query = query.where(Relation.id.in_(body.relation_ids))
+        relations = list(session.scalars(query))
+        for relation in relations:
+            relation.status = body.status
+        session.commit()
+        return ReviewOut(updated=len(relations))
+
+
 @router.get("/nodes/{node_id}", response_model=NodeOut)
 def get_node(node_id: str, factory: sessionmaker[Session] = Depends(get_session_factory)) -> NodeOut:
     with factory() as session:
@@ -140,6 +235,7 @@ def get_node(node_id: str, factory: sessionmaker[Session] = Depends(get_session_
         relations = session.scalars(
             select(Relation)
             .where(or_(Relation.source_id == node_id, Relation.target_id == node_id))
+            .options(selectinload(Relation.source), selectinload(Relation.target))
             .order_by(Relation.type)
         )
         out = []
@@ -206,8 +302,10 @@ def get_impact(
         if session.get(Node, node_id) is None:
             raise HTTPException(404, "El nodo no existe")
 
+        edges = load_edges(session)  # once, not once per direction
+
         def run(way: str) -> list[ReachedOut]:
-            return [ReachedOut(**vars(r)) for r in walk(session, node_id, depth, way)]
+            return [ReachedOut(**vars(r)) for r in walk(session, node_id, depth, way, edges)]
 
         return ImpactOut(
             node_id=node_id,

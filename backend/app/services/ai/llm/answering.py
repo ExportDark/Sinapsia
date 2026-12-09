@@ -1,4 +1,5 @@
-"""answer_question: answer only from the retrieved context, citing [documento, p. N] (DECISIONS §8)."""
+"""answer_question: answer only from the retrieved context, marking each fact with the number of its fragment
+([1], [2]); the documents and pages travel apart, in `references` (DECISIONS §8)."""
 
 from __future__ import annotations
 
@@ -15,11 +16,11 @@ CONTEXTO que se te da (fragmentos de los documentos y elementos de un grafo de c
 No uses conocimiento externo ni supongas lo que el texto no dice.
 
 Reglas:
-- Responde en español, claro y breve (máximo ~6 oraciones o una lista corta).
-- Después de cada dato pon su referencia con el formato [<documento>, p. <página>], usando el documento y la \
-página que aparecen en el encabezado del fragmento de donde sale el dato.
+- Responde en español, claro y breve (máximo ~5 oraciones o una lista corta).
+- NUNCA escribas nombres de documentos, archivos ni páginas en la respuesta. Después de cada dato pon solo el \
+número del fragmento de donde sale, entre corchetes: [1], [2] o [1, 3].
 - En citations incluye, para cada fragmento que usaste, su número y una cita LITERAL y continua de ese \
-fragmento que respalde la respuesta (copia exacta, sin "…", máx. ~300 caracteres).
+fragmento que respalde la respuesta (copia exacta, sin "…", CORTA: una sola frase, máx. ~160 caracteres).
 - Si el contexto no permite responder, responde que no encontraste evidencia en los documentos, con \
 has_evidence=false y citations vacía. No inventes.
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import uuid
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -24,12 +25,18 @@ class DiskCache:
         return self.directory / key[:2] / f"{key}.json"
 
     def get(self, key: str) -> str | None:
-        path = self._path(key)
-        return path.read_text(encoding="utf-8") if path.exists() else None
+        try:
+            return self._path(key).read_text(encoding="utf-8")
+        except OSError:  # missing, or being replaced by another writer: the answer is simply asked again
+            return None
 
     def set(self, key: str, text: str) -> None:
+        """Atomic write with a name of its own: two identical questions at once must not collide on Windows."""
         path = self._path(key)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(text, encoding="utf-8")
-        os.replace(tmp, path)
+        tmp = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, path)
+        except OSError:  # a cache that cannot be written only costs a second call, never the answer
+            tmp.unlink(missing_ok=True)

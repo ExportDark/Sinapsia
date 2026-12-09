@@ -64,21 +64,23 @@ assert CONDITION_GUIDE != GUIDE
 
 
 # Same table and format, for pairs of non-ENTITY nodes of the same chunk (steps of a procedure, rules over steps).
-STRUCTURE_GUIDE = GUIDE.replace(
-    "que vienen de partes distintas del mismo documento", "que vienen de la MISMA parte del documento"
-).replace(
-    "Criterios:\n",
-    "Criterios:\n- Busca la relación más ESPECÍFICA que el texto respalde: entre pasos, PRECEDES (uno va antes que otro) o "
-    "TRIGGERS (uno inicia al otro); entre un proceso o regla y lo que necesita, REQUIRES; entre una regla y lo que "
-    "limita, CONSTRAINS. PART_OF solo si uno es una sub-actividad del otro.\n"
-    "- Si el texto describe pasos o etapas de un mismo procedimiento (con «después», «una vez que», «al terminar», "
-    "«posteriormente» o simplemente en secuencia), marca PRECEDES o TRIGGERS: no hace falta que el texto diga "
-    "«precede». Si ambas citas existen y respaldan la relación, prefiérela a related=false.\n",
-).replace(
-    "FORMATO DE SALIDA",
-    'Ejemplo (sector salud): A = PROCESS "Registro del paciente" (contexto: "La recepción registra al paciente al '
-    'llegar."); B = PROCESS "Valoración médica" (contexto: "Una vez registrado, el médico realiza la valoración."). '
-    "→ related=true, type=PRECEDES, direction=A_TO_B.\n\nFORMATO DE SALIDA",
+STRUCTURE_GUIDE = (
+    GUIDE.replace("que vienen de partes distintas del mismo documento", "que vienen de la MISMA parte del documento")
+    .replace(
+        "Criterios:\n",
+        "Criterios:\n- Busca la relación más ESPECÍFICA que el texto respalde: entre pasos, PRECEDES (uno va antes que otro) o "
+        "TRIGGERS (uno inicia al otro); entre un proceso o regla y lo que necesita, REQUIRES; entre una regla y lo que "
+        "limita, CONSTRAINS. PART_OF solo si uno es una sub-actividad del otro.\n"
+        "- Si el texto describe pasos o etapas de un mismo procedimiento (con «después», «una vez que», «al terminar», "
+        "«posteriormente» o simplemente en secuencia), marca PRECEDES o TRIGGERS: no hace falta que el texto diga "
+        "«precede». Si ambas citas existen y respaldan la relación, prefiérela a related=false.\n",
+    )
+    .replace(
+        "FORMATO DE SALIDA",
+        'Ejemplo (sector salud): A = PROCESS "Registro del paciente" (contexto: "La recepción registra al paciente al '
+        'llegar."); B = PROCESS "Valoración médica" (contexto: "Una vez registrado, el médico realiza la valoración."). '
+        "→ related=true, type=PRECEDES, direction=A_TO_B.\n\nFORMATO DE SALIDA",
+    )
 )
 assert STRUCTURE_GUIDE != GUIDE
 

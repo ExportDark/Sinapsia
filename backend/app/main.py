@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app.api import ask, documents, graph, health
 from app.api.documents import get_pipeline
@@ -33,6 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Sinapsia API", version=health.VERSION, lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1024)  # /graph and /documents are JSON that compresses ~10x
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origin_list,

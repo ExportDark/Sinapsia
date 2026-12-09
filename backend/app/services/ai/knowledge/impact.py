@@ -26,12 +26,22 @@ class Reached:
     relation_type: str  # type of the last relation of the path
 
 
-def walk(session: Session, start: str, depth: int, direction: str) -> list[Reached]:
-    """`direction`: "in" (dependents) or "out" (affected)."""
+def load_edges(session: Session) -> list[tuple[str, str, str]]:
+    """(source, target, type) of every relation that is not rejected: loaded once for both directions of a query."""
+    rows = session.execute(
+        select(Relation.source_id, Relation.target_id, Relation.type).where(Relation.status != "REJECTED")
+    )
+    return [(source, target, kind) for source, target, kind in rows]
+
+
+def walk(
+    session: Session, start: str, depth: int, direction: str, edges_list: list[tuple[str, str, str]] | None = None
+) -> list[Reached]:
+    """`direction`: "in" (dependents) or "out" (affected). `edges_list` is `load_edges` when already loaded."""
     edges: dict[str, list[tuple[str, str]]] = {}
-    for r in session.scalars(select(Relation).where(Relation.status != "REJECTED")):
-        here, there = (r.target_id, r.source_id) if direction == "in" else (r.source_id, r.target_id)
-        edges.setdefault(here, []).append((there, r.type))
+    for source, target, kind in edges_list if edges_list is not None else load_edges(session):
+        here, there = (target, source) if direction == "in" else (source, target)
+        edges.setdefault(here, []).append((there, kind))
     seen = {start}
     found: list[tuple[str, int, list[str], str]] = []
     queue = deque([(start, [start])])

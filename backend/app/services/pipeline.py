@@ -11,7 +11,6 @@ import threading
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import cached_property
 from pathlib import Path
 
 from sqlalchemy import func, select
@@ -57,33 +56,45 @@ class Pipeline:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self._load_lock = threading.Lock()
+        self._loaded: dict[str, object] = {}
 
-    @cached_property
+    def _once(self, name: str, make: Callable[[], object]) -> object:
+        """Build each heavy piece once, even when the warm-up thread and a request ask for it at the same time
+        (`cached_property` has no lock since Python 3.12: e5 would be loaded, and Chroma opened, twice)."""
+        with self._load_lock:
+            if name not in self._loaded:
+                self._loaded[name] = make()
+            return self._loaded[name]
+
+    @property
     def embedder(self):
         from app.services.ai.embeddings.e5 import E5Embedder
 
-        return E5Embedder()
+        return self._once("embedder", E5Embedder)
 
-    @cached_property
+    @property
     def classifier(self):
         from app.services.ai.neural_network.classifier import SentenceClassifier
 
-        return SentenceClassifier.load()  # embeds with its own encoder (metadata), not the shared e5-small
+        return self._once("classifier", SentenceClassifier.load)  # embeds with its own encoder (metadata), not e5-small
 
-    @cached_property
+    @property
     def store(self):
         from app.services.ai.rag.store import ChromaStore
 
-        return ChromaStore(self.settings.chroma_dir)
+        return self._once("store", lambda: ChromaStore(self.settings.chroma_dir))
 
     def warm_up(self) -> None:
-        """Load what the first question needs (e5 takes ~12 s, Chroma ~1 s) before anyone asks it."""
+        """Load what the first question needs (e5 takes ~12 s, Chroma ~1 s), then the classifier a new document
+        needs, before anyone asks for them."""
         from app.services.ai.embeddings.e5 import QUERY_PREFIX
 
         self.embedder.embed(["warm up"], prefix=QUERY_PREFIX)
         self.store.chunks.count()
         if self.settings.llm_configured:
             self.provider()
+        self.classifier  # noqa: B018 - loading it is the point
 
     def provider(self) -> LLMProvider:
         from app.services.ai.llm.gemini import GeminiProvider
@@ -102,6 +113,9 @@ def run_job(session_factory: Callable[[], Session], job_id: str, source: Source,
     """Entry point of the background task. Never raises: errors end in the job row, without secrets."""
     with PROCESSING_LOCK, session_factory() as session:
         job = session.get(Job, job_id)
+        if job is None:  # the document was deleted while the job waited for its turn
+            log.warning("job %s has no row: skipped", job_id)
+            return
         try:
             process_document(session, job, source, pipeline)
             job.status, job.stage, job.progress, job.error = "done", "saving", 100, None
@@ -114,8 +128,9 @@ def run_job(session_factory: Callable[[], Session], job_id: str, source: Source,
                 log.exception("job %s failed", job_id)
                 message = f"Error interno al procesar el documento ({type(exc).__name__})"
             job = session.get(Job, job_id)
-            job.status, job.error = "error", message
-            session.commit()
+            if job is not None:
+                job.status, job.error = "error", message
+                session.commit()
 
 
 INTERRUPTED = "El servidor se reinició mientras se procesaba el documento; vuelve a subirlo"
@@ -226,8 +241,12 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     pipeline.store.add_nodes(graph.new_nodes)
     session.commit()
     _set(session, job, "linking", 0.5)
+    # each pass is committed on its own: a long model call must not keep the database locked for the API, and the
+    # progress moves while the three passes (the slowest part, paced by the RPM limit) run
     second = run_second_pass(session, provider, graph, contexts, doc_id)
+    _set(session, job, "linking", 0.7)
     conditions = run_condition_pass(session, provider, graph, contexts, doc_id)
+    _set(session, job, "linking", 0.85)
     structure = run_structure_pass(session, provider, graph, contexts, doc_id)
     session.commit()
 

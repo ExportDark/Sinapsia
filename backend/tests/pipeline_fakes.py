@@ -96,7 +96,7 @@ class FakeProvider(LLMProvider):
         if response_model is AnswerResponse:
             first = re.search(r"### FRAGMENTO 1 \[[^\]]*\]\n([^.]+\.)", prompt).group(1)
             return response_model.model_validate(
-                {"answer": "Respuesta [Becas, p. 1].", "has_evidence": True,
+                {"answer": "Respuesta [1].", "has_evidence": True,
                  "citations": [{"fragment": 1, "quote": first}, {"fragment": 9, "quote": first}]}
             )  # fmt: skip
         if response_model is RelatePairsResponse:

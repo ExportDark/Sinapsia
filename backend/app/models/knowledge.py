@@ -68,6 +68,7 @@ class Evidence(Base):
         Index("ix_evidences_node", "node_id"),
         Index("ix_evidences_relation", "relation_id"),
         Index("ix_evidences_document", "document_id"),
+        Index("ix_evidences_chunk", "chunk_id"),
     )
 
     id: Mapped[str] = mapped_column(String, primary_key=True)

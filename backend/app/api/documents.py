@@ -7,9 +7,9 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
@@ -21,6 +21,7 @@ from app.services.pipeline import PROCESSING_LOCK, Pipeline, Source, run_job
 router = APIRouter()
 
 MAX_PDF_BYTES = 20 * 1024 * 1024  # §15.10
+MULTIPART_OVERHEAD = 64 * 1024  # the form around the file in Content-Length
 MAX_TEXT_BYTES = 2 * 1024 * 1024  # §15.10 (pasted text, UTF-8)
 MAX_TITLE_CHARS = 300
 
@@ -74,18 +75,34 @@ def _create(
     return _enqueue(factory, tasks, pipeline, source, document_id, new_document=document)
 
 
+def corpus_pdf(settings: Settings, document: Document) -> Path | None:
+    """The PDF of a corpus document: `data/raw/<split>/<domain>/<source_id>.pdf` (what `ingest_corpus.py` read).
+    The names come from the stats of the document; one that tries to leave `raw_dir` is ignored."""
+    stats = document.stats or {}
+    parts = [stats.get(key) for key in ("split", "domain", "source_id")]
+    if not all(isinstance(part, str) and part for part in parts):
+        return None
+    raw = Path(settings.raw_dir).resolve()
+    path = (raw / parts[0] / parts[1] / f"{parts[2]}.pdf").resolve()
+    return path if path.is_relative_to(raw) and path.is_file() else None
+
+
 def stored_source(settings: Settings, document: Document) -> Source | None:
     """The upload kept on disk for `document` (the PDF, or the pasted text), or None if it is not there."""
     uploads = Path(settings.uploads_dir)
     if document.source_type == "pdf":
         path = uploads / f"{document.id}.pdf"
-        return Source(title=document.title, pdf_path=path, filename=document.filename) if path.exists() else None
+        if path.exists():
+            return Source(title=document.title, pdf_path=path, filename=document.filename)
+        corpus = corpus_pdf(settings, document)
+        return Source(title=document.title, pdf_path=corpus, filename=corpus.name) if corpus else None
     path = uploads / f"{document.id}.txt"
     return Source(title=document.title, text=path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 @router.post("/documents", status_code=202, response_model=Accepted)
 def upload_pdf(
+    request: Request,
     tasks: BackgroundTasks,
     file: UploadFile = File(...),
     title: str | None = Form(default=None, max_length=MAX_TITLE_CHARS),
@@ -94,6 +111,9 @@ def upload_pdf(
     pipeline=Depends(get_pipeline),
 ) -> Accepted:
     # a plain `def`: FastAPI runs it in a worker thread, so the file write and SQLite do not block the event loop
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_PDF_BYTES + MULTIPART_OVERHEAD:  # refuse before reading the body
+        raise HTTPException(413, "El PDF pasa de 20 MB")
     data = file.file.read(MAX_PDF_BYTES + 1)
     if len(data) > MAX_PDF_BYTES:
         raise HTTPException(413, "El PDF pasa de 20 MB")
@@ -147,7 +167,7 @@ def retry_document(
         document = session.get(Document, document_id)
         if document is None:
             raise HTTPException(404, "El documento no existe")
-        if _latest_jobs(session).get(document_id) in ACTIVE:
+        if _latest_jobs(session, document_id).get(document_id) in ACTIVE:
             raise HTTPException(409, "El documento todavía se está procesando")
         source = stored_source(settings, document)
     if source is None:
@@ -174,7 +194,9 @@ def delete_document(
             document = session.get(Document, document_id)
             if document is None:
                 raise HTTPException(404, "El documento no existe")
-            if _latest_jobs(session).get(document_id) in ACTIVE:  # queued: its job would run on a missing row
+            if (
+                _latest_jobs(session, document_id).get(document_id) in ACTIVE
+            ):  # queued: its job would run on a missing row
                 raise HTTPException(409, "El documento todavía se está procesando")
             session.delete(document)
             session.flush()
@@ -238,15 +260,22 @@ def _utc(moment: datetime) -> datetime:
     return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment
 
 
-def _latest_job_rows(session: Session) -> dict[str, Job]:
-    latest: dict[str, Job] = {}
-    for job in session.scalars(select(Job).order_by(Job.created_at)):
-        latest[job.document_id] = job  # later jobs overwrite earlier ones
-    return latest
+def _latest_job_rows(session: Session, document_id: str | None = None) -> dict[str, Job]:
+    """The most recent job of each document (of one document when `document_id` is given), in one query."""
+    newest = select(Job.document_id, func.max(Job.created_at).label("at")).group_by(Job.document_id)
+    if document_id is not None:
+        newest = newest.where(Job.document_id == document_id)
+    newest = newest.subquery()
+    jobs = session.scalars(
+        select(Job)
+        .join(newest, (Job.document_id == newest.c.document_id) & (Job.created_at == newest.c.at))
+        .order_by(Job.id)
+    )
+    return {job.document_id: job for job in jobs}
 
 
-def _latest_jobs(session: Session) -> dict[str, str]:
-    return {document_id: job.status for document_id, job in _latest_job_rows(session).items()}
+def _latest_jobs(session: Session, document_id: str | None = None) -> dict[str, str]:
+    return {doc_id: job.status for doc_id, job in _latest_job_rows(session, document_id).items()}
 
 
 @router.get("/documents", response_model=list[DocumentSummary])
@@ -275,5 +304,5 @@ def get_document(document_id: str, factory: sessionmaker[Session] = Depends(get_
         return DocumentDetail(
             id=doc.id, title=doc.title, source_type=doc.source_type, filename=doc.filename,
             page_count=doc.page_count, stats=DocumentStats(**{k: v for k, v in doc.stats.items() if k in fields}),
-            created_at=_utc(doc.created_at), job_status=_latest_jobs(session).get(doc.id),
+            created_at=_utc(doc.created_at), job_status=_latest_jobs(session, doc.id).get(doc.id),
         )  # fmt: skip
