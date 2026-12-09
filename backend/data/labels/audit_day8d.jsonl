@@ -1,0 +1,53 @@
+{"id": "profeco_contrato_empeno-0145", "old": "RULE", "new": "EXCEPTION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Contiene exclusión explícita (\"salvo que conste la autorización expresa\", Regla 2; desempate EXCEPTION > RULE)."}
+{"id": "ley_lfpc-0112", "old": "PROCESS", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Atribución/facultad de la Procuraduría en listado normativo (Regla 6/7)."}
+{"id": "nom004_ssa3_2012-0069", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de contenido de documento clínico."}
+{"id": "nom004_ssa3_2012-0384", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de lista de verificación/contenido de nota médica."}
+{"id": "nom251_ssa1_2009-0113", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Cláusula principal establece obligación (\"se deberán establecer\", Regla 1)."}
+{"id": "nom030_stps_2009-0023", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Campo de aplicación/alcance territorial y material de la norma (Regla 6)."}
+{"id": "ley_lfpc-0324", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Supuesto/circunstancia condicional (\"Cuando racionalmente se pueda estimar...\") que detona el reporte."}
+{"id": "nom035_stps_2018-0549", "old": "CONDITION", "new": "PROCESS", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Instrucción de flujo/navegación en cuestionario."}
+{"id": "nom004_ssa3_2012-0345", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de contenido de nota de referencia/traslado."}
+{"id": "nom035_stps_2018-0273", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Encabezado introductorio de lista en criterio de verificación."}
+{"id": "nom035_stps_2018-0343", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de lista de contenido del programa."}
+{"id": "nom004_ssa3_2012-0142", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de contenido de nota clínica."}
+{"id": "unam_reglamento_inscripciones-0076", "old": "RULE", "new": "EXCEPTION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Exclusión explícita del cómputo de plazo (\"no se considerará, dentro de este límite\")."}
+{"id": "se_tramites_pago-0842", "old": "OTHER", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Nodo/condición de bifurcación en diagrama de flujo (Regla 9)."}
+{"id": "nom035_stps_2018-0328", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Fragmentos nominales de lista/encabezado de guía de verificación."}
+{"id": "nom251_ssa1_2009-0454", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Principio general/recomendación introductoria en apéndice informativo (Regla 6)."}
+{"id": "nom035_stps_2018-0661", "old": "RULE", "new": "PROCESS", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Actividad descrita en presente dentro de guía/criterio."}
+{"id": "ley_lfpc-0532", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Requisito de procedencia para reclamaciones grupales (\"cumpliendo con los siguientes requisitos\")."}
+{"id": "nom035_stps_2018-0219", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de listado de factores."}
+{"id": "ley_lfpc-0165", "old": "PROCESS", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Atribución/función legal en futuro (\"asesorará... y opinará\", Regla 3)."}
+{"id": "tecnm_cap16_distancia-0026", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Remisión/referencia normativa cruzada (Regla 6)."}
+{"id": "unam_reglamento_examenes-0093", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Requisito de acceso para opción de titulación (\"para ello el alumno deberá:\")."}
+{"id": "nom035_stps_2018-0571", "old": "PROCESS", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Regla metodológica obligatoria de cálculo (\"se deberá considerar\", Regla 3/5)."}
+{"id": "ley_lft_titulo3-0000", "old": "RULE", "new": "EXCEPTION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Contiene excepción explícita (\"salvo las modalidades expresamente consignadas\", Regla 2; desempate EXCEPTION > RULE)."}
+{"id": "nom030_stps_2009-0215", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Disposición obligatoria en futuro (\"será proporcionada... será asistido\", Regla 1 y 3)."}
+{"id": "se_ingreso_personal-1707", "old": "OTHER", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Nodo/condición de bifurcación en diagrama de flujo (Regla 9)."}
+{"id": "nom035_stps_2018-0234", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Encabezado introductorio de lista en criterio de verificación."}
+{"id": "profeco_acuerdo_nacional_consumidores-0232", "old": "OTHER", "new": "PROCESS", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Actividad/acción en infinitivo (Regla 3)."}
+{"id": "nom251_ssa1_2009-0193", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Cláusula principal establece obligación (\"se debe llevar\", Regla 1)."}
+{"id": "nom004_ssa3_2012-0388", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de contenido de nota de egreso."}
+{"id": "tecnm_cap05_evaluacion-0079", "old": "PROCESS", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Descriptor de nivel de desempeño en rúbrica académica."}
+{"id": "nom004_ssa3_2012-0115", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de contenido de nota clínica."}
+{"id": "nom035_stps_2018-0302", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Fragmento cortado de oración (Regla 7)."}
+{"id": "nom035_stps_2018-0215", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Encabezado introductorio de lista en criterio de verificación."}
+{"id": "ley_lfpc-0377", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Inciso de requisito para registro del contrato (\"deberá cumplir... con los siguientes requisitos\")."}
+{"id": "nom035_stps_2018-0246", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de contenido de informe."}
+{"id": "nom035_stps_2018-0217", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de listado de factores."}
+{"id": "nom004_ssa3_2012-0127", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Remisión/referencia normativa suelta (Regla 6)."}
+{"id": "tecnm_cap16_distancia-0083", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Condiciones restrictivas para que procedan excepciones (\"sólo por causas de fuerza mayor... con consentimiento\")."}
+{"id": "nom035_stps_2018-0218", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de listado de factores."}
+{"id": "nom004_ssa3_2012-0094", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Cláusula principal establece obligación (\"deberá integrarse\") ante supuesto al inicio (Regla 1)."}
+{"id": "nom035_stps_2018-0240", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Encabezado introductorio de lista de contenido del informe."}
+{"id": "nom004_ssa3_2012-0229", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Elemento nominal suelto de contenido de documento clínico."}
+{"id": "nom251_ssa1_2009-0525", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Obligación metodológica expresa (\"deberán incluirse\")."}
+{"id": "profeco_acuerdo_nacional_consumidores-0266", "old": "OTHER", "new": "PROCESS", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Acción/actividad en infinitivo (Regla 3)."}
+{"id": "tecnm_cap08_movilidad-0019", "old": "RULE", "new": "EXCEPTION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Exención de requisito (\"no se requiere convenios\") cuando se da movilidad interna."}
+{"id": "nom030_stps_2009-0054", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Obligación expresa (\"deberán elaborar\")."}
+{"id": "nom251_ssa1_2009-0540", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Obligación técnica expresa (\"deberán especificarse y validarse\")."}
+{"id": "se_ingreso_personal-1000", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Documento/requisito para acreditar licencia médica."}
+{"id": "nom035_stps_2018-0638", "old": "PROCESS", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Regla metodológica obligatoria de cálculo (\"se deberá considerar\", Regla 3/5)."}
+{"id": "ley_lfpc-0121", "old": "PROCESS", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Atribución/facultad de la Procuraduría en listado legal (Regla 6/7)."}
+{"id": "nom035_stps_2018-0206", "old": "RULE", "new": "PROCESS", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Acción verificable en presente (\"Establece, implanta y mantiene\") que introduce lista."}
+{"id": "nom030_stps_2009-0064", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda D). Inciso bajo lista de funciones/obligaciones obligatorias en la NOM (Regla 6)."}

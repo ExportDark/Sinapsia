@@ -3,6 +3,7 @@
 import csv
 import json
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -178,3 +179,87 @@ def test_train_review_round_trips_and_only_changed_labels_become_audit_records()
         bd.audit_from_review({r["id"]: r for r in rows}, human, {"d-0001"})
     with pytest.raises(SystemExit):
         bd.parse_train_review(text.replace("Etiqueta: \n", "Etiqueta: MAYBE\n", 1))
+
+
+def _round_c_inputs(n: int = 600):
+    import numpy as np
+
+    classes = bd.CLASSES
+    rng = np.random.default_rng(0)
+    rows = [
+        {
+            "id": f"d-{i:04d}",
+            "text": f"Oración {i}.",
+            "label": classes[i % 5],
+            "domain": "standards" if i % 7 == 0 else "x",
+            "page": "1",
+        }
+        for i in range(n)
+    ]
+    probs = rng.dirichlet(np.ones(5) * 0.4, size=n)
+    return rows, probs
+
+
+def test_round_c_covers_the_groups_without_repeating_what_was_reviewed() -> None:
+    rows, probs = _round_c_inputs()
+    previous = {f"d-{i:04d}" for i in range(100, 160)}  # reviewed in round B
+    audited = {f"d-{i:04d}" for i in range(0, 20)}
+    picked, groups = bd.pick_round(rows, probs, audited | previous, previous, bd.random.Random(1), bd.ROUNDS["c"])
+    ids = [r["id"] for r in picked]
+    assert len(ids) == len(set(ids)) == len(groups)
+    assert not (set(ids) & audited)
+    repeats = {i for i, g in groups.items() if g == "repeat"}
+    assert len(repeats) == 30 and repeats <= previous  # only the repeats come from round B
+    assert not ((set(ids) - repeats) & previous)
+    counts = Counter(groups.values())
+    assert counts["control"] == 60 and counts["condition"] <= 80 and counts["exception"] <= 40
+    again = bd.pick_round(rows, probs, audited | previous, previous, bd.random.Random(1), bd.ROUNDS["c"])
+    assert (picked, groups) == again  # same seed, same file
+
+
+def test_round_c_apply_ignores_repeats_for_the_audit_and_measures_the_owner_against_himself() -> None:
+    rows = _train_rows(6)
+    by_id = {r["id"]: r for r in rows}
+    previous = {"d-0001": ("RULE", ""), "d-0002": ("PROCESS", "")}
+    human = {"d-0001": ("OTHER", ""), "d-0002": ("PROCESS", ""), "d-0003": ("RULE", "dudo"), "d-0004": ("OTHER", "")}
+    records, repeats = bd.audit_from_round(by_id, human, previous, set())
+    assert repeats == [("RULE", "OTHER"), ("PROCESS", "PROCESS")]  # round B label, round C label
+    assert [(r["id"], r["old"], r["new"]) for r in records] == [
+        ("d-0003", "CONDITION", "RULE"),
+        ("d-0004", "RULE", "OTHER"),
+    ]  # the repeats d-0001 and d-0002 are not here
+    with pytest.raises(SystemExit):
+        bd.audit_from_round(by_id, human, previous, {"d-0003"})
+
+
+def test_a_partial_round_c_file_is_read_and_the_empty_entries_are_skipped() -> None:
+    text = bd.render_train_review(_train_rows(3))
+    filled = text.replace("Etiqueta: \nNota: \n", "Etiqueta: rule\nNota: \n", 1)
+    assert list(bd.parse_train_review(filled, allow_empty=True)) == ["d-0000"]
+    with pytest.raises(SystemExit):
+        bd.parse_train_review(filled)
+
+
+def test_wilson_interval_and_macro_f1_over_the_classes_the_owner_used() -> None:
+    low, high = bd.wilson(10, 60)
+    assert 0.09 < low < 0.167 < high < 0.29
+    assert bd.wilson(0, 0) == (0.0, 0.0)
+    assert bd.macro_f1(["RULE", "OTHER"], ["RULE", "RULE"]) == pytest.approx((2 / 3 + 0) / 2)
+
+
+def test_round_d_puts_the_best_of_every_group_first_so_any_prefix_is_a_fair_sample() -> None:
+    rows, probs = _round_c_inputs(1500)
+    for i in range(0, 1500, 11):
+        rows[i]["text"] = "ü " + rows[i]["text"]  # a nominal list item
+    previous = {f"d-{i:04d}" for i in range(100, 160)}
+    rnd = bd.ROUNDS["d"]
+    picked, groups = bd.pick_round(rows, probs, previous, previous, bd.random.Random(1), rnd)
+    assert len(picked) == len(groups) and not (
+        {i for i, g in groups.items() if g != "repeat"} & previous
+    )  # repeats are the only ones from before
+    first = Counter(groups[r["id"]] for r in picked[:150])
+    assert set(first) >= {"control", "standards", "list_items", "rule_to_condition_other", "network_disagrees"}
+    assert first["control"] >= 15  # control is ~1/6 of the file, so ~1/6 of any prefix
+    assert bd.LIST_ITEM.match("ü La promoción de un entorno favorable;") and bd.LIST_ITEM.match("¾ Las fechas")
+    assert bd.LIST_ITEM.match("o Acciones para involucrar a los trabajadores;")  # "o" is a bullet in some PDFs
+    assert not bd.LIST_ITEM.match("Oración 3.")

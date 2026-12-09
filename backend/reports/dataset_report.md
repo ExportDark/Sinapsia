@@ -71,38 +71,38 @@ Acuerdo: 298/344 = 86.6 % (filas = Flash, columnas = Claude; solo se reporta, no
 
 | clase | claude (real) | claude_mined (real) | synthetic | total | % real |
 |---|---|---|---|---|---|
-| RULE | 1233 | 51 | 145 | 1429 | 90 % |
-| CONDITION | 265 | 44 | 371 | 680 | 45 % |
-| PROCESS | 569 | 38 | 137 | 744 | 82 % |
-| EXCEPTION | 67 | 8 | 552 | 627 | 12 % |
-| OTHER | 1108 | 10 | 118 | 1236 | 90 % |
+| RULE | 1205 | 48 | 145 | 1398 | 90 % |
+| CONDITION | 263 | 49 | 371 | 683 | 46 % |
+| PROCESS | 567 | 37 | 137 | 741 | 82 % |
+| EXCEPTION | 72 | 8 | 552 | 632 | 13 % |
+| OTHER | 1135 | 9 | 118 | 1262 | 91 % |
 
-Reales por clase tras minar (claude + claude_mined): {'RULE': 1284, 'CONDITION': 309, 'PROCESS': 607, 'EXCEPTION': 75, 'OTHER': 1118}
+Reales por clase tras minar (claude + claude_mined): {'RULE': 1253, 'CONDITION': 312, 'PROCESS': 604, 'EXCEPTION': 80, 'OTHER': 1144}
 
 
-## Auditorías (`audit_day3.jsonl`, `audit_day7.jsonl` y `audit_day8.jsonl`, aplicadas al construir)
+## Auditorías (`audit_day3.jsonl`, `audit_day7.jsonl`, `audit_day8.jsonl`, `audit_day8c.jsonl` y `audit_day8d.jsonl`, aplicadas al construir)
 
 | de | a | oraciones |
 |---|---|---|
 | CONDITION | EXCEPTION | 1 |
-| CONDITION | OTHER | 2 |
-| CONDITION | PROCESS | 2 |
-| CONDITION | RULE | 20 |
-| OTHER | CONDITION | 9 |
+| CONDITION | OTHER | 4 |
+| CONDITION | PROCESS | 3 |
+| CONDITION | RULE | 29 |
+| OTHER | CONDITION | 11 |
 | OTHER | EXCEPTION | 1 |
-| OTHER | PROCESS | 12 |
-| OTHER | RULE | 2 |
+| OTHER | PROCESS | 14 |
+| OTHER | RULE | 3 |
 | PROCESS | CONDITION | 1 |
-| PROCESS | OTHER | 1 |
-| PROCESS | RULE | 3 |
-| RULE | CONDITION | 10 |
-| RULE | EXCEPTION | 3 |
-| RULE | OTHER | 17 |
-| RULE | PROCESS | 16 |
+| PROCESS | OTHER | 3 |
+| PROCESS | RULE | 11 |
+| RULE | CONDITION | 23 |
+| RULE | EXCEPTION | 8 |
+| RULE | OTHER | 44 |
+| RULE | PROCESS | 20 |
 
-Total: 100 etiquetas cambiadas; los JSONL de Claude no se reescriben.
+Total: 176 etiquetas cambiadas; los JSONL de Claude no se reescriben.
 
-Cambio neto por clase: {'RULE': -21, 'CONDITION': -5, 'PROCESS': 25, 'EXCEPTION': 5, 'OTHER': -4}
+Cambio neto por clase: {'RULE': -52, 'CONDITION': -2, 'PROCESS': 22, 'EXCEPTION': 10, 'OTHER': 22}
 
 Minadas: 178 candidatas con marcadores; etiquetadas por Claude: {'CONDITION': 39, 'garbled': 27, 'PROCESS': 38, 'RULE': 55, 'OTHER': 11, 'EXCEPTION': 8}.
 
@@ -125,11 +125,11 @@ Por clase y dominio (reales):
 
 | clase | academic | administrative | commerce | legal | standards |
 |---|---|---|---|---|---|
-| RULE | 249 | 47 | 139 | 415 | 434 |
-| CONDITION | 77 | 74 | 17 | 61 | 80 |
-| PROCESS | 139 | 406 | 14 | 27 | 21 |
-| EXCEPTION | 10 | 5 | 2 | 49 | 9 |
-| OTHER | 199 | 259 | 111 | 284 | 265 |
+| RULE | 244 | 46 | 137 | 412 | 414 |
+| CONDITION | 79 | 77 | 18 | 68 | 70 |
+| PROCESS | 137 | 406 | 16 | 21 | 24 |
+| EXCEPTION | 12 | 5 | 3 | 51 | 9 |
+| OTHER | 202 | 257 | 109 | 284 | 292 |
 
 ## Sintéticos: filtro de consistencia (lo aplica Claude)
 
@@ -155,12 +155,13 @@ Por clase y dominio (reales):
 
 ### Referencia de Flash en la prueba
 
-Flash etiquetó 80 de 180 oraciones de la prueba; acuerdo con Claude: 59/80 = 73.8 %.
+Flash etiquetó 180 de 180 oraciones de la prueba; acuerdo con Claude: 141/180 = 78.3 %.
 
 ## Llamadas a Gemini (suma de todas las corridas; Claude etiqueta sin API)
 
 | comando | modelo | solicitudes | llamadas reales | aciertos de caché | reintentos | segundos |
 |---|---|---|---|---|---|---|
+| flash-test | gemini-3.5-flash | 1 | 4 | 0 | 3 | 84 |
 | label | gemini-3.5-flash | 6 | 14 | 0 | 8 | 489 |
 | synthetic | gemini-3.5-flash-lite | 105 | 107 | 0 | 2 | 646 |
 

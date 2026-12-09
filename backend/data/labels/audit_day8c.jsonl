@@ -1,0 +1,23 @@
+{"id": "ley_lfpc-0103", "old": "PROCESS", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Atribución/facultad de la Procuraduría en listado normativo (Regla 6/7)."}
+{"id": "ley_lfpc-0378", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Requisito de registro de contrato (\"deberá cumplir... con los siguientes requisitos\", Regla 1)."}
+{"id": "ley_lfpc-0550", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Cierra con \"siempre y cuando\" como requisito para que aplique el medio alternativo (Regla 8; desempate CONDITION > RULE)."}
+{"id": "ley_lfpc-0373", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Inciso de requisito de acceso/registro del contrato."}
+{"id": "ley_lfpc-0077", "old": "PROCESS", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Facultad normativa (\"está facultada para expedir\", Regla 7)."}
+{"id": "nom030_stps_2009-0169", "old": "RULE", "new": "PROCESS", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Instrucción metodológica de agrupación en guía de referencia."}
+{"id": "nom035_stps_2018-0208", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Fragmento nominal de listado de rubros/alcance."}
+{"id": "nom035_stps_2018-0250", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Elementos nominales de contenido de informe."}
+{"id": "nom004_ssa3_2012-0248", "old": "CONDITION", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Elemento nominal suelto de listado de actos que requieren consentimiento informado."}
+{"id": "nom251_ssa1_2009-0227", "old": "OTHER", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Obligación normativa (\"deben cumplir\")."}
+{"id": "ley_lfpc-0481", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Supuesto/circunstancia condicional (\"Si el bien reparado no queda...\") para que aplique el derecho."}
+{"id": "tecnm_cap05_evaluacion-0073", "old": "PROCESS", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Descriptor de nivel de desempeño en rúbrica académica."}
+{"id": "nom035_stps_2018-0330", "old": "RULE", "new": "PROCESS", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Acciones operativas descritas en presente dentro de guía/criterio."}
+{"id": "profeco_contrato_empeno-0108", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Cierra con condición explícita (\"siempre y cuando el siniestro haya ocurrido por negligencia de éste\", Regla 8)."}
+{"id": "nom030_stps_2009-0124", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Elementos nominales de contenido del programa de seguridad."}
+{"id": "ley_lfpc-0097", "old": "PROCESS", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Atribución de la Procuraduría en listado legal (Regla 6/7)."}
+{"id": "ley_lfpc-0064", "old": "RULE", "new": "EXCEPTION", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Contiene exclusión explícita al final (\"salvo que dicha cesión...\", Regla 2; desempate EXCEPTION > RULE)."}
+{"id": "nom035_stps_2018-0336", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Criterio de cumplimiento de evaluación de la conformidad (\"cumple cuando presenta\")."}
+{"id": "nom251_ssa1_2009-0543", "old": "CONDITION", "new": "RULE", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Cláusula principal establece deber (\"deberá ponerse cuidado\", Regla 1)."}
+{"id": "nom004_ssa3_2012-0340", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Elemento nominal de lista de verificación/contenido de nota médica."}
+{"id": "nom035_stps_2018-0322", "old": "CONDITION", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Elemento nominal de lista de medidas/ejemplos en guía."}
+{"id": "nom004_ssa3_2012-0232", "old": "RULE", "new": "OTHER", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Elemento nominal de contenido de documento clínico."}
+{"id": "nom030_stps_2009-0191", "old": "RULE", "new": "CONDITION", "reason": "Revisión a ciegas del dueño (día 8, ronda C). Requisito técnico (\"se requiere determinar\")."}

@@ -11,6 +11,10 @@ Usage (from backend/):
                                                            # (then build_embeddings.py and make_folds.py)
     python scripts/build_dataset.py review-train           # data/review/train_review.md: train sentences the owner labels blind
     python scripts/build_dataset.py apply-train-review     # reads it back -> data/labels/audit_day8.jsonl + reports/day8/
+    python scripts/build_dataset.py review-train-c         # day 8, round C: data/review/train_review_c.md (~450, blind)
+    python scripts/build_dataset.py apply-train-review-c   # -> data/labels/audit_day8c.jsonl + reports/day8/train_review_c.md
+    python scripts/build_dataset.py review-train-d         # round D (~640, best of each group first; partial answers fine)
+    python scripts/build_dataset.py apply-train-review-d   # -> data/labels/audit_day8d.jsonl + reports/day8/train_review_d.md
 
 `synthetic` and `flash-test` save their progress after every call (data/labels/*.jsonl). If the daily
 quota runs out they stop, say when it resets, and the next run continues where it stopped. Add
@@ -175,12 +179,12 @@ def labeled_ids() -> set[str]:
 
 
 def load_audit() -> dict[str, dict]:
-    """Label changes of the audits (`data/labels/audit_day{3,7,8}.jsonl`), by dataset id (`source-ordinal`).
+    """Label changes of the audits (`data/labels/audit_day{3,7,8,8c,8d}.jsonl`), by dataset id (`source-ordinal`).
 
     They are applied when the dataset is built; the Claude label files are never rewritten. An id in two audits is
     an error: each audit states the label it replaces, so two of them on one sentence would contradict."""
     out: dict[str, dict] = {}
-    for name in ("audit_day3.jsonl", "audit_day7.jsonl", "audit_day8.jsonl"):
+    for name in ("audit_day3.jsonl", "audit_day7.jsonl", "audit_day8.jsonl", "audit_day8c.jsonl", "audit_day8d.jsonl"):
         path = labels_dir() / name
         if not path.exists():
             continue
@@ -860,7 +864,7 @@ def cmd_build() -> int:
     changes = parts["audit_changes"]
     md += [
         "",
-        "## Auditorías (`audit_day3.jsonl`, `audit_day7.jsonl` y `audit_day8.jsonl`, aplicadas al construir)",
+        "## Auditorías (`audit_day3.jsonl`, `audit_day7.jsonl`, `audit_day8.jsonl`, `audit_day8c.jsonl` y `audit_day8d.jsonl`, aplicadas al construir)",
         "",
     ]
     if changes:
@@ -937,7 +941,7 @@ def cmd_build() -> int:
 TRAIN_REVIEW_CONDITION = 60  # most uncertain sentences involving CONDITION (the weakest class)
 TRAIN_REVIEW_PER_BOUNDARY = 45  # per boundary: RULE/OTHER and RULE/PROCESS
 TRAIN_REVIEW_BOUNDARIES = (("RULE", "OTHER"), ("RULE", "PROCESS"))
-TRAIN_REVIEW_OOF = "mlp_lex_syn1.0.npz"  # out-of-fold probabilities of the day 7 winner (storage/oof/)
+TRAIN_REVIEW_OOF = "mlp_lex_syn1.0.npz"  # round B drew from storage/oof/ (day 3, v1); rounds C and D use ROUND_OOF
 TRAIN_REVIEW_SEEDS = (42, 43, 44)
 REVIEW_ENTRY = re.compile(r"\*\*(\d+)\.\*\* `([^`]+)`.*?\nEtiqueta:[ \t]*([^\n]*)\nNota:[ \t]*([^\n]*)", re.S)
 
@@ -966,16 +970,21 @@ def pick_train_review(rows: list[dict], probs, excluded: Collection[str], rng: r
     return [rows[i] for i in picked]
 
 
-def render_train_review(picked: list[dict]) -> str:
+def render_train_review(
+    picked: list[dict],
+    title: str = "# Etiquetado a mano de oraciones de entrenamiento (a ciegas)",
+    intro: str | None = None,
+) -> str:
     guide = REVIEW_GUIDE.replace("# Guía de revisión de etiquetas (prueba, a ciegas)", "## Guía de etiquetado", 1)
     guide = guide.replace(
         "Abre `test_review.csv` y llena **`human_label`** en **todas** las filas",
         "Llena `Etiqueta:` en **todas** las oraciones",
     )
     head = [
-        "# Etiquetado a mano de oraciones de entrenamiento (a ciegas)",
+        title,
         "",
-        "Son oraciones de **entrenamiento** (no de la prueba) en las que la red duda. No se muestra ninguna etiqueta previa. "
+        intro
+        or "Son oraciones de **entrenamiento** (no de la prueba) en las que la red duda. No se muestra ninguna etiqueta previa. "
         "Escribe la clase después de `Etiqueta:` (RULE, CONDITION, PROCESS, EXCEPTION u OTHER) y las dudas en `Nota:`. "
         "Al terminar, `python scripts/build_dataset.py apply-train-review` guarda tus cambios en `data/labels/audit_day8.jsonl`.",
         "",
@@ -991,11 +1000,13 @@ def render_train_review(picked: list[dict]) -> str:
     return "\n".join(head + body)
 
 
-def parse_train_review(text: str) -> dict[str, tuple[str, str]]:
-    """id -> (label, note). Every entry must carry one of the five classes."""
+def parse_train_review(text: str, allow_empty: bool = False) -> dict[str, tuple[str, str]]:
+    """id -> (label, note). Every entry must carry one of the five classes (empty ones are skipped if `allow_empty`)."""
     out: dict[str, tuple[str, str]] = {}
     for _, row_id, label, note in REVIEW_ENTRY.findall(text):
         label = label.strip().upper()
+        if allow_empty and not label:
+            continue
         if label not in CLASSES:
             raise SystemExit(f"{row_id}: etiqueta inválida {label!r}; usa una de {', '.join(CLASSES)}")
         out[row_id] = (label, note.strip())
@@ -1069,12 +1080,333 @@ def cmd_apply_train_review() -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------- day 8, rounds C and D: sturdier rounds
+
+
+@dataclass(frozen=True)
+class Round:
+    letter: str
+    quotas: tuple[tuple[str, int], ...]  # (group, how many); the order is the order of selection
+    repeats: int  # sentences of earlier rounds shown again: the owner's own consistency
+    seed_offset: int
+    interleave: bool  # groups mixed in proportion, best of each first, so ANY prefix of the file is a fair sample
+
+
+ROUNDS = {
+    "c": Round(
+        "c",
+        (
+            ("control", 60),  # at random among every free sentence: an unbiased estimate of the label noise
+            ("network_disagrees", 60),  # the network is sure (p >= 0.7) of another class than the label
+            ("condition", 80),
+            ("exception", 40),
+            ("rule_other", 50),
+            ("rule_process", 50),
+            ("process_other", 40),
+            ("standards", 40),  # the hardest domain
+        ),
+        30,
+        3,
+        False,
+    ),
+    # Round C found that Claude marks nominal list items (`ü ...`, `¾ ...`) as RULE and that `standards` agrees with
+    # the owner in 40 % of the cases: D digs there, and gets a bigger control sample to narrow the noise interval.
+    "d": Round(
+        "d",
+        (
+            ("control", 100),
+            ("standards", 100),
+            ("list_items", 60),
+            ("rule_to_condition_other", 100),
+            ("network_disagrees", 80),
+            ("condition", 60),
+            ("exception", 40),
+            ("process_other", 40),
+            ("rule_process", 40),
+        ),
+        20,
+        4,
+        True,
+    ),
+}
+ROUND_SURE = 0.7
+ROUND_OOF = "oof_day7"  # out-of-fold probabilities of v2 (e5-large). `storage/oof/` is day 3 (v1): not this one
+LIST_ITEM = re.compile(r"^\s*(?:[üÿ¾•·▪●○◦–—-]|o)\s+\S")
+
+
+def round_files(letter: str) -> dict[str, Path]:
+    review = get_settings().data_dir / "review"
+    return {
+        "review": review / f"train_review_{letter}.md",
+        "groups": labels_dir() / f"review_{letter}_groups.json",
+        "audit": labels_dir() / f"audit_day8{letter}.jsonl",
+    }
+
+
+def round_reason(letter: str) -> str:
+    return f"Revisión a ciegas del dueño (día 8, ronda {letter.upper()})."
+
+
+def pick_round(
+    rows: list[dict], probs, excluded: Collection[str], previous: Collection[str], rng: random.Random, rnd: Round
+) -> tuple[list[dict], dict[str, str]]:
+    """Real train sentences for a round and the group of each. `excluded` (audited or already reviewed) are left out,
+    except `rnd.repeats` drawn from `previous`, which come back as group "repeat"."""
+    order = (-probs).argsort(axis=1)
+    margin = [float(probs[i, order[i, 0]] - probs[i, order[i, 1]]) for i in range(len(rows))]
+    tie = [rng.random() for _ in rows]
+    top = [(CLASSES[order[i, 0]], CLASSES[order[i, 1]]) for i in range(len(rows))]
+    sure = [float(probs[i, order[i, 0]]) for i in range(len(rows))]
+    free = [i for i, r in enumerate(rows) if r["id"] not in excluded]
+    taken: set[int] = set()
+    chosen_by_group: dict[str, list[int]] = {}
+
+    def take(group: str, candidates: list[int], n: int, key) -> None:
+        chosen = sorted((i for i in candidates if i not in taken), key=key)[:n]
+        taken.update(chosen)
+        chosen_by_group[group] = chosen
+
+    pair = lambda a, b: [i for i in free if rows[i]["label"] in (a, b) and set(top[i]) == {a, b}]  # noqa: E731
+    by_margin = lambda i: (margin[i], tie[i])  # noqa: E731
+    candidates = {
+        "control": free,
+        "network_disagrees": [i for i in free if top[i][0] != rows[i]["label"] and sure[i] >= ROUND_SURE],
+        "condition": [i for i in free if rows[i]["label"] == "CONDITION" or "CONDITION" in top[i]],
+        "exception": [i for i in free if rows[i]["label"] == "EXCEPTION" or "EXCEPTION" in top[i]],
+        "rule_other": pair("RULE", "OTHER"),
+        "rule_process": pair("RULE", "PROCESS"),
+        "process_other": pair("PROCESS", "OTHER"),
+        "standards": [i for i in free if rows[i]["domain"] == "standards"],
+        "list_items": [i for i in free if LIST_ITEM.match(rows[i]["text"]) and rows[i]["label"] != "OTHER"],
+        "rule_to_condition_other": [
+            i for i in free if rows[i]["label"] == "RULE" and top[i][0] in ("CONDITION", "OTHER")
+        ],
+    }
+    keys = {
+        "control": lambda i: tie[i],
+        "network_disagrees": lambda i: (-sure[i], tie[i]),
+        "rule_to_condition_other": lambda i: (-sure[i], tie[i]),
+    }
+    for group, n in rnd.quotas:
+        take(group, candidates[group], n, keys.get(group, by_margin))
+    take("repeat", [i for i, r in enumerate(rows) if r["id"] in previous], rnd.repeats, lambda i: tie[i])
+    if rnd.interleave:  # rank k of a group of n goes to position ~k/n: the prefix of the file holds the best of each
+        scored = [
+            ((k + rng.random() * 0.999) / len(ids), i) for ids in chosen_by_group.values() for k, i in enumerate(ids)
+        ]
+        picked = [i for _, i in sorted(scored)]
+    else:
+        picked = [i for ids in chosen_by_group.values() for i in ids]
+        rng.shuffle(picked)
+    group_of = {i: g for g, ids in chosen_by_group.items() for i in ids}
+    return [rows[i] for i in picked], {rows[i]["id"]: group_of[i] for i in picked}
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95 % Wilson interval for a proportion k/n."""
+    if n == 0:
+        return 0.0, 0.0
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return centre - half, centre + half
+
+
+def audit_from_round(
+    rows_by_id: dict[str, dict],
+    human: dict[str, tuple[str, str]],
+    previous: dict[str, tuple[str, str]],
+    other_audits: Collection[str],
+    letter: str = "c",
+) -> tuple[list[dict], list[tuple[str, str]]]:
+    """Audit records for the new sentences the owner labeled differently, and (earlier label, new label) of the
+    repeated ones, which never change the dataset (they already are in an audit or were confirmed)."""
+    records, repeats = [], []
+    for row_id, (label, note) in human.items():
+        if row_id in previous:
+            repeats.append((previous[row_id][0], label))
+            continue
+        if row_id not in rows_by_id:
+            raise SystemExit(f"{row_id}: no es una oración real de train")
+        if row_id in other_audits:
+            raise SystemExit(f"{row_id}: ya está en otra auditoría")
+        old = rows_by_id[row_id]["label"]
+        if label != old:
+            records.append({"id": row_id, "old": old, "new": label, "reason": f"{round_reason(letter)} {note}".strip()})
+    return records, repeats
+
+
+def macro_f1(truth: list[str], pred: list[str]) -> float:
+    scores = []
+    for c in CLASSES:
+        tp = sum(1 for t, p in zip(truth, pred, strict=True) if t == c and p == c)
+        fp = sum(1 for t, p in zip(truth, pred, strict=True) if t != c and p == c)
+        fn = sum(1 for t, p in zip(truth, pred, strict=True) if t == c and p != c)
+        if tp + fn:  # only the classes the owner actually used
+            scores.append(2 * tp / (2 * tp + fp + fn) if tp else 0.0)
+    return sum(scores) / len(scores) if scores else 0.0
+
+
+def _oof_probs(rows: list[dict]):
+    import numpy as np  # only these commands need it
+
+    z = np.load(BACKEND_DIR / "storage" / ROUND_OOF / TRAIN_REVIEW_OOF)
+    probs = np.mean([z[f"cv_{s}"] for s in TRAIN_REVIEW_SEEDS], axis=0)
+    if probs.shape[0] != len(rows):
+        raise SystemExit(
+            f"las probabilidades fuera de muestra ({probs.shape[0]}) no cuadran con las reales de train ({len(rows)})"
+        )
+    return probs
+
+
+def earlier_answers(letter: str) -> dict[str, tuple[str, str]]:
+    """What the owner answered in round B and in the rounds before `letter`: id -> (label, note)."""
+    review = get_settings().data_dir / "review"
+    out = parse_train_review((review / "train_review.md").read_text(encoding="utf-8"))
+    for other in ROUNDS:
+        path = round_files(other)["review"]
+        if other < letter and path.exists():
+            out.update(parse_train_review(path.read_text(encoding="utf-8"), allow_empty=True))
+    return out
+
+
+def cmd_review_round(letter: str) -> int:
+    settings = get_settings()
+    rnd, files = ROUNDS[letter], round_files(letter)
+    rows = train_real_rows()
+    previous = earlier_answers(letter)
+    excluded = set(load_audit()) | set(previous)
+    picked, groups = pick_round(
+        rows, _oof_probs(rows), excluded, set(previous), random.Random(settings.seed + rnd.seed_offset), rnd
+    )
+    intro = (
+        f"Son {len(picked)} oraciones de **entrenamiento** (no de la prueba), a ciegas: no se muestra ninguna etiqueta previa "
+        "ni el motivo por el que aparecen. Algunas son claras y otras dudosas; unas pocas ya las etiquetaste antes, "
+        "etiquétalas como si fueran nuevas. Escribe la clase después de `Etiqueta:` (RULE, CONDITION, PROCESS, EXCEPTION u OTHER) "
+        "y las dudas en `Nota:`. **Puedes entregarlo por partes, de arriba hacia abajo:** las que dejes vacías se saltan, y "
+        "cualquier tramo del principio ya es una muestra balanceada. "
+        f"Al terminar, `python scripts/build_dataset.py apply-train-review-{letter}` guarda tus cambios en `data/labels/audit_day8{letter}.jsonl`."
+    )
+    files["review"].write_text(
+        render_train_review(picked, f"# Etiquetado a mano, ronda {letter.upper()} (a ciegas)", intro),
+        encoding="utf-8",
+        newline="\n",
+    )
+    files["groups"].write_text(json.dumps(groups, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
+    print(f"{len(picked)} oraciones en {files['review']}: {dict(Counter(groups.values()))}")
+    return 0
+
+
+def cmd_apply_round(letter: str) -> int:
+    settings = get_settings()
+    rnd, files = ROUNDS[letter], round_files(letter)
+    human = parse_train_review(files["review"].read_text(encoding="utf-8"), allow_empty=True)
+    groups = json.loads(files["groups"].read_text(encoding="utf-8"))
+    previous = earlier_answers(letter)
+    rows = train_real_rows()
+    audits = load_audit()
+    own = {i: a for i, a in audits.items() if a["reason"].startswith(round_reason(letter))}
+    # the dataset may already carry an earlier (partial) apply of this round: Claude's label is the one it replaced
+    rows = [{**r, "label": own[r["id"]]["old"]} if r["id"] in own else r for r in rows]
+    rows_by_id = {r["id"]: r for r in rows}
+    records, repeats = audit_from_round(rows_by_id, human, previous, set(audits) - set(own), letter)
+    probs = _oof_probs(rows)
+    index = {r["id"]: i for i, r in enumerate(rows)}
+    network = {i: CLASSES[int(probs[index[i]].argmax())] for i in human if i in index}
+    files["audit"].write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8", newline="\n"
+    )
+
+    md = [
+        f"# Etiquetado del dueño sobre train, ronda {letter.upper()} (día 8)",
+        "",
+        f"- Oraciones contestadas: {len(human)} de {len(groups)}; cambian de etiqueta: {len(records)}.",
+        "- «Claude» es la etiqueta vigente en el dataset; «Red» es la predicción fuera de muestra de v2 "
+        "(`storage/oof_day7`, e5-large: esa oración no estaba en el entrenamiento de su pliegue).",
+        "",
+        "## Por grupo de selección",
+        "",
+        "| Grupo | Contestadas | Acuerdo dueño-Claude | Cambian | F1 macro Claude | F1 macro red |",
+        "|---|---|---|---|---|---|",
+    ]
+    new_ids = [i for i in human if i not in previous and i in rows_by_id]
+    for group in [g for g, _ in rnd.quotas]:
+        ids = [i for i in new_ids if groups.get(i) == group]
+        if not ids:
+            continue
+        agree = sum(1 for i in ids if human[i][0] == rows_by_id[i]["label"])
+        truth = [human[i][0] for i in ids]
+        md.append(
+            f"| {group} | {len(ids)} | {100 * agree / len(ids):.0f} % | {len(ids) - agree} | "
+            f"{macro_f1(truth, [rows_by_id[i]['label'] for i in ids]):.3f} | {macro_f1(truth, [network[i] for i in ids]):.3f} |"
+        )
+    control = [i for i in new_ids if groups.get(i) == "control"]
+    if control:
+        wrong = sum(1 for i in control if human[i][0] != rows_by_id[i]["label"])
+        low, high = wilson(wrong, len(control))
+        md += [
+            "",
+            "## Ruido de etiquetas en todo train (muestra de control, al azar)",
+            "",
+            f"- El dueño difiere de Claude en {wrong} de {len(control)} ({100 * wrong / len(control):.1f} %; intervalo 95 %: "
+            f"{100 * low:.1f}–{100 * high:.1f} %). Es la estimación sin sesgo del ruido que tiene train respecto al criterio del dueño.",
+            "- Referencia: en las oraciones dudosas de la ronda B difería en el 37 %.",
+        ]
+    if repeats:
+        agree = sum(1 for a, b in repeats if a == b)
+        md += [
+            "",
+            "## Consistencia del propio dueño (oraciones de rondas anteriores, mostradas otra vez)",
+            "",
+            f"- {len(repeats)} oraciones: coincide consigo mismo en {agree} ({100 * agree / len(repeats):.0f} %); "
+            f"kappa {kappa([a for a, _ in repeats], [b for _, b in repeats]):.3f}.",
+            "- Si este kappa es bajo, el techo está en el criterio de las clases y no en el maestro.",
+        ]
+    both = [i for i in new_ids if i in network]
+    if both:
+        truth = [human[i][0] for i in both]
+        md += [
+            "",
+            "## Todas las nuevas contra el criterio del dueño",
+            "",
+            "| Sistema | Exactitud | F1 macro |",
+            "|---|---|---|",
+        ]
+        systems = (
+            ("Claude (etiqueta vigente)", [rows_by_id[i]["label"] for i in both]),
+            ("Red v2 (fuera de muestra)", [network[i] for i in both]),
+        )
+        for name, pred in systems:
+            acc = sum(1 for t, p in zip(truth, pred, strict=True) if t == p) / len(truth)
+            md.append(f"| {name} | {100 * acc:.1f} % | {macro_f1(truth, pred):.3f} |")
+        md += ["", *confusion([(rows_by_id[i]["label"], human[i][0]) for i in both], "Claude", "Dueño")]
+    report = settings.reports_dir / "day8"
+    report.mkdir(parents=True, exist_ok=True)
+    (report / f"train_review_{letter}.md").write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
+    print(f"{len(records)} cambios de {len(human)} contestadas; guardado en {files['audit'].name}")
+    print("Siguiente: build, make_folds.py y la ronda de train_nn.py (criterio de la ronda C)")
+    return 0
+
+
 # ---------------------------------------------------------------------------- main
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # the log file and the console both get UTF-8
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["synthetic", "flash-test", "build", "review-train", "apply-train-review"])
+    parser.add_argument(
+        "command",
+        choices=[
+            "synthetic",
+            "flash-test",
+            "build",
+            "review-train",
+            "apply-train-review",
+            "review-train-c",
+            "apply-train-review-c",
+            "review-train-d",
+            "apply-train-review-d",
+        ],
+    )
     parser.add_argument("--max-batches", type=int, default=None)
     parser.add_argument("--round", type=int, default=1)
     args = parser.parse_args()
@@ -1086,4 +1418,8 @@ if __name__ == "__main__":
         sys.exit(cmd_review_train())
     elif args.command == "apply-train-review":
         sys.exit(cmd_apply_train_review())
+    elif args.command.startswith("review-train-"):
+        sys.exit(cmd_review_round(args.command[-1]))
+    elif args.command.startswith("apply-train-review-"):
+        sys.exit(cmd_apply_round(args.command[-1]))
     sys.exit(cmd_build())

@@ -1,0 +1,44 @@
+{
+ "cv:0": {
+  "n": 1274,
+  "macro_f1": 0.7421499164652527,
+  "fit_seconds": 1106.7590641975403,
+  "infer_ms_per_sentence": 8.795322204122739
+ },
+ "cv:1": {
+  "n": 537,
+  "macro_f1": 0.7417557770380505,
+  "fit_seconds": 1493.382180929184,
+  "infer_ms_per_sentence": 7.650261706702092
+ },
+ "cv:2": {
+  "n": 522,
+  "macro_f1": 0.8441821863787664,
+  "fit_seconds": 1456.9748153686523,
+  "infer_ms_per_sentence": 8.564723862542046
+ },
+ "cv:3": {
+  "n": 523,
+  "macro_f1": 0.8450838266369075,
+  "fit_seconds": 1470.6609818935394,
+  "infer_ms_per_sentence": 7.7934762032036575
+ },
+ "cv:4": {
+  "n": 537,
+  "macro_f1": 0.8386088186668378,
+  "fit_seconds": 1440.3975224494934,
+  "infer_ms_per_sentence": 9.098051646568257
+ },
+ "lodo:academic": {
+  "n": 674,
+  "macro_f1": 0.7538584842528357,
+  "fit_seconds": 1433.7558574676514,
+  "infer_ms_per_sentence": 7.6565155289647135
+ },
+ "lodo:administrative": {
+  "n": 791,
+  "macro_f1": 0.7360147689140428,
+  "fit_seconds": 1369.458393573761,
+  "infer_ms_per_sentence": 7.305966014355684
+ }
+}

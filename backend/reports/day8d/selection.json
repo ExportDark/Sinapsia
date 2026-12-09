@@ -1,0 +1,220 @@
+{
+ "round": "day8d",
+ "encoder": "intfloat/multilingual-e5-large",
+ "winner": "mlp_lex_syn1.0",
+ "winner_config": {
+  "arch": "mlp_lex",
+  "kind": "mlp",
+  "name": "mlp_lex_syn1.0",
+  "syn_weight": 1.0,
+  "balanced": true
+ },
+ "weights": {
+  "logreg_lex": 0.3,
+  "mlp_lex": 1.0,
+  "mlpreg_wd1e-4": 1.0
+ },
+ "baseline": "logreg_lex_syn0.3",
+ "difference_vs_baseline": -0.009582299949306594,
+ "network_more_than_002_below_baseline": false,
+ "median_best_epoch": 12.0,
+ "single_seed": {
+  "cv_macro_f1": [
+   0.7669096350054598,
+   0.007800038964288393
+  ],
+  "lodo_macro_f1": [
+   0.6829496972916745,
+   0.0027580349699127694
+  ],
+  "lodo4_macro_f1": [
+   0.7235298819497905,
+   0.003023947164516114
+  ],
+  "score": 0.7249296661485671,
+  "recall": {
+   "RULE": 0.7967544559723331,
+   "CONDITION": 0.5213675213675214,
+   "PROCESS": 0.8233995584988962,
+   "EXCEPTION": 0.8916666666666666,
+   "OTHER": 0.8511072261072261
+  },
+  "lodo_by_domain": {
+   "academic": 0.7633773957619748,
+   "administrative": 0.7518988753453635,
+   "commerce": 0.687006921723178,
+   "legal": 0.6918363349686457,
+   "standards": 0.5206289586592118
+  }
+ },
+ "baseline_metrics": {
+  "cv_macro_f1": [
+   0.7747990385656212,
+   0.0
+  ],
+  "lodo_macro_f1": [
+   0.6942248936301263,
+   0.0
+  ],
+  "lodo4_macro_f1": [
+   0.7426304059648654,
+   0.0
+  ],
+  "score": 0.7345119660978737,
+  "recall": {
+   "RULE": 0.7757382282521947,
+   "CONDITION": 0.6506410256410257,
+   "PROCESS": 0.8576158940397351,
+   "EXCEPTION": 0.9,
+   "OTHER": 0.8006993006993007
+  },
+  "lodo_by_domain": {
+   "academic": 0.7719061896722896,
+   "administrative": 0.7606689537730429,
+   "commerce": 0.7160817757682262,
+   "legal": 0.7218647046459032,
+   "standards": 0.5006028442911697
+  }
+ },
+ "ensemble": {
+  "seeds": [
+   42,
+   43,
+   44
+  ],
+  "cv": {
+   "accuracy": 0.8051871500147362,
+   "macro_f1": 0.7756895359156523,
+   "macro_f1_present": 0.7756895359156523,
+   "per_class": {
+    "RULE": {
+     "precision": 0.8231458842705787,
+     "recall": 0.8060654429369514,
+     "f1": 0.8145161290322581,
+     "support": 1253
+    },
+    "CONDITION": {
+     "precision": 0.675,
+     "recall": 0.5192307692307693,
+     "f1": 0.5869565217391305,
+     "support": 312
+    },
+    "PROCESS": {
+     "precision": 0.8180327868852459,
+     "recall": 0.8261589403973509,
+     "f1": 0.8220757825370676,
+     "support": 604
+    },
+    "EXCEPTION": {
+     "precision": 0.75,
+     "recall": 0.9,
+     "f1": 0.8181818181818182,
+     "support": 80
+    },
+    "OTHER": {
+     "precision": 0.8106557377049181,
+     "recall": 0.8645104895104895,
+     "f1": 0.8367174280879864,
+     "support": 1144
+    }
+   },
+   "confusion": [
+    [
+     1010,
+     48,
+     39,
+     13,
+     143
+    ],
+    [
+     101,
+     162,
+     8,
+     3,
+     38
+    ],
+    [
+     46,
+     9,
+     499,
+     1,
+     49
+    ],
+    [
+     5,
+     2,
+     0,
+     72,
+     1
+    ],
+    [
+     65,
+     19,
+     64,
+     7,
+     989
+    ]
+   ]
+  },
+  "lodo": {
+   "academic": {
+    "macro_f1": 0.7786604771711747,
+    "n": 674
+   },
+   "administrative": {
+    "macro_f1": 0.7540824530835423,
+    "n": 791
+   },
+   "commerce": {
+    "macro_f1": 0.7020073268846809,
+    "n": 283
+   },
+   "legal": {
+    "macro_f1": 0.7105569132633662,
+    "n": 836
+   },
+   "standards": {
+    "macro_f1": 0.5235060837868478,
+    "n": 809
+   }
+  },
+  "lodo_macro_f1": 0.6937626508379224,
+  "lodo4_macro_f1": 0.736326792600691,
+  "score": 0.7347260933767874
+ },
+ "table": [
+  {
+   "name": "logreg_lex_syn0.3",
+   "arch": "logreg_lex",
+   "syn_weight": 0.3,
+   "cv": 0.7747990385656212,
+   "lodo": 0.6942248936301263,
+   "lodo4": 0.7426304059648654,
+   "score": 0.7345119660978737,
+   "recall_condition": 0.6506410256410257,
+   "chosen_weight": true
+  },
+  {
+   "name": "mlp_lex_syn1.0",
+   "arch": "mlp_lex",
+   "syn_weight": 1.0,
+   "cv": 0.7669096350054598,
+   "lodo": 0.6829496972916745,
+   "lodo4": 0.7235298819497905,
+   "score": 0.7249296661485671,
+   "recall_condition": 0.5213675213675214,
+   "chosen_weight": true
+  },
+  {
+   "name": "mlpreg_wd1e-4_syn1.0",
+   "arch": "mlpreg_wd1e-4",
+   "syn_weight": 1.0,
+   "cv": 0.7679089799045968,
+   "lodo": 0.6701044811210024,
+   "lodo4": 0.7100538047863262,
+   "score": 0.7190067305127996,
+   "recall_condition": 0.5235042735042734,
+   "chosen_weight": true
+  }
+ ]
+}
