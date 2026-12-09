@@ -32,7 +32,7 @@ PDF o texto pegado
   → SQLite + ChromaDB
 ```
 
-El job (FastAPI `BackgroundTasks`) tiene estado `pending | processing | done | error` y porcentaje. La app consulta `GET /jobs/{id}`.
+El job corre en **un hilo dedicado con cola FIFO** (`JobQueue` en `pipeline.py`, iniciado en el `lifespan`; antes `BackgroundTasks`, que ocupaba hilos de la API mientras esperaban el candado) y tiene estado `pending | processing | done | error` y porcentaje. La app consulta `GET /jobs/{id}`.
 
 | Etapa (`stage`) | Avance |
 |---|---|

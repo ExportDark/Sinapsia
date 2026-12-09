@@ -1,7 +1,7 @@
 # Contrato de la API
 
 > Basado en `DECISIONS.md` §10 y §15.10. Todos los endpoints están implementados (días 4 y 5); la API está **congelada como v1** (aprobada por el dueño el 8 de diciembre de 2026): cualquier cambio entra solo por un PR que actualice este contrato. Los ejemplos son ilustrativos: los reales saldrán de la prueba con la API key. Base: `http://<host>:8000`. JSON en UTF-8.
-> Errores: formato de FastAPI `{"detail": "mensaje"}` (404 no existe, 413 PDF > 20 MB o texto > 2 MB, 422 validación, 503 el modelo de lenguaje no respondió: sin key, cuota agotada o respuestas inválidas).
+> Errores: formato de FastAPI `{"detail": "mensaje"}` (404 no existe, 413 PDF > 20 MB o texto > 2 MB, 422 validación (también si el texto trae caracteres que no son UTF-8 válido; la respuesta no repite el valor enviado), 409 ya hay un job activo del documento, 503 el modelo de lenguaje no respondió: sin key, cuota agotada o respuestas inválidas).
 
 ## GET /health
 ```json
@@ -15,7 +15,7 @@ Nunca expone la API key. **Implementado (día 1).**
 // 202
 {"document_id": "d1f0…", "job_id": "9a3c…"}
 ```
-422 si el archivo no empieza como PDF o el título pasa de 300 caracteres; 413 si pasa de 20 MB. El PDF se guarda en `data/uploads/<document_id>.pdf`. **Implementado (día 4).**
+422 si el archivo no empieza como PDF o el título pasa de 300 caracteres; 413 si pasa de 20 MB (también cuando el cuerpo llega sin `Content-Length`: se corta al pasar del límite, sin leerlo entero). Si el PDF pasa de 500 páginas el job termina en `error` con un mensaje claro (`MAX_PAGES` en `.env`). El PDF se guarda en `data/uploads/<document_id>.pdf`. **Implementado (día 4).**
 
 ## POST /documents/text
 ```json
@@ -27,7 +27,7 @@ Nunca expone la API key. **Implementado (día 1).**
 El texto se guarda en `data/uploads/<document_id>.txt` para poder reintentarlo. 422 si `text` está vacío o el título pasa de 300 caracteres; 413 si el texto pasa de 2 MB (en UTF-8). **Implementado (día 4).**
 
 ## POST /documents/{id}/retry
-Sin cuerpo. Vuelve a procesar el documento con su fuente guardada (`data/uploads/<id>.pdf`, o `<id>.txt` para el texto pegado), por ejemplo después de un job con error. Los documentos del corpus (ingestados con `scripts/ingest_corpus.py`) no tienen subida: su fuente es el PDF de `data/raw/<split>/<dominio>/<source_id>.pdf` (los datos salen de `stats` del documento), así que también se pueden procesar desde la app (9 dic.).
+Sin cuerpo. Vuelve a procesar el documento con su fuente guardada (`data/uploads/<id>.pdf`, o `<id>.txt` para el texto pegado), por ejemplo después de un job con error. **Las revisiones humanas se conservan** (10 dic.): antes de reprocesar se guarda el estado `ACCEPTED`/`REJECTED` de cada relación del documento y se reaplica a las que el nuevo grafo vuelve a generar (misma pareja de nodos por nombre y tipo, mismo tipo de relación); las que ya no aparecen se descartan y se cuentan en `stats`. Los ids de relación y de nodo cambian. Los documentos del corpus (ingestados con `scripts/ingest_corpus.py`) no tienen subida: su fuente es el PDF de `data/raw/<split>/<dominio>/<source_id>.pdf` (los datos salen de `stats` del documento), así que también se pueden procesar desde la app (9 dic.).
 ```json
 // 202
 {"document_id": "d1f0…", "job_id": "b7e2…"}
@@ -62,7 +62,7 @@ Sin cuerpo; 204 sin contenido. Borra el documento con sus oraciones, fragmentos,
 {"id": "9a3c…", "document_id": "d1f0…", "status": "processing", "stage": "extracting_knowledge",
  "progress": 62, "error": null}
 ```
-`status`: `pending | processing | done | error`. Si es `error`, `error` trae el mensaje (sin secretos). `stage` y sus rangos de `progress` están en `ARCHITECTURE.md`. 404 si no existe. **Implementado (día 4).** Los jobs se procesan de uno en uno. Los jobs corren dentro del proceso del servidor (uno solo, sin `--workers`): si se reinicia a mitad de un documento, al arrancar ese job pasa a `error` con el mensaje "El servidor se reinició mientras se procesaba el documento; vuelve a subirlo".
+`status`: `pending | processing | done | error`. Si es `error`, `error` trae el mensaje (sin secretos). `stage` y sus rangos de `progress` están en `ARCHITECTURE.md`. 404 si no existe. **Implementado (día 4).** Los jobs se procesan de uno en uno, **en orden de llegada, por un hilo dedicado con cola** (10 dic.): subir varios documentos seguidos nunca bloquea la API; los que esperan se ven como `pending`. Los jobs corren dentro del proceso del servidor (uno solo, sin `--workers`): si se reinicia a mitad de un documento, al arrancar ese job pasa a `error` con el mensaje "El servidor se reinició mientras se procesaba el documento; usa «Procesar de nuevo»".
 
 ## GET /graph?document_id=&status=&min_confidence=
 `document_id` opcional; sin él se devuelve el grafo completo. Filtros opcionales sobre las **relaciones** (9 dic.; sin ellos, todo igual que antes): `status` (repetible: `?status=PROPOSED&status=ACCEPTED`) y `min_confidence` (0 a 1). Los nodos no se filtran: solo así se mantiene la forma del grafo. Formato Cytoscape:
@@ -159,4 +159,4 @@ La PC es el único backend; el celular solo es el cliente. Dos formas de conecta
 2. Permite el puerto 8000 en el firewall. Si falta la regla, `serve.ps1` imprime el comando; se corre una vez como administrador: `New-NetFirewallRule -DisplayName "Sinapsia API" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Any` (`-Profile Any` porque Windows suele clasificar el punto de acceso como red pública).
 3. En la app, Ajustes → **Buscar la PC automáticamente**: prueba `GET /health` en la URL guardada, la puerta de enlace de la red, `10.0.2.2`, `192.168.137.1` y la subred del celular (/24), y guarda la primera que responda como Sinapsia. También se puede escribir a mano: `http://192.168.1.70:8000` (IP de `ipconfig`) o `http://192.168.137.1:8000`. En el emulador: `http://10.0.2.2:8000`.
 4. Para probar desde el navegador del celular: `http://<IP de la PC>:8000/health` debe devolver `{"status": "ok", ...}`.
-5. CORS: `CORS_ORIGINS` en `backend/.env` (por defecto `*`). La app Android no lo necesita; solo importa si un navegador llama a la API desde otro origen.
+5. CORS: `CORS_ORIGINS` en `backend/.env` (por defecto vacío: ningún navegador puede llamar a la API desde otro origen). La app Android no lo necesita. Opcional: `API_TOKEN` en `.env`; si se define, toda petición debe traer la cabecera `X-Api-Token` (la app la manda desde Ajustes) y `/health` queda abierta.
