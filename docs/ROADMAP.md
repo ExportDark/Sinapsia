@@ -73,7 +73,7 @@
 - [x] Pantalla Preguntas (chat con referencias)
 - [x] Ajustes (URL del backend, probar conexión) y modo demo sin backend
 - [x] Probada en el emulador en modo demo (todas las pantallas)
-- [ ] Probada contra el backend real (necesita la API key y la prueba del día 4)
+- [x] Probada contra el backend real (8 dic., ver Día 8)
 
 ## Día 7 — Integración
 - [ ] Pruebas en celular real
@@ -86,7 +86,7 @@
 - [x] Día 8: paso de condiciones en el motor (DECISIONS §7) y `reports/FINAL_REPORT.md`; `HANDOFF.md` reescrito
 - [x] App autónoma sin backend: construida y **descartada** el 8 dic. (DECISIONS §11); el backend en la PC es el único modo
 - [ ] Probar el APK en un celular real; extracción con Flash completo cuando haya cuota; etiqueta `v1.0` (decide el dueño)
-- [x] Extracción del cap. 12 con Lite y el paso de condiciones (8 dic.): 52 relaciones, 83 % `INVOLVES`, 4 `REQUIRES`/`TRIGGERS` nuevas, 10 condiciones sin relación; límite documentado (DECISIONS §7). Pendiente opcional: probar con Flash cuando haya cuota (se agotó el 8 dic.)
+- [x] Extracción del cap. 12 con Lite y el paso de condiciones (8 dic.): 58 relaciones, 74 % `INVOLVES`, 6 relaciones nuevas del paso de condiciones, 8 condiciones sin relación; límite documentado (DECISIONS §7). Pendiente opcional: probar con Flash cuando haya cuota (se agotó el 8 dic.)
 - [x] Diseño de la app (tema índigo/gris, ícono, grafo con relaciones en español y leyenda de líneas, estados vacíos y chips de estado); pendiente: textos a `strings.xml` y recorrido en emulador/celular
 - [x] Pulido visual y funciones (8 dic.): barra inferior (Documentos, Grafo global, Preguntas, Ajustes), tema con contraste ≥ 4.5:1, grafo con instancia única, detalle por zoom, hoja inferior al tocar un nodo, filtros/búsqueda, **impacto de un nodo** (`/nodes/{id}/impact`), **revisión en lote** con deshacer (`PATCH /relations/{id}` acepta `PROPOSED`), documentos con progreso/reintento/error visible (`job_id` en `GET /documents`), chat con historial y citas tocables, descubrimiento de la PC (`/health`, `serve.ps1`), banner sin conexión y recuperación. Recorrido completo en el emulador (claro, oscuro, rotación) con capturas en `reports/day9/app/`. Pendiente: celular real y punto de acceso de Windows, textos a `strings.xml`
 - [x] Reporte de métricas en `reports/final/` (JSON + PNG) con v2, la revisión humana y Gemini Flash

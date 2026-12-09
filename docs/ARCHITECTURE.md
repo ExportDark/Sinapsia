@@ -58,7 +58,7 @@ Los porcentajes son orientativos; se ajustan al implementar.
 
 ## Consultas
 
-- **RAG**: `query: <pregunta>` → top‑k chunks de Chroma + nodos vinculados y vecinos a 1 salto → Gemini responde solo con ese contexto y cita `[documento, p. N]`. Sin evidencia, lo dice.
+- **RAG**: `query: <pregunta>` → top‑k chunks de Chroma + nodos vinculados y vecinos a 1 salto → Gemini responde solo con ese contexto y marca los datos con citas numeradas `[1]`, `[2]`… (las fuentes con documento y página van aparte, en el mismo orden; DECISIONS §8). Sin evidencia, lo dice.
 - **Estructurales**: BFS sobre el grafo con profundidad configurable (`/nodes/{id}/impact`).
 
 ## Almacenamiento

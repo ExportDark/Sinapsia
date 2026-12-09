@@ -27,7 +27,7 @@ Nunca expone la API key. **Implementado (día 1).**
 El texto se guarda en `data/uploads/<document_id>.txt` para poder reintentarlo. 422 si `text` está vacío o el título pasa de 300 caracteres; 413 si el texto pasa de 2 MB (en UTF-8). **Implementado (día 4).**
 
 ## POST /documents/{id}/retry
-Sin cuerpo. Vuelve a procesar el documento con su fuente guardada (`data/uploads/<id>.pdf`, o `<id>.txt` para el texto pegado), por ejemplo después de un job con error.
+Sin cuerpo. Vuelve a procesar el documento con su fuente guardada (`data/uploads/<id>.pdf`, o `<id>.txt` para el texto pegado), por ejemplo después de un job con error. Los documentos del corpus (ingestados con `scripts/ingest_corpus.py`) no tienen subida: su fuente es el PDF de `data/raw/<split>/<dominio>/<source_id>.pdf` (los datos salen de `stats` del documento), así que también se pueden procesar desde la app (9 dic.).
 ```json
 // 202
 {"document_id": "d1f0…", "job_id": "b7e2…"}
@@ -64,8 +64,8 @@ Sin cuerpo; 204 sin contenido. Borra el documento con sus oraciones, fragmentos,
 ```
 `status`: `pending | processing | done | error`. Si es `error`, `error` trae el mensaje (sin secretos). `stage` y sus rangos de `progress` están en `ARCHITECTURE.md`. 404 si no existe. **Implementado (día 4).** Los jobs se procesan de uno en uno. Los jobs corren dentro del proceso del servidor (uno solo, sin `--workers`): si se reinicia a mitad de un documento, al arrancar ese job pasa a `error` con el mensaje "El servidor se reinició mientras se procesaba el documento; vuelve a subirlo".
 
-## GET /graph?document_id=
-`document_id` opcional; sin él se devuelve el grafo completo. Formato Cytoscape:
+## GET /graph?document_id=&status=&min_confidence=
+`document_id` opcional; sin él se devuelve el grafo completo. Filtros opcionales sobre las **relaciones** (9 dic.; sin ellos, todo igual que antes): `status` (repetible: `?status=PROPOSED&status=ACCEPTED`) y `min_confidence` (0 a 1). Los nodos no se filtran: solo así se mantiene la forma del grafo. Formato Cytoscape:
 ```json
 {"elements": {
   "nodes": [{"data": {"id": "n1", "type": "RULE", "label": "Duración mínima de la residencia",
@@ -74,6 +74,13 @@ Sin cuerpo; 204 sin contenido. Borra el documento con sus oraciones, fragmentos,
                       "status": "PROPOSED", "confidence": 0.86}}]}}
 ```
 Con `document_id`, solo los nodos y relaciones con evidencia en ese documento (404 si no existe). Las relaciones `REJECTED` se incluyen con su estado, para que la app decida cómo pintarlas. El nodo raíz sintético del documento no se incluye por ahora; si se agrega, usará `type: "DOCUMENT"` (§15.2). **Implementado (día 5).**
+
+## GET /nodes?q=&document_id=&type=&limit=
+Búsqueda de nodos por nombre (9 dic.). `q` (obligatorio, mínimo 2 caracteres) se compara sin mayúsculas ni acentos con el nombre y los alias; `document_id` y `type` (`RULE | CONDITION | PROCESS | EXCEPTION | ENTITY`) acotan; `limit` de 1 a 100, por defecto 25. Primero los nombres que empiezan por `q`, luego los que lo contienen, luego los alias.
+```json
+[{"id": "n1", "type": "RULE", "name": "Duración mínima de la residencia", "description": "…", "document_ids": ["d1f0…"]}]
+```
+422 si `q` es muy corta o `type` no es válido; 404 si `document_id` no existe. La ruta `GET /nodes/{id}` no cambia.
 
 ## GET /nodes/{id}
 ```json
@@ -115,18 +122,31 @@ Una relación `cross_chunk` trae una evidencia por cada lado. 404 si no existe. 
 ```
 La revisa una persona; `PROPOSED` deshace una revisión (8 dic.). 422 con otro valor, 404 si no existe. **Implementado (día 5).**
 
+## POST /documents/{id}/relations/review
+Revisa en lote las relaciones de un documento (9 dic.), con la misma lógica que `PATCH /relations/{id}`.
+```json
+// request
+{"status": "ACCEPTED",          // ACCEPTED | REJECTED | PROPOSED
+ "from_status": "PROPOSED",     // opcional, por defecto PROPOSED: solo cambia las que están en este estado
+ "min_confidence": 0.8,         // opcional, por defecto 0
+ "relation_ids": ["r1", "r2"]}  // opcional: solo estas (y que sean del documento)
+// 200
+{"updated": 12}
+```
+Las relaciones del documento son las que tienen evidencia en él. 404 si el documento no existe; 422 con otro estado o `min_confidence` fuera de 0 a 1.
+
 ## POST /ask
 ```json
 // request
 {"question": "¿Qué requisitos hay para iniciar la residencia?", "document_id": "d1f0…"}
 // 200
-{"answer": "Se requiere haber aprobado el 80 % de los créditos [TecNM cap. 12, p. 5] …",
+{"answer": "Se requiere haber aprobado el 80 % de los créditos [1] …",
  "references": [{"document_id": "d1f0…", "document_title": "TecNM cap. 12", "page": 5,
                  "chunk_id": "c12", "quote": "haber aprobado el 80 % de los créditos"}],
  "nodes": ["n1", "n2"],
  "has_evidence": true}
 ```
-`document_id` es opcional (sin él se busca en todo; 404 si no existe). Se recuperan los 5 fragmentos más cercanos (`query: <pregunta>` en Chroma) y, como contexto, sus nodos y los vecinos a 1 salto. Cada referencia es una cita verificada contra su fragmento; si ninguna se sostiene, o el modelo no encuentra respuesta: `has_evidence: false`, `references: []`, `nodes: []` y `answer` = "No encontré evidencia en los documentos para responder esa pregunta.". 503 si el modelo de lenguaje no respondió. **Implementado (día 5).**
+`document_id` es opcional (sin él se busca en todo; 404 si no existe). Se recuperan los 5 fragmentos más cercanos (`query: <pregunta>` en Chroma) y, como contexto, sus nodos y los vecinos a 1 salto. El texto de `answer` no nombra archivos: marca los datos con `[1]`, `[2]`… y `references[k-1]` es la fuente de `[k]` (una por fragmento, ordenadas por su primera aparición en el texto; los marcadores que no se pudieron verificar se quitan). Cada referencia es una cita literal corta verificada contra su fragmento; si ninguna se sostiene, o el modelo no encuentra respuesta: `has_evidence: false`, `references: []`, `nodes: []` y `answer` = "No encontré evidencia en los documentos para responder esa pregunta.". 503 si el modelo de lenguaje no respondió. **Implementado (día 5).**
 
 ## Acceso desde el celular (red local o punto de acceso de Windows)
 

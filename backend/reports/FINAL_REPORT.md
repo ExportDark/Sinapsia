@@ -70,12 +70,12 @@ Lectura honesta:
 
 ## 5. Extracción y grafo
 
-Documento de la demo: `tecnm_cap12_residencia` (13 páginas, 86 oraciones, 18 fragmentos, ninguno omitido por el filtro). Con Flash-Lite y caché: **74 nodos y 52 relaciones** (reporte `reports/day4/e2e_tecnm_cap12_residencia.md`).
+Documento de la demo: `tecnm_cap12_residencia` (13 páginas, 86 oraciones, 18 fragmentos, ninguno omitido por el filtro). Con Flash-Lite y caché: **74 nodos y 58 relaciones** (reporte `reports/day4/e2e_tecnm_cap12_residencia.md`).
 
 - **Verificación de citas:** de 73 relaciones propuestas por el modelo en la extracción, 8 (11 %) se descartaron por cita inexistente; 6 por tipo no permitido. Ninguna relación sin cita llega al grafo.
 - **Segunda pasada entre fragmentos:** 60 pares propuestos, 6 relacionados según el modelo, 5 relaciones creadas.
 - **Paso de condiciones** (nuevo en el día 8): relaciona CONDITION aislados con los nodos de su fragmento; +4 relaciones con cita verificada (3 `REQUIRES`, 1 `TRIGGERS`).
-- **Limitación conocida:** con Flash-Lite el 83 % de las relaciones del capítulo 12 son `INVOLVES` (el modelo ignora la guía del prompt que la reserva para actores que ejecutan algo) y **10 de 12 condiciones quedan sin relación**; son requisitos autocontenidos («tener aprobado el 80 % de créditos») sin un nodo al que la ontología permita unirlas. Se hicieron 2 iteraciones (tope acordado) y no se llegó a la meta de INVOLVES < 50 %. **No se probó la extracción con Flash completo**: el 8 de diciembre devolvió HTTP 503 y luego agotó la cuota diaria (429).
+- **Limitación conocida:** con Flash-Lite el 74 % de las relaciones del capítulo 12 son `INVOLVES` (el modelo ignora la guía del prompt que la reserva para actores que ejecutan algo) y **8 de 12 condiciones quedan sin relación**; son requisitos autocontenidos («tener aprobado el 80 % de créditos») sin un nodo al que la ontología permita unirlas. Se hicieron 2 iteraciones (tope acordado) y no se llegó a la meta de INVOLVES < 50 %. **No se probó la extracción con Flash completo**: el 8 de diciembre devolvió HTTP 503 y luego agotó la cuota diaria (429).
 - **Preguntas** (`reports/day5/ask_test.md`): 7 de 8 con evidencia y cita verificada; la que no tiene respuesta en el documento contesta «No encontré evidencia…» a propósito. En la app se verificó de punta a punta la pregunta «duración de la residencia» con su cita (p. 2).
 
 ## 6. App Android
@@ -90,7 +90,7 @@ Kotlin + Compose + Retrofit + Material 3, tema sobrio índigo/gris (claro y oscu
 |---|---|
 | El flujo completo funciona de punta a punta, con evidencia verificada en cada relación y respuestas que citan o declinan. | Que la red clasifica bien: F1 macro 0.548 / 0.512 contra humano, por debajo de la meta (0.75). |
 | La red es propia, reproducible y evaluada con criterio fijado de antemano, con resultados negativos documentados. | Que la red supera a un LLM: Claude y Flash sacan más en la misma prueba. |
-| El filtro por fragmento no pierde fragmentos útiles (fuga 0.00 %) y ahorra el 13.7 % de las llamadas. | Que el grafo del capítulo 12 es rico en tipos de relación: 83 % son `INVOLVES` con Flash-Lite. |
+| El filtro por fragmento no pierde fragmentos útiles (fuga 0.00 %) y ahorra el 13.7 % de las llamadas. | Que el grafo del capítulo 12 es rico en tipos de relación: 74 % son `INVOLVES` con Flash-Lite. |
 | La app se ve y funciona en claro y oscuro contra el backend real (emulador). | Que se probó en un celular real ni con Flash completo en la extracción. |
 
 ## 8. Pendientes y mejoras futuras

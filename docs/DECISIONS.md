@@ -272,7 +272,7 @@ La tabla de tipos permitidos es inicial; se ajusta si los datos lo piden.
 
 ## 8. Consultas
 
-- **RAG:** embedding de `query: <pregunta>` → top-k fragmentos de ChromaDB + nodos vinculados y sus vecinos a 1 salto → Gemini responde solo con ese contexto y cita `[documento, p. N]`. Si no hay evidencia, lo dice.
+- **RAG:** embedding de `query: <pregunta>` → top-k fragmentos de ChromaDB + nodos vinculados y sus vecinos a 1 salto → Gemini responde solo con ese contexto. **Citas numeradas (9 dic.):** el texto de la respuesta nunca nombra archivos ni páginas; marca cada dato con `[1]`, `[2]`… y las fuentes viajan aparte en `references`, en el mismo orden (la referencia `k` es la `[k]`), una por fragmento, con una cita literal corta (~160 caracteres) verificada contra su fragmento. Antes la respuesta llevaba `[documento, p. N]` en línea y con documentos de título largo o varias fuentes se volvía ilegible. En la app las fuentes van plegadas («Fuentes (N)»; cada una con título en una línea y página, y la cita se despliega al tocarla). Si no hay evidencia, lo dice.
 - **Estructurales:** recorrido del grafo (BFS con profundidad configurable) para "qué depende de esto" y "qué se afecta si cambia esto".
   - **Dirección** (propuesta del día 5, a validar por el dueño): en las 7 relaciones el origen actúa sobre el destino o lo necesita, así que `dependents` sigue las relaciones que **llegan** al nodo (quien lo requiere, sus partes, los procesos que involucran a un actor) y `affected` las que **salen** (lo que limita, dispara, modifica o precede).
   - No se recorren las relaciones `REJECTED`; las `PROPOSED` sí, porque casi todo el grafo empieza así.
@@ -373,6 +373,8 @@ Dominio `administrative` (manuales de procedimientos, Normateca del INEGI):
 | GET | /relations/{id} | Relación con evidencia |
 | PATCH | /relations/{id} | Cambiar estado (ACCEPTED / REJECTED) |
 | POST | /ask | Pregunta → respuesta con referencias |
+| GET | /nodes?q= | Búsqueda de nodos por nombre o alias (9 dic.) |
+| POST | /documents/{id}/relations/review | Aceptar o rechazar en lote las relaciones de un documento (9 dic.) |
 
 El contrato final vive en `docs/API_CONTRACT.md`.
 
@@ -387,6 +389,7 @@ El contrato final vive en `docs/API_CONTRACT.md`.
 
 - Se construyó y verificó en el emulador una app que hacía todo en el celular, pero el dueño la descartó el mismo día: **el backend en la PC es el único modo de procesamiento**. El código, los modelos ONNX y los scripts de exportación se borraron del repo. La API key vive solo en `backend/.env`; nunca en la app.
 - Complementos de la API que usa la app (8 dic.): `GET /documents` devuelve `job_id`, `job_error`, `nodes` y `relations`; `PATCH /relations/{id}` acepta `PROPOSED` para deshacer una revisión; el impacto de un nodo (`GET /nodes/{id}/impact`) se muestra en el detalle del nodo y en el grafo. Historial de preguntas: solo en el celular (`filesDir`, hasta 100 mensajes por ámbito).
+- Ampliaciones del 9 dic. (la API sigue siendo v1; son endpoints nuevos y filtros opcionales, sin romper nada): `GET /nodes?q=` (búsqueda por nombre o alias), `GET /graph?status=&min_confidence=` (filtra solo relaciones), `POST /documents/{id}/relations/review` (revisión en lote; una persona decide) y `retry` también para documentos del corpus (su PDF está en `data/raw/<split>/<dominio>/<source_id>.pdf`). En la app: las citas `[n]` abren «Fuentes» con esa fuente marcada, «Ver en el grafo» desde el detalle del nodo, compartir un PDF o texto hacia Sinapsia (`ACTION_SEND`) y las preguntas viven en la aplicación, no en la pantalla (salir de Preguntas no cancela la respuesta en curso). Robustez: SQLite en WAL con espera larga, límite de RPM compartido por modelo, timeout de 90 s a Gemini y de 20 s a la API (90 s solo en preguntas y subida de PDF).
 - La app se conecta a la PC por la **misma red Wi-Fi** (IP local) o por el **punto de acceso de Windows** (la PC queda en `192.168.137.1`). La API debe escuchar en `0.0.0.0` y el firewall permitir el puerto 8000; `backend/scripts/serve.ps1` imprime las URLs y el comando de la regla. En Ajustes, «Buscar la PC automáticamente» prueba `GET /health` en la URL guardada, la puerta de enlace, `192.168.137.1` y la subred.
 
 ## 12. Evaluación y criterios de éxito
