@@ -6,9 +6,16 @@ import hashlib
 import json
 import os
 import uuid
+from functools import lru_cache
 from pathlib import Path
 
 from pydantic import BaseModel
+
+
+@lru_cache(maxsize=64)
+def _schema_json(response_model: type[BaseModel]) -> str:
+    """The output schema as text: building it for every call showed up when a document asks hundreds of times."""
+    return json.dumps(response_model.model_json_schema(), sort_keys=True)
 
 
 class DiskCache:
@@ -18,7 +25,7 @@ class DiskCache:
     @staticmethod
     def key(model: str, prompt: str, response_model: type[BaseModel]) -> str:
         """sha256 of model + output schema + prompt: any of them changing means a new answer."""
-        schema = json.dumps(response_model.model_json_schema(), sort_keys=True)
+        schema = _schema_json(response_model)
         return hashlib.sha256("\x00".join((model, schema, prompt)).encode("utf-8")).hexdigest()
 
     def _path(self, key: str) -> Path:

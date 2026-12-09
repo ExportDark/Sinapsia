@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, sessionmaker
@@ -13,6 +15,7 @@ from app.models import Document
 from app.services.ai.llm.base import LLMError
 from app.services.ai.rag.answer import ask
 
+ASK_BUDGET_SECONDS = 45.0  # under the 90 s the app waits for an answer
 router = APIRouter()
 
 
@@ -48,9 +51,9 @@ def post_ask(
         if body.document_id is not None and session.get(Document, body.document_id) is None:
             raise HTTPException(404, "El documento no existe")
         try:
-            result = ask(
-                session, pipeline.store, pipeline.embedder, pipeline.provider(), body.question, body.document_id
-            )
+            provider = pipeline.provider()
+            provider.deadline = time.monotonic() + ASK_BUDGET_SECONDS  # a question is not worth minutes of retries
+            result = ask(session, pipeline.store, pipeline.embedder, provider, body.question, body.document_id)
         except LLMError as exc:  # no key, quota spent, or the model kept failing: the message has no secrets
             raise HTTPException(503, str(exc)) from None
     return AskOut(

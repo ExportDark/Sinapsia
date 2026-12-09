@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -55,6 +56,7 @@ class JobOut(BaseModel):
     error: str | None
 
 
+log = logging.getLogger(__name__)
 ACTIVE = ("pending", "processing")
 
 
@@ -211,10 +213,19 @@ def delete_document(
             session.flush()
             removed = remove_orphans(session)
             session.commit()
-        pipeline.store.delete_document_chunks(document_id)
-        pipeline.store.delete_nodes(sorted(removed))
+        # SQLite is the truth and it is committed: a failure cleaning Chroma or the disk must not turn the deletion
+        # into a 500 (the person would retry on a document that is gone). Stale node vectors are purged the next
+        # time a document is processed.
+        try:
+            pipeline.store.delete_document_chunks(document_id)
+            pipeline.store.delete_nodes(sorted(removed))
+        except Exception:  # noqa: BLE001
+            log.warning("document %s deleted, but its vectors could not be removed", document_id, exc_info=True)
         for suffix in (".pdf", ".txt"):
-            (Path(settings.uploads_dir) / f"{document_id}{suffix}").unlink(missing_ok=True)
+            try:
+                (Path(settings.uploads_dir) / f"{document_id}{suffix}").unlink(missing_ok=True)
+            except OSError:
+                log.warning("could not delete the upload of document %s", document_id, exc_info=True)
     finally:
         PROCESSING_LOCK.release()
 

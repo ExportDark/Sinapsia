@@ -128,3 +128,25 @@ def test_reviews_of_relations_that_do_not_come_back_are_counted_as_lost(env) -> 
         kept = reapply_reviews(s, doc_id, {("otro", "RULE", "tema", "ENTITY", "INVOLVES"): "REJECTED"})
         assert kept == {"reviews_kept": 0, "reviews_lost": 1}
         assert s.scalars(select(Relation)).one().status == "PROPOSED"
+
+
+def test_reviews_survive_a_retry_that_fails_halfway(env) -> None:
+    client, factory, pipeline = env
+    doc_id = client.post("/documents/text", json={"text": TEXT}).json()["document_id"]
+    with factory() as s:
+        relation_id = s.scalars(select(Relation)).one().id
+    client.patch(f"/relations/{relation_id}", json={"status": "ACCEPTED"})
+
+    app.dependency_overrides[get_pipeline] = lambda: FakePipeline(BrokenProvider())  # the retry fails after the reset
+    failed = client.post(f"/documents/{doc_id}/retry").json()
+    assert client.get(f"/jobs/{failed['job_id']}").json()["status"] == "error"
+    with factory() as s:
+        assert not s.scalars(select(Relation)).all()  # the graph was dropped...
+        assert len(s.get(Document, doc_id).stats["pending_reviews"]) == 1  # ...but the decision was kept
+
+    app.dependency_overrides[get_pipeline] = lambda: pipeline  # and the next one brings it back
+    again = client.post(f"/documents/{doc_id}/retry").json()
+    assert client.get(f"/jobs/{again['job_id']}").json()["status"] == "done"
+    with factory() as s:
+        assert s.scalars(select(Relation)).one().status == "ACCEPTED"
+        assert "pending_reviews" not in s.get(Document, doc_id).stats

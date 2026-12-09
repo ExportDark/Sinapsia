@@ -43,6 +43,8 @@ class LLMProvider(ABC):
 
     def __init__(self) -> None:
         self.stats = LLMStats()
+        # time.monotonic() after which a call must not keep retrying (an interactive question: the person is waiting)
+        self.deadline: float | None = None
 
     @abstractmethod
     def generate(self, prompt: str, response_model: type[T]) -> T:

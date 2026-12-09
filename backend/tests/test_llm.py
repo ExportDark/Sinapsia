@@ -281,3 +281,13 @@ def test_an_invalid_answer_is_asked_again_with_what_was_wrong(tmp_path) -> None:
     # and it is cached under the original prompt, so the next time nothing is called
     provider._client = Spy([])
     assert provider.generate("la pregunta", LabelBatchResponse).labels and provider.stats.cache_hits == 1
+
+
+def test_a_deadline_stops_the_retries_of_a_slow_model(tmp_path) -> None:
+    provider, client, clock = _provider(
+        tmp_path, [errors.ServerError(503, {"error": {"message": "busy"}})] * 10, rpm=600
+    )
+    provider.deadline = clock.now + 5  # the first wait is 4 s and the second 8 s: it must not take the second
+    with pytest.raises(LLMError, match="tardando demasiado"):
+        provider.generate("slow", LabelBatchResponse)
+    assert client.calls == 2

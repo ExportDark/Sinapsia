@@ -118,6 +118,8 @@ class GeminiProvider(LLMProvider):
         hint = ""
         for attempt in range(MAX_INVALID_ANSWERS):
             if attempt:
+                if self.deadline is not None and self._clock() >= self.deadline:
+                    break
                 self.stats.retries += 1
             text = self._call(prompt if not hint else f"{prompt}\n\n{hint}", response_model)
             try:
@@ -171,6 +173,9 @@ class GeminiProvider(LLMProvider):
                 if reason == "HTTP 429":
                     raise QuotaExhaustedError(next_quota_reset())
                 raise LLMError(f"Gemini no respondió tras {MAX_TRANSIENT_RETRIES} reintentos ({reason})")
+            delay = BASE_DELAY * 2**attempt + self._jitter()
+            if self.deadline is not None and self._clock() + delay > self.deadline:
+                raise LLMError("El modelo está tardando demasiado en responder; intenta de nuevo en un momento")
             self.stats.retries += 1
-            self._sleep(BASE_DELAY * 2**attempt + self._jitter())
+            self._sleep(delay)
         raise LLMError("unreachable")  # pragma: no cover

@@ -247,8 +247,17 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
         raise PipelineError(f"El PDF tiene {result.page_count} páginas y el máximo es {max_pages}: súbelo por partes")
     if source.filename:
         result.filename = source.filename
-    reviews = snapshot_reviews(session, doc_id)  # a retry must not throw the owner's decisions away
+    # a retry must not throw the owner's decisions away, not even when the retry itself fails halfway: the ones saved
+    # by an earlier run that did not finish are kept in the document until a run reapplies them
+    previous = session.get(Document, doc_id)
+    reviews = {
+        **{tuple(item[:5]): item[5] for item in ((previous.stats or {}).get(PENDING_REVIEWS, []) if previous else [])},
+        **snapshot_reviews(session, doc_id),
+    }
     save_ingested(session, result, document_id=doc_id)
+    if reviews:
+        saved = session.get(Document, doc_id)
+        saved.stats = {**saved.stats, PENDING_REVIEWS: [[*key, status] for key, status in reviews.items()]}
     removed = remove_orphans(session)  # nodes and relations whose only evidence was the old version
     session.commit()
 
@@ -315,6 +324,10 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     # 6. knowledge engine and second pass
     _set(session, job, "linking")
     index = pipeline.store.load_node_index()
+    stale = set(index.ids) - set(session.scalars(select(Node.id)))  # vectors of nodes that no longer exist
+    if stale:
+        index.remove(stale)
+        pipeline.store.delete_nodes(sorted(stale))
     graph = build_graph(session, contexts, extractions, pipeline.embedder, index)
     pipeline.store.add_nodes(graph.new_nodes)
     session.commit()
@@ -328,6 +341,7 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     structure = run_structure_pass(session, provider, graph, contexts, doc_id)
     session.commit()
     kept = reapply_reviews(session, doc_id, reviews)
+    doc.stats = {k: v for k, v in doc.stats.items() if k != PENDING_REVIEWS}
 
     # 7. stats
     _set(session, job, "saving")
@@ -365,6 +379,7 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
 
 
 ReviewKey = tuple[str, str, str, str, str]
+PENDING_REVIEWS = "pending_reviews"  # in the stats of a document whose processing has not finished
 
 
 def snapshot_reviews(session: Session, document_id: str) -> dict[ReviewKey, str]:

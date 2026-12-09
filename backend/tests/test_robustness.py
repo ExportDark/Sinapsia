@@ -221,3 +221,15 @@ def test_only_one_active_job_per_document(env) -> None:
         session.add(Job(id="b", document_id="d", status="processing"))
         with pytest.raises(IntegrityError):
             session.commit()
+
+
+def test_deleting_a_document_survives_a_chroma_failure(env) -> None:
+    client, factory, pipeline = env
+    doc_id = client.post("/documents/text", json={"text": "El comité revisa."}).json()["document_id"]
+
+    def broken(*_):
+        raise RuntimeError("chroma is down")
+
+    pipeline.store.delete_document_chunks = broken
+    assert client.delete(f"/documents/{doc_id}").status_code == 204
+    assert client.get(f"/documents/{doc_id}").status_code == 404

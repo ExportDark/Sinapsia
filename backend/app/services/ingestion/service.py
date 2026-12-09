@@ -33,6 +33,7 @@ class IngestResult:
     units: list[Unit]
     chunks: list[ChunkSpec]
     stats: dict = field(default_factory=dict)
+    noise: list[tuple[bool, str | None]] | None = None  # `noise_flags(units)`, computed once by the ingest
 
 
 def extract_pdf_pages(path: Path) -> list[list[str]]:
@@ -60,8 +61,7 @@ def noise_flags(units: list[Unit]) -> list[tuple[bool, str | None]]:
     return [is_noise(u.text, is_list_unit=u.is_list_unit, list_intro=u.list_intro) for u in units]
 
 
-def _stats(units: list[Unit], chunks: list[ChunkSpec]) -> dict:
-    flags = noise_flags(units)
+def _stats(units: list[Unit], chunks: list[ChunkSpec], flags: list[tuple[bool, str | None]]) -> dict:
     return {
         "sentences": len(units),
         "noise": sum(flag for flag, _ in flags),
@@ -74,6 +74,7 @@ def _stats(units: list[Unit], chunks: list[ChunkSpec]) -> dict:
 def ingest_pdf(path: Path, *, title: str | None = None, section: SectionSlice | None = None) -> IngestResult:
     pages = extract_pdf_pages(path)
     units, chunks = _process(pages, section)
+    flags = noise_flags(units)
     return IngestResult(
         title=title or path.stem,
         source_type="pdf",
@@ -81,12 +82,14 @@ def ingest_pdf(path: Path, *, title: str | None = None, section: SectionSlice | 
         page_count=len(pages),
         units=units,
         chunks=chunks,
-        stats=_stats(units, chunks),
+        stats=_stats(units, chunks, flags),
+        noise=flags,
     )
 
 
 def ingest_text(text: str, *, title: str = "Texto pegado") -> IngestResult:
     units, chunks = _process(text_to_pages(text), None)
+    flags = noise_flags(units)
     return IngestResult(
         title=title,
         source_type="text",
@@ -94,7 +97,8 @@ def ingest_text(text: str, *, title: str = "Texto pegado") -> IngestResult:
         page_count=1,
         units=units,
         chunks=chunks,
-        stats=_stats(units, chunks),
+        stats=_stats(units, chunks, flags),
+        noise=flags,
     )
 
 
@@ -129,7 +133,7 @@ def save_ingested(
     doc.page_count = result.page_count
     doc.stats = {**result.stats, **corpus, **(extra_stats or {})}
     session.flush()
-    flags = noise_flags(result.units)
+    flags = result.noise if result.noise is not None else noise_flags(result.units)
     session.add_all(
         Sentence(
             id=str(uuid.uuid5(namespace, f"s{i}")),

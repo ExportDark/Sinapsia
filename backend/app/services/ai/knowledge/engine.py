@@ -148,12 +148,19 @@ def _merge(node: Node, element: ExtractedElement) -> None:
         node.description = element.description
 
 
-def _find_node(session: Session, index: NodeIndex, element: ExtractedElement, vector, threshold: float):
-    same_name = session.scalars(
-        select(Node).where(Node.type == element.type.value, Node.normalized_name == normalize_text(element.name))
-    ).first()
-    if same_name is not None:
-        return same_name
+def _find_node(
+    session: Session,
+    index: NodeIndex,
+    element: ExtractedElement,
+    vector,
+    threshold: float,
+    names: dict[tuple[str, str], str],
+):
+    """The node this element is: the one with the same type and name (`names`, loaded once per graph), or one whose
+    vector is close and whose name is lexically compatible."""
+    same_name = names.get((element.type.value, normalize_text(element.name)))
+    if same_name is not None and (node := session.get(Node, same_name)) is not None:
+        return node
     for node_id in index.candidates(element.type.value, vector, threshold, FUSION_CANDIDATES):
         node = session.get(Node, node_id)
         if node is not None and any(lexically_compatible(element.name, known) for known in (node.name, *node.aliases)):
@@ -188,9 +195,12 @@ def build_graph(
     vectors = embedder.embed([node_text(e.name, e.description) for _, e in kept]) if kept else []
 
     # 2. fuse or create nodes; every kept element leaves an evidence
+    names: dict[tuple[str, str], str] = {}  # one query for all the elements, not one per element
+    for node_id, node_type, normalized in session.execute(select(Node.id, Node.type, Node.normalized_name)):
+        names.setdefault((node_type, normalized), node_id)
     local: dict[tuple[str, str], str] = {}  # (chunk id, element id) -> node id
     for (chunk, element), vector in zip(kept, vectors):
-        node = _find_node(session, index, element, vector, fusion_threshold)
+        node = _find_node(session, index, element, vector, fusion_threshold, names)
         if node is not None:
             _merge(node, element)
             stats["nodes_merged"] += 1
@@ -207,6 +217,7 @@ def build_graph(
             session.add(node)
             session.flush()
             index.add(node.id, node.type, vector)
+            names.setdefault((node.type, node.normalized_name), node.id)
             result.new_nodes.append((node.id, node.type, node_text(node.name, node.description), vector))
             stats["nodes_created"] += 1
         _add_evidence(session, chunk, element.quote, node_id=node.id)

@@ -7,11 +7,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from app.core.database import get_session_factory
 from app.models import Document, Evidence, Node, Relation
+from app.models.document import _now
 from app.services.ai.knowledge.impact import MAX_DEPTH, load_edges, walk
 from app.services.ingestion.dedup import normalize_text
 
@@ -215,18 +216,18 @@ def review_document_relations(
             raise HTTPException(404, "El documento no existe")
         if body.status == body.from_status:
             return ReviewOut(updated=0)
-        query = (
-            select(Relation)
+        statement = (
+            update(Relation)
             .where(Relation.id.in_(select(Evidence.relation_id).where(Evidence.document_id == document_id)))
             .where(Relation.status == body.from_status, Relation.confidence >= body.min_confidence)
-        )
+            .values(status=body.status, updated_at=_now())
+            .execution_options(synchronize_session=False)
+        )  # one statement for all of them (a document can have hundreds of relations)
         if body.relation_ids is not None:
-            query = query.where(Relation.id.in_(body.relation_ids))
-        relations = list(session.scalars(query))
-        for relation in relations:
-            relation.status = body.status
+            statement = statement.where(Relation.id.in_(body.relation_ids))
+        updated = session.execute(statement).rowcount
         session.commit()
-        return ReviewOut(updated=len(relations))
+        return ReviewOut(updated=updated)
 
 
 @router.get("/nodes/{node_id}", response_model=NodeOut)
