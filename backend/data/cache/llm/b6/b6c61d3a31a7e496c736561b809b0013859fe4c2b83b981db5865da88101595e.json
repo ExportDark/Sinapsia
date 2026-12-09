@@ -1,0 +1,14 @@
+{
+  "answer": "Para desarrollar la plataforma de inteligencia artificial, los objetivos específicos incluyen construir un pipeline de ingesta que extraiga el texto de documentos PDF conservando la página, lo limpie y lo divida en oraciones y fragmentos [3]. Asimismo, se debe elaborar un conjunto de datos etiquetado de oraciones en cinco clases a partir de fuentes oficiales de cinco dominios [3].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 3,
+      "quote": "Construir un pipeline de ingesta que extraiga el texto de documentos PDF conservando la página, lo limpie y lo divida en oraciones y fragmentos."
+    },
+    {
+      "fragment": 3,
+      "quote": "Elaborar un conjunto de datos etiquetado de oraciones en cinco clases a partir de fuentes oficiales de cinco dominios"
+    }
+  ]
+}

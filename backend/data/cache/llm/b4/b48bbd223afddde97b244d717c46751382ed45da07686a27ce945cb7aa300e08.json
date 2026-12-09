@@ -1,0 +1,38 @@
+{
+  "answer": "Los proveedores deben cumplir con diversos requisitos para el registro, tales como acreditar su personalidad jurídica [2], tener al menos un año de antigüedad ante la Secretaría de Hacienda y Crédito Público [2], no tener adeudos de multas [2, 4], y contar con un certificado vigente de seguridad \"https\" [3]. También se requiere presentar constancia de inscripción en el SIEM [1, 4], adherirse al Código de Ética [1, 3], haber comparecido a procedimientos conciliatorios [4] y contar con registro de contrato de adhesión voluntario [4].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 2,
+      "quote": "Acreditar su personalidad jurídica"
+    },
+    {
+      "fragment": 2,
+      "quote": "Ser proveedor con al menos un año de antigüedad, inscrito ante la Secretaría de Hacienda y Crédito Público"
+    },
+    {
+      "fragment": 2,
+      "quote": "No tener adeudos de pago de multas impuestas por esta Procuraduría"
+    },
+    {
+      "fragment": 3,
+      "quote": "Contar con certificado vigente de seguridad \"https\" para el sitio web de la tienda virtual."
+    },
+    {
+      "fragment": 1,
+      "quote": "Copia de la constancia vigente de su inscripción en el registro del Sistema de Información Empresarial Mexicano (SIEM)"
+    },
+    {
+      "fragment": 3,
+      "quote": "Haberse adherido al Código de Ética en materia de Comercio Electrónico implementado por la Procuraduría"
+    },
+    {
+      "fragment": 4,
+      "quote": "Haber comparecido a los procedimientos conciliatorios a los que fue notificado"
+    },
+    {
+      "fragment": 4,
+      "quote": "Contar con registro de contrato de adhesión de carácter voluntario ante la Procuraduría"
+    }
+  ]
+}

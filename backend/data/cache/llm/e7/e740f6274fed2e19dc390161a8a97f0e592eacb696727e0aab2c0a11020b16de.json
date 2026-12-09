@@ -1,0 +1,70 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Requisito de más datos y tiempo",
+          "description": "El perceptrón multicapa requiere más datos y más tiempo de entrenamiento que el perceptrón simple.",
+          "quote": "Requiere más datos y más tiempo de entrenamiento que el perceptrón simple."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Tolerancia a ruido en datos de entrada",
+          "description": "El perceptrón multicapa tolera cierto nivel de ruido en los datos de entrada.",
+          "quote": "Tolera cierto nivel de ruido en los datos de entrada."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Riesgo de sobreajuste por tamaño o entrenamiento",
+          "description": "La red puede sobreajustarse si es muy grande o se entrena demasiado.",
+          "quote": "se entrena demasiado."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Uso de capas ocultas en perceptrón multicapa",
+          "description": "El perceptrón multicapa agrega capas ocultas para combinar fronteras y resolver problemas no lineales.",
+          "quote": "El perceptrón multicapa (c) agrega capas ocultas, lo que le permite combinar fronteras y resolver problemas no lineales."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Ciclo de aprendizaje de red neuronal",
+          "description": "El proceso de aprendizaje consiste en calcular una respuesta, medir el error y corregir las conexiones.",
+          "quote": "calcular una respuesta, medir el error y corregir las conexiones en la dirección que lo reduce."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Limitación a problemas linealmente separables",
+          "description": "La capacidad del perceptrón está limitada a problemas linealmente separables.",
+          "quote": "Sin embargo, su capacidad está limitada a problemas linealmente separables, y el caso de la compuerta XOR dejó en evidencia esa restricción."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

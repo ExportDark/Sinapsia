@@ -1,0 +1,98 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Reconocimiento de voz y de rostros por redes neuronales",
+          "description": "Las redes neuronales se encuentran detrás de sistemas de reconocimiento de voz y de identificación de rostros.",
+          "attributes": [],
+          "quote": "Se encuentran detrás del reconocimiento de voz de los teléfonos, de los sistemas que identifican rostros en una fotografía y de los modelos capaces de traducir textos o generar imágenes."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Recepción de señales en neurona biológica",
+          "description": "Una neurona biológica recibe señales de otras neuronas a través de dendritas y envía un impulso por su axón si la estimulación supera cierto nivel.",
+          "attributes": [],
+          "quote": "Una neurona biológica recibe señales de otras neuronas a través de sus dendritas, las integra en el cuerpo celular y, si la estimulación supera cierto nivel, envía un impulso eléctrico por su axón."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Efecto del peso positivo o negativo en la activación",
+          "description": "Un peso grande y positivo favorece la activación de la neurona y uno negativo la inhibe.",
+          "attributes": [],
+          "quote": "Un peso grande y positivo hace que esa entrada favorezca la activación de la neurona, mientras que un peso negativo la inhibe."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Función de suma de la neurona artificial",
+          "description": "Combina las entradas multiplicando cada una por su peso y sumando el sesgo.",
+          "attributes": [],
+          "quote": "Combina las entradas multiplicando cada una por su peso y sumando el sesgo."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Transformación de entrada neta por función de activación",
+          "description": "Transforma la entrada neta en la salida de la neurona y decide si se activa y con qué intensidad.",
+          "attributes": [],
+          "quote": "Transforma la entrada neta en la salida de la neurona y decide si esta se activa y con qué intensidad."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Uso de la función ReLU en redes profundas",
+          "description": "La función ReLU deja pasar valores positivos y anula los negativos, siendo la más usada en redes profundas.",
+          "attributes": [],
+          "quote": "Finalmente, la función ReLU deja pasar los valores positivos y anula los negativos; por su sencillez de cálculo, es la más usada en las redes profundas actuales [1]."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Almacenamiento del conocimiento en conexiones",
+          "description": "Al terminar el entrenamiento, el conocimiento queda distribuido en los valores numéricos de las conexiones.",
+          "attributes": [],
+          "quote": "Al terminar el entrenamiento, el conocimiento no queda guardado en forma de reglas explícitas, sino distribuido en los valores numéricos de todas sus conexiones [2]."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Utilidad del reconocimiento de dígitos escritos a mano",
+          "description": "Una red que reconoce dígitos solo es útil si reconoce la letra de personas que no participaron en su entrenamiento.",
+          "attributes": [],
+          "quote": "Una red que reconoce dígitos escritos a mano, por ejemplo, solo es útil si también reconoce la letra de personas que no participaron en su entrenamiento."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

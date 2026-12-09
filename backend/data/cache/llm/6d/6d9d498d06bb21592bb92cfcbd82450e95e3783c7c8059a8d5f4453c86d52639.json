@@ -1,0 +1,140 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Necesidad de varias salidas",
+          "description": "Se colocan varias neuronas en paralelo cuando se requieren varias salidas.",
+          "quote": "Cuando se necesitan varias salidas, por ejemplo, para clasificar entre más de dos categorías, se colocan varias neuronas en paralelo que reciben las mismas entradas."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Aprendizaje de errores del perceptrón",
+          "description": "El perceptrón aprende actualizando pesos y sesgos a partir del error calculado.",
+          "quote": "El perceptrón aprende de sus errores."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Acierto de la neurona",
+          "description": "Si la neurona acierta, el error es cero y los pesos no cambian.",
+          "attributes": [
+            {
+              "key": "error",
+              "value": "0"
+            }
+          ],
+          "quote": "Si la neurona acierta, el error vale 0 y los pesos no cambian."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Acierto de la neurona",
+          "description": "Si la neurona acierta, el error vale 0 y los pesos no cambian.",
+          "attributes": [
+            {
+              "key": "error",
+              "value": "0"
+            }
+          ],
+          "quote": "Si la neurona acierta, el error vale 0 y los pesos no cambian."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Respuesta incorrecta cero en lugar de uno",
+          "description": "Si responde 0 cuando debía responder 1, el error vale 1.",
+          "attributes": [
+            {
+              "key": "error",
+              "value": "1"
+            }
+          ],
+          "quote": "Si responde 0 cuando debía responder 1, el error vale 1 y los pesos de las entradas activas aumentan, lo que facilita que la neurona se active la próxima vez."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Respuesta incorrecta uno en lugar de cero",
+          "description": "Si responde 1 cuando debía responder 0, el error vale -1.",
+          "attributes": [
+            {
+              "key": "error",
+              "value": "-1"
+            }
+          ],
+          "quote": "Si responde 1 cuando debía responder 0, el error vale −1 y esos pesos disminuyen."
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Corrección de valores por error",
+          "description": "El error se calcula y los valores se corrigen mediante una fórmula.",
+          "attributes": [
+            {
+              "key": "error",
+              "value": "-1"
+            }
+          ],
+          "quote": "El error es e = 0 − 1 = −1, por lo que los valores se corrigen así:"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Evaluación con tabla de entrenamiento",
+          "description": "La tabla muestra el entrenamiento completo con los valores de evaluación.",
+          "quote": "La Tabla 2 muestra el entrenamiento completo, donde las columnas w1, w2 y b indican los valores con los que se evaluó cada ejemplo."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Entrada neta positiva exclusiva para ambas entradas en uno",
+          "description": "La entrada neta solo es positiva cuando ambas entradas valen 1.",
+          "quote": "Con ellos, la entrada neta solo es positiva cuando ambas entradas valen 1 (0.2 + 0.2 − 0.3 = 0.1), mientras que en los demás casos resulta negativa."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Incumplimiento de condición en compuerta XOR",
+          "description": "La compuerta XOR entrega 1 con entradas distintas y 0 con iguales.",
+          "quote": "El ejemplo clásico de un problema que no cumple esta condición es la compuerta XOR, que entrega 1 cuando sus entradas son distintas y 0 cuando son iguales."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Inseparabilidad lineal en XOR",
+          "description": "No existe ninguna recta que separe los puntos de la compuerta XOR.",
+          "quote": "Como se observa en la parte derecha de la Figura 4, los puntos (0, 1) y (1, 0) quedan en esquinas opuestas, de modo que no existe ninguna recta que los separe de (0, 0) y (1, 1)."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

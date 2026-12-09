@@ -1,0 +1,175 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Aprendizaje supervisado",
+          "description": "La red recibe ejemplos con respuestas correctas y ajusta sus pesos según la diferencia.",
+          "quote": "Supervisado Recibe cada ejemplo junto con la respuesta correcta y ajusta sus pesos según la diferencia entre su salida y la ya etiquetados."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Aprendizaje no supervisado",
+          "description": "La red recibe solo datos sin respuestas y descubre grupos o patrones repetidos.",
+          "quote": "No supervisado Solo recibe los datos, sin respuestas, y descubre por sí misma grupos o patrones compra parecidos."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Aprendizaje por refuerzo",
+          "description": "La red actúa en un entorno y recibe recompensas o castigos según sus acciones.",
+          "quote": "Por refuerzo Actúa en un entorno y recibe recompensas Enseñar a un programa a jugar un o castigos según el resultado de sus videojuego."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Perceptrones del informe",
+          "description": "Perceptrones estudiados en el informe que utilizan aprendizaje supervisado.",
+          "quote": "Los perceptrones que se estudian en este informe utilizan aprendizaje supervisado, por lo que las etapas descritas a continuación corresponden a ese tipo de entrenamiento."
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Preparación de los datos",
+          "description": "Se reúne un conjunto de ejemplos con respuestas correctas y se divide en datos de entrenamiento, validación y prueba.",
+          "quote": "Se reúne un conjunto de ejemplos con sus respuestas correctas y se divide en tres partes: datos de entrenamiento, con los que la red ajusta sus pesos; datos de validación, que sirven para vigilar el avance del entrenamiento; y datos de prueba, que se reservan para evaluar la red al final."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E4",
+          "target": "E1",
+          "type": "REQUIRES",
+          "explanation": "Los perceptrones estudiados utilizan aprendizaje supervisado.",
+          "quote": "Los perceptrones que se estudian en este informe utilizan aprendizaje supervisado, por lo que las etapas descritas a continuación corresponden a ese tipo de entrenamiento."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Preparación de los datos",
+          "description": "Se reúnen ejemplos y se dividen en datos de entrenamiento, validación y prueba.",
+          "quote": "Se reúne un conjunto de ejemplos con sus respuestas correctas y se divide en tres partes: datos de entrenamiento, con los que la red ajusta sus pesos; datos de validación, que sirven para vigilar el avance del entrenamiento; y datos de prueba, que se reservan para evaluar la red al final."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Inicialización con valores distintos",
+          "description": "Los pesos y sesgos deben iniciar con valores aleatorios distintos para que las neuronas aprendan cosas diferentes.",
+          "quote": "Si todos comenzaran con el mismo valor, las neuronas de una misma capa aprenderían exactamente lo mismo."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Medición de desempeño con función de error",
+          "description": "Se usa una función de error para medir el desempeño sobre muchos ejemplos.",
+          "quote": "Para medir el desempeño sobre muchos ejemplos se usa una función de error, como el error cuadrático medio, que se presenta más adelante."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Criterio de paro del entrenamiento",
+          "description": "El entrenamiento se detiene bajo ciertas condiciones de error, validación o número de épocas.",
+          "quote": "El entrenamiento se detiene cuando el error es suficientemente bajo, cuando deja de mejorar con los datos de validación o cuando se alcanza un número máximo de épocas."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Evaluación con datos de prueba",
+          "description": "La red se evalúa con los datos de prueba para comprobar que generaliza después del entrenamiento.",
+          "quote": "Después, la red se evalúa con los datos de prueba para comprobar que generaliza."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Descenso del gradiente intuitivo",
+          "description": "El ajuste de pesos se basa en sentir hacia dónde baja el terreno y dar un paso en esa dirección.",
+          "quote": "aunque no ve el valle, puede sentir hacia dónde baja el terreno y dar un paso en esa dirección."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Cálculo y ajuste del error en la red",
+          "description": "La red calcula el cambio en el error al modificar cada peso y lo ajusta.",
+          "quote": "De la misma manera, la red calcula cómo cambia el error al modificar cada peso y lo ajusta en el sentido en que el error disminuye"
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Fórmula de actualización de pesos",
+          "description": "Regla matemática para calcular el nuevo peso en función de la tasa de aprendizaje y la derivada del error.",
+          "quote": "w(nuevo) = w(anterior) − η · (∂E/∂w)"
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Efectos de tasa de aprendizaje grande o pequeña",
+          "description": "Una tasa muy grande salta la solución y una muy pequeña hace el entrenamiento lento.",
+          "quote": "Si es muy grande, la red da pasos tan amplios que puede saltarse la mejor solución; si es muy pequeña, el entrenamiento se vuelve demasiado lento."
+        },
+        {
+          "id": "E4",
+          "type": "RULE",
+          "name": "Efecto de exceso de épocas",
+          "description": "Demasiadas épocas pueden provocar sobreajuste al memorizar los datos de entrenamiento.",
+          "quote": "Demasiadas épocas pueden provocar que memorice los ejemplos de entrenamiento, incluido su ruido, y pierda capacidad de generalizar, lo que se conoce como sobreajuste."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Restricción de tamaño de la red",
+          "description": "Una red pequeña puede no representar el problema y una muy grande es lenta y propensa al sobreajuste.",
+          "quote": "Una red con pocas neuronas puede no ser capaz de representar el problema, mientras que una demasiado grande es más lenta y más propensa al sobreajuste."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Condición de ciclo intermedio de épocas",
+          "description": "Las épocas se repiten hasta que el error es aceptable o se alcanza el límite establecido.",
+          "quote": "El ciclo intermedio repite las épocas hasta que el error es aceptable o se alcanza el límite establecido."
+        },
+        {
+          "id": "E3",
+          "type": "CONDITION",
+          "name": "Condición de ciclo externo por falta de generalización",
+          "description": "Si la red no generaliza bien con datos de prueba, se regresa al diseño para modificar hiperparámetros.",
+          "quote": "El ciclo externo se presenta cuando la red no generaliza bien con los datos de prueba; en ese caso es necesario regresar a la etapa de diseño y modificar los hiperparámetros o la arquitectura antes de volver a entrenar."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Frank Rosenblatt",
+          "description": "Psicólogo del Laboratorio Aeronáutico de Cornell que presentó el perceptrón en 1958.",
+          "quote": "El perceptrón fue presentado en 1958 por el psicólogo Frank Rosenblatt, del Laboratorio Aeronáutico de Cornell, como un modelo de cómo el cerebro podría almacenar información y reconocer patrones"
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

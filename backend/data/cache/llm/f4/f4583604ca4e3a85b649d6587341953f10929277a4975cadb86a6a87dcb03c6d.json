@@ -1,0 +1,85 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Conocimiento de contribución al error para entrenar red oculta",
+          "description": "Se requiere saber cuánto contribuye cada peso al error final para entrenar una red con capas ocultas.",
+          "attributes": [],
+          "quote": "Para entrenar una red con capas ocultas es necesario saber cuánto contribuye cada peso al error final, y eso requiere derivadas."
+        },
+        {
+          "id": "E2",
+          "type": "EXCEPTION",
+          "name": "Inutilidad de la función escalón",
+          "description": "La función escalón no sirve para el propósito de derivación porque su derivada es cero o indefinida.",
+          "attributes": [],
+          "quote": "La función escalón no sirve para este propósito, porque su derivada vale cero en todos los puntos excepto en el salto, donde no está definida."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E1",
+          "type": "EXCEPTION_TO",
+          "explanation": "La función escalón es una excepción que no cumple con el requisito de derivabilidad necesario.",
+          "quote": "La función escalón não sirve para este propósito, porque su derivada vale cero en todos los puntos excepto en el salto, donde no está definida."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "EXCEPTION",
+          "name": "Inutilidad de la función escalón por derivada",
+          "description": "La función escalón no sirve para el propósito de entrenamiento porque su derivada vale cero o no está definida.",
+          "attributes": [],
+          "quote": "La función escalón no sirve para este propósito, porque su derivada vale cero en todos los puntos excepto en el salto, donde no está definida."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Aprendizaje de pesos mediante retropropagación",
+          "description": "En la práctica, la red aprende los pesos por sí misma mediante retropropagación.",
+          "attributes": [],
+          "quote": "En la práctica, la red los aprende por sí misma mediante retropropagación."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Respuesta de la red después de 10000 épocas",
+          "description": "Después de 10000 épocas, la red respondió con valores muy cercanos a los esperados.",
+          "attributes": [
+            {
+              "key": "épocas",
+              "value": "10000"
+            }
+          ],
+          "quote": "Después de 10 000 épocas, la red respondió 0.016, 0.982, 0.982 y 0.017 para las entradas (0, 0), (0, 1), (1, 0) y (1, 1), respectivamente, valores muy cercanos a los esperados de 0, 1, 1 y 0."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

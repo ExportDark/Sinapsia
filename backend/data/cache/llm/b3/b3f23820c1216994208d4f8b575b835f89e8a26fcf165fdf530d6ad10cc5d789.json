@@ -1,0 +1,14 @@
+{
+  "answer": "SINAPSIA funciona mediante cuatro pasos principales: entrada, procesamiento, predicción y resultado [Informe_Final_SINAPSIA, p. 11]. En la entrada, la persona proporciona un PDF con texto o pega texto, y el backend extrae el contenido con PyMuPDF [Informe_Final_SINAPSIA, p. 11]. En el procesamiento, se limpia el texto, se divide en oraciones y se agrupa en fragmentos de 800 a 1,200 caracteres, convirtiendo cada oración en un embedding [Informe_Final_SINAPSIA, p. 11]. En la predicción, una red neuronal predice la probabilidad de cinco clases y un filtro omite el ruido [Informe_Final_SINAPSIA, p. 11]. Finalmente, en el resultado, los fragmentos válidos se envían al modelo de lenguaje para responder preguntas con referencias [Informe_Final_SINAPSIA, p. 11, Informe_Final_SINAPSIA, pp. 9-10].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 2,
+      "quote": "Funcionamiento paso a paso El sistema sigue los cuatro pasos del cartel del proyecto: entrada, procesamiento, predicción y resultado. Entrada. La persona proporciona un PDF con texto o pega texto. El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+    },
+    {
+      "fragment": 3,
+      "quote": "Responde preguntas con referencias (RAG) y calcula el impacto de un cambio"
+    }
+  ]
+}
