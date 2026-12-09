@@ -37,19 +37,22 @@ Sin cuerpo. Vuelve a procesar el documento con su fuente guardada (`data/uploads
 ## GET /documents
 ```json
 [{"id": "d1f0…", "title": "TecNM cap. 12 Residencia Profesional", "source_type": "pdf",
-  "page_count": 24, "created_at": "2026-12-01T10:30:00Z", "job_status": "done"}]
+  "page_count": 24, "created_at": "2026-12-01T10:30:00Z", "job_status": "done",
+  "job_id": "j9a1…", "job_error": null, "nodes": 96, "relations": 140}]
 ```
-Del más nuevo al más viejo; `job_status` es el del último job del documento. **Implementado (día 5).**
+Del más nuevo al más viejo; `job_status`, `job_id` y `job_error` son los del último job del documento (la app reabre su avance con `job_id`; `job_error` solo si terminó con error). `nodes` y `relations` salen de las estadísticas y van en `null` mientras no se procesa. **Implementado (día 5); `job_id`, `job_error`, `nodes` y `relations` (8 dic.).**
 
 ## GET /documents/{id}
 ```json
 {"id": "d1f0…", "title": "TecNM cap. 12 Residencia Profesional", "source_type": "pdf",
  "filename": "residencia.pdf", "page_count": 24,
  "stats": {"sentences": 412, "chunks": 58, "filtered_pct": 31.5, "nodes": 96, "relations": 140,
-           "relations_dropped_bad_quote": 12},
+           "relations_dropped_bad_quote": 12, "noise": 31,
+           "filter": {"threshold": 0.8, "chunks": 58, "chunks_skipped": 18, "predicted": {"RULE": 90}},
+           "knowledge": {"chunks_sent": 40, "llm": {"requests": 40, "api_calls": 12, "cache_hits": 28}}},
  "created_at": "2026-12-01T10:30:00Z", "job_status": "done"}
 ```
-Una estadística que todavía no existe (job sin terminar) va en `null`. 404 si no existe. **Implementado (día 5).**
+`noise`, `filter` y `knowledge` son los conteos internos del filtro y del motor (objetos libres; la app muestra los que reconoce). Una estadística que todavía no existe (job sin terminar) va en `null`. 404 si no existe. **Implementado (día 5).**
 
 ## DELETE /documents/{id}
 Sin cuerpo; 204 sin contenido. Borra el documento con sus oraciones, fragmentos, jobs y evidencias; los nodos y relaciones que solo sostenía ese documento (los que tienen evidencia en otros se quedan, con sus otras evidencias); sus vectores en Chroma y el archivo subido. 404 si no existe; 409 si su último job sigue `pending` o `processing`, o mientras se procesa cualquier otro documento (el grafo es compartido). **Implementado (día 7).**
@@ -107,10 +110,10 @@ Una relación `cross_chunk` trae una evidencia por cada lado. 404 si no existe. 
 ## PATCH /relations/{id}
 ```json
 // request
-{"status": "ACCEPTED"}      // ACCEPTED | REJECTED
+{"status": "ACCEPTED"}      // ACCEPTED | REJECTED | PROPOSED (deshacer una revisión)
 // 200: la relación completa (como GET /relations/{id})
 ```
-La revisa una persona; 422 con otro valor, 404 si no existe. **Implementado (día 5).**
+La revisa una persona; `PROPOSED` deshace una revisión (8 dic.). 422 con otro valor, 404 si no existe. **Implementado (día 5).**
 
 ## POST /ask
 ```json
@@ -125,10 +128,15 @@ La revisa una persona; 422 con otro valor, 404 si no existe. **Implementado (dí
 ```
 `document_id` es opcional (sin él se busca en todo; 404 si no existe). Se recuperan los 5 fragmentos más cercanos (`query: <pregunta>` en Chroma) y, como contexto, sus nodos y los vecinos a 1 salto. Cada referencia es una cita verificada contra su fragmento; si ninguna se sostiene, o el modelo no encuentra respuesta: `has_evidence: false`, `references: []`, `nodes: []` y `answer` = "No encontré evidencia en los documentos para responder esa pregunta.". 503 si el modelo de lenguaje no respondió. **Implementado (día 5).**
 
-## Acceso desde el celular (red local)
+## Acceso desde el celular (red local o punto de acceso de Windows)
 
-1. Arranca el backend escuchando en todas las interfaces (desde `backend/`): `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
-2. Busca la IP de la PC en Windows: `ipconfig` en PowerShell y toma la "Dirección IPv4" del adaptador Wi-Fi o Ethernet (por ejemplo `192.168.1.70`).
-3. El celular debe estar en la misma red Wi-Fi. En la app, URL del backend: `http://192.168.1.70:8000`. En el emulador de Android: `http://10.0.2.2:8000`.
-4. Si no conecta, permite el puerto 8000 en el firewall de Windows (la primera vez que corre, Windows pregunta; acepta para "redes privadas"). Prueba antes desde el navegador del celular: `http://192.168.1.70:8000/health`.
+La PC es el único backend; el celular solo es el cliente. Dos formas de conectarlos:
+
+- **Misma red Wi-Fi (router):** la PC y el celular en la misma Wi-Fi. La IP de la PC la da el router y puede cambiar.
+- **La PC comparte internet (punto de acceso móvil de Windows):** el celular se conecta a la Wi-Fi que crea la PC; la PC queda siempre en `192.168.137.1`.
+
+1. Arranca el backend para la red, desde `backend/`: `.\scripts\serve.ps1` (equivale a `uvicorn app.main:app --host 0.0.0.0 --port 8000` e imprime las URLs de cada adaptador).
+2. Permite el puerto 8000 en el firewall. Si falta la regla, `serve.ps1` imprime el comando; se corre una vez como administrador: `New-NetFirewallRule -DisplayName "Sinapsia API" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Any` (`-Profile Any` porque Windows suele clasificar el punto de acceso como red pública).
+3. En la app, Ajustes → **Buscar la PC automáticamente**: prueba `GET /health` en la URL guardada, la puerta de enlace de la red, `10.0.2.2`, `192.168.137.1` y la subred del celular (/24), y guarda la primera que responda como Sinapsia. También se puede escribir a mano: `http://192.168.1.70:8000` (IP de `ipconfig`) o `http://192.168.137.1:8000`. En el emulador: `http://10.0.2.2:8000`.
+4. Para probar desde el navegador del celular: `http://<IP de la PC>:8000/health` debe devolver `{"status": "ok", ...}`.
 5. CORS: `CORS_ORIGINS` en `backend/.env` (por defecto `*`). La app Android no lo necesita; solo importa si un navegador llama a la API desde otro origen.

@@ -84,9 +84,9 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"   # si falla (fal
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
-- **Ajustes** (engrane): URL del backend. Emulador: `http://10.0.2.2:8000`. Celular: `http://<IP de la PC>:8000`, en la misma red Wi-Fi y con la API corriendo con `--host 0.0.0.0` (ver `docs/API_CONTRACT.md`).
+- **Conectar el celular a la PC** (la PC es el backend): desde `backend/` corre `.\scripts\serve.ps1` (muestra las URLs y, si falta, el comando de firewall para el puerto 8000). Luego, en la app: Ajustes → «Buscar la PC automáticamente». Sirve en dos casos: (1) PC y celular en la misma Wi-Fi del router; (2) la PC comparte internet con el punto de acceso de Windows y el celular se conecta a esa Wi-Fi (la PC es `192.168.137.1`). Emulador: `http://10.0.2.2:8000`. Detalle en `docs/API_CONTRACT.md`.
 - **Modo demo**: datos de ejemplo de la residencia (TecNM cap. 12) sin backend ni API key, para probar las pantallas.
-- Pantallas: Documentos (subir PDF o pegar texto; reintentar los que fallaron y borrar, con los endpoints de `feature/api-fixes`), Procesamiento, Grafo (toca un nodo o una flecha), Detalle con aceptar/rechazar y Preguntas con referencias.
+- Pantallas (barra inferior: Documentos, Grafo, Preguntas, Ajustes): Documentos (subir PDF o pegar texto; buscar, ordenar, reintentar, borrar con «Deshacer»; el estado y el error de cada documento se ven en su tarjeta), Procesamiento (etapas y reintento), Grafo (toca un nodo o una flecha para ver su resumen; filtros por tipo, estado y confianza; búsqueda; «Ver impacto»), Detalle con evidencia y aceptar/rechazar, Revisar propuestas (en lote, con deshacer) y Preguntas (historial guardado en el celular, citas tocables).
 
 ## Tests y calidad
 

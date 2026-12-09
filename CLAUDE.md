@@ -53,6 +53,10 @@ python scripts/ingest_corpus.py         # ingesta data/raw/ a SQLite y escribe r
 python scripts/build_dataset.py build   # datasets/*.jsonl, CSV de revisión y reports/dataset_report.md (también: synthetic, flash-test)
 python scripts/build_dataset.py review-train        # día 8: data/review/train_review.md (150 oraciones de train a etiquetar a mano, a ciegas)
 python scripts/build_dataset.py apply-train-review  # lee el .md -> data/labels/audit_day8.jsonl + reports/day8/train_review.md
+python scripts/build_dataset.py review-train-c      # día 8, ronda C: data/review/train_review_c.md (~450 oraciones a etiquetar a mano, a ciegas)
+python scripts/build_dataset.py apply-train-review-c  # lee el .md (admite respuestas parciales) -> data/labels/audit_day8c.jsonl + reports/day8/train_review_c.md
+python scripts/build_dataset.py review-train-d      # ronda D (~600 oraciones, lo mejor de cada grupo primero; se puede contestar por partes)
+python scripts/build_dataset.py apply-train-review-d  # -> data/labels/audit_day8d.jsonl + reports/day8/train_review_d.md
 python scripts/claude_label.py SET show|save|status   # etiquetado por lotes de Claude (SET: real, mined, synthetic, validation)
 python scripts/review_cli.py            # etiquetado humano a ciegas de la prueba en la terminal (reanudable)
 python scripts/build_embeddings.py      # e5: oraciones a storage/embeddings y fragmentos a ChromaDB
@@ -71,7 +75,7 @@ Android (desde `android/Sinapsia/`, con `$env:JAVA_HOME = "C:\Program Files\Andr
 .\gradlew assembleDebug                 # APK en app/build/outputs/apk/debug/
 .\gradlew testDebugUnitTest             # pruebas unitarias
 ```
-Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC. En Ajustes hay un modo demo sin backend.
+Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC (misma Wi-Fi) o `192.168.137.1` si la PC comparte internet con el punto de acceso de Windows; `backend/scripts/serve.ps1` arranca la API para la red y muestra las URLs. En Ajustes hay un modo demo sin backend.
 
 ## Configuración y secretos
 - `backend/.env` (copiar de `.env.example`): `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODEL_LABEL`, `GEMINI_MODEL_GENERATE`, `GEMINI_RPM`, rutas.
@@ -103,4 +107,4 @@ Emulador Android → `http://10.0.2.2:8000`; celular → IP local de la PC. En A
 6. Marca en `ROADMAP.md` lo terminado al cerrar cada día.
 
 ## Estado
-Día 8 (cierre) hecho; ver `docs/ROADMAP.md` y `backend/reports/FINAL_REPORT.md`. Clasificador v2 (`classifier_v2.pt`, e5-large, ensamble de 3 semillas, umbral 0.80) con F1 macro 0.548 en dominio y 0.512 fuera de dominio contra la revisión humana a ciegas; las metas de §12 siguen sin cumplirse, y Claude (0.664 / 0.824) y Gemini Flash (0.666 / 0.740) sacan más en la misma prueba. Las rondas del día 8 (palancas técnicas y 150 etiquetas del dueño) no pasaron el criterio de +0.02: no hay v3. Motor: `INVOLVES` restringida, confianza desde la evidencia y paso de condiciones (DECISIONS §7); el cap. 12 con Lite sigue en 83 % `INVOLVES`. La app se recorrió completa en el emulador contra el backend real. Pendientes: celular real, extracción con Flash completo (sin cuota el 8 dic.), partir fragmentos de más de 512 tokens, aprobación de la API y etiqueta `v1.0` (decide el dueño).
+Día 8 (cierre) hecho; ver `docs/ROADMAP.md` y `backend/reports/FINAL_REPORT.md`. Clasificador v2 (`classifier_v2.pt`, e5-large, ensamble de 3 semillas, umbral 0.80) con F1 macro 0.548 en dominio y 0.512 fuera de dominio contra la revisión humana a ciegas; las metas de §12 siguen sin cumplirse, y Claude (0.664 / 0.824) y Gemini Flash (0.666 / 0.740) sacan más en la misma prueba. Las rondas del día 8 (palancas técnicas y 150 etiquetas del dueño) no pasaron el criterio de +0.02: no hay v3. Motor: `INVOLVES` restringida, confianza desde la evidencia y paso de condiciones (DECISIONS §7); el cap. 12 con Lite sigue en 83 % `INVOLVES`. La app se recorrió completa en el emulador contra el backend real. La app autónoma sin backend (8 dic.) se descartó el mismo día: el backend en la PC es el único modo de procesamiento (DECISIONS §11). Pendientes: celular real, extracción con Flash completo (sin cuota el 8 dic.), partir fragmentos de más de 512 tokens, aprobación de la API y etiqueta `v1.0` (decide el dueño).
