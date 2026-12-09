@@ -1,0 +1,109 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Exploración de documentos y consultas con SINAPSIA",
+          "description": "SINAPSIA permite explorar un documento como una red de elementos conectados y realizar preguntas específicas sobre condiciones, reglas, excepciones o impactos.",
+          "attributes": [],
+          "quote": "SINAPSIA permite explorar un documento como una red de elementos conectados y hacer preguntas como: ¿qué condiciones deben cumplirse?, ¿qué reglas afectan a este procedimiento?, ¿qué excepciones existen? o ¿qué podría verse afectado si se modifica este paso?"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Uso en red local sin autenticación",
+          "description": "El sistema no es multiusuario ni cuenta con autenticación, utilizándose exclusivamente en una red local.",
+          "attributes": [],
+          "quote": "No es multiusuario ni tiene autenticación: se usa en una red local"
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Limpieza y segmentación de documentos",
+          "description": "El sistema lee los documentos, los limpia, segmenta y marca el ruido.",
+          "attributes": [],
+          "quote": "Limpia, segmenta y marca el ruido"
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Clasificación de oraciones y filtrado de fragmentos",
+          "description": "Se clasifican las oraciones en cinco clases mediante una red neuronal propia y se filtran los fragmentos.",
+          "attributes": [],
+          "quote": "Clasifica oraciones en 5 clases con una red neuronal propia y filtra fragmentos"
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Verificación de citas y validación de tipos",
+          "description": "Se procesa la verificación de citas, validación de tipos y fusión de nodos.",
+          "attributes": [],
+          "quote": "Verifica las citas, valida tipos y fusiona nodos"
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Procesamiento de documentos en tareas asíncronas",
+          "description": "Procesa documentos en tareas asíncronas con seguimiento de avance.",
+          "attributes": [],
+          "quote": "Procesa documentos en tareas asíncronas con avance"
+        },
+        {
+          "id": "E6",
+          "type": "PROCESS",
+          "name": "Respuesta a preguntas y cálculo de impacto",
+          "description": "Responde preguntas con referencias utilizando RAG y calcula el impacto de un cambio.",
+          "attributes": [],
+          "quote": "Responde preguntas con referencias (RAG) y calcula el impacto de un cambio"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E3",
+          "type": "PRECEDES",
+          "explanation": "La limpieza y segmentación precede a la clasificación de oraciones.",
+          "quote": "Limpia, segmenta y marca el ruido. Clasifica oraciones en 5 clases"
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Integración de trabajo mediante ramas y pull requests",
+          "description": "El trabajo se integra mediante ramas y pull requests con revisión de código y comprobaciones automáticas.",
+          "attributes": [
+            {
+              "key": "costo",
+              "value": "$0"
+            }
+          ],
+          "quote": "el trabajo se integra mediante ramas y pull requests, con revisión de código y comprobaciones automáticas (ruff y pytest) en GitHub Actions, y todo con un costo de $0."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

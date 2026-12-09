@@ -1,0 +1,22 @@
+{
+  "answer": "Los proveedores deben cumplir con diversos requisitos, entre ellos: acreditar su personalidad jurídica [doc, p. 2], tener al menos un año de antigüedad ante la SHCP mediante Constancia de Situación Fiscal [doc, p. 2], no tener adeudos de multas con la Procuraduría [doc, p. 2], haber comparecido a procedimientos conciliatorios [doc, pp. 2-3], contar con registro de contrato de adhesión voluntario [doc, pp. 2-3], copia de la constancia del SIEM [doc, p. 3], constancia de inscripción en el Registro Nacional de Turismo [doc, p. 3], adherirse al Código de Ética en materia de Comercio Electrónico o presentar uno propio con estándares mínimos [doc, p. 3], y contar con certificado vigente de seguridad \"https\" [doc, p. 3].",
+  "has_evidence": true,
+  "citations": [
+    {
+      "fragment": 2,
+      "quote": "Acreditar su personalidad jurídica; Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: Ser proveedor con al menos un año de antigüedad, inscrito ante la Secretaría de Hacienda y Crédito Público, para ello deberá exhibir la Constancia de Situación Fiscal expedida por el Servicio de Administración Tributaria; Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: No tener adeudos de pago de multas impuestas por esta Procuraduría, derivado de los procedimientos desahogados y por resolución definitiva dictada por esta Procuraduría o sentencia firme ante los órganos jurisdiccionales correspondientes;"
+    },
+    {
+      "fragment": 4,
+      "quote": "Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: Haber comparecido a los procedimientos conciliatorios a los que fue notificado, con el propósito de solucionar las desavenencias con los consumidores; Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: Contar con registro de contrato de adhesión de carácter voluntario ante la Procuraduría; Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: Copia de la constancia vigente de su inscripción en el registro del Sistema de Información Empresarial Mexicano (SIEM), de la Secretaría de Economía;"
+    },
+    {
+      "fragment": 1,
+      "quote": "Copia de la constancia vigente de su inscripción en el Registro Nacional de Turismo, en su caso; Además de contar con la solicitud de registro mencionada en el artículo anterior, el proveedor deberá cumplir con los siguientes requisitos: Haberse adherido al Código de Ética en materia de Comercio Electrónico implementado por la Procuraduría o, en su caso, presentar el código de ética que lo rige, el cual deberá cumplir estándares mínimos, similares al emitido por esta Procuraduría, y en los que se incluyan la publicidad digital y la protección a los derechos humanos de los grupos vulnerables;"
+    },
+    {
+      "fragment": 3,
+      "quote": "Contar con certificado vigente de seguridad \"https\" para el sitio web de la tienda virtual."
+    }
+  ]
+}

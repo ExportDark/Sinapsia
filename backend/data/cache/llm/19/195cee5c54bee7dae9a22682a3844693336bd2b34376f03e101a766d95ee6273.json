@@ -1,0 +1,133 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de uso de la plataforma involucra a la plataforma SINAPSIA.",
+      "quote_a": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable.",
+      "quote_b": "Usar SINAPSIA como apoyo para entender un documento y consultar siempre el texto original citado antes de tomar decisiones."
+    },
+    {
+      "pair": 2,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "A_TO_B",
+      "explanation": "La red neuronal en PyTorch se utiliza en el proceso de clasificación de oraciones.",
+      "quote_a": "La primera es aprendizaje automático supervisado: una red neuronal multicapa (MLP) propia, programada en PyTorch, clasifica cada oración en cinco clases",
+      "quote_b": "Clasifica oraciones en 5 clases con una red neuronal propia y filtra fragmentos"
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de ingesta de textos utiliza los componentes de almacenamiento en SQLite.",
+      "quote_a": "Almacenamiento SQLite (SQLAlchemy 2) y ChromaDB Separa datos estructurados de vectores; ambos funcionan sin servidor",
+      "quote_b": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite."
+    },
+    {
+      "pair": 4,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "El envío de fragmentos a un servicio externo ocurre dentro del flujo de respuesta a una pregunta en la API.",
+      "quote_a": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+      "quote_b": "Para responder una pregunta se genera su embedding, se recuperan los cinco fragmentos más cercanos en ChromaDB y, como contexto, los nodos vinculados y sus vecinos a un salto; Gemini responde solo con ese contexto"
+    },
+    {
+      "pair": 5,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre características técnicas distintas del sistema (pruebas automáticas vs autenticación de la API) sin establecer una relación directa."
+    },
+    {
+      "pair": 6,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La revisión y aceptación forma parte del proceso general de verificación y control de relaciones extraídas.",
+      "quote_a": "Revisar y aceptar o rechazar las relaciones propuestas antes de apoyarse en ellas: todo lo que genera la IA entra como propuesta.",
+      "quote_b": "Para que no se acepte como cierto lo que no lo er, cada relación guarda su cita, documento y página, se verifica contra el texto original y entra como PROPOSED hasta que una persona la acepte o la rechace desde la aplicación."
+    },
+    {
+      "pair": 7,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El procesamiento de documentos en tareas asíncronas es realizado por la plataforma SINAPSIA.",
+      "quote_a": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable.",
+      "quote_b": "Procesa documentos en tareas asíncronas con avance"
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La regla de verificación de citas limita y condiciona el proceso de extracción y validación de relaciones.",
+      "quote_a": "Para que no se acepte como cierto lo que no lo es, cada relación guarda su cita, documento y página, se verifica contra el texto original y entra como PROPOSED hasta que una persona la acepte o la rechace desde la aplicación.",
+      "quote_b": "En la extracción, la verificación de citas cumplió su función: 15.6 % de las relaciones propuestas se descartó porque la cita no existía en el texto"
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "La limpieza y segmentación es un paso previo dentro del proceso más amplio de identificación y conexión de elementos.",
+      "quote_a": "Identifica las reglas, condiciones, procesos, excepciones y entidades que contiene un documento, las conecta mediante relaciones y conserva, para cada una, la evidencia textual que la respalda",
+      "quote_b": "Limpia, segmenta y marca el ruido"
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La aplicación Android descrita funcionalmente se corresponde con la aplicación móvil implementada en Kotlin.",
+      "quote_a": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p.",
+      "quote_b": "Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3, Navigation, Retrofit y OkHttp; Cytoscape.js en un WebView"
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "La ejecución del backend involucra la tecnología FastAPI.",
+      "quote_a": "API FastAPI, Uvicorn y Pydantic Rápida, con documentación automática y validación de esquemas",
+      "quote_b": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+    },
+    {
+      "pair": 12,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Describen a diferentes actores involucrados en distintos contextos sin una relación directa entre ellos."
+    },
+    {
+      "pair": 13,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Ambos son tipos de usuarios o actores del sistema pero el texto no define una relación directa entre ellos."
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "TRIGGERS",
+      "direction": "A_TO_B",
+      "explanation": "El estado de tener módulos pendientes de prueba motiva la ejecución de la integración del día 7.",
+      "quote_a": "Todos los módulos están implementados; falta probar el conjunto contra el backend real y en un celular.",
+      "quote_b": "Queda pendiente el día 7 (integración): probar la aplicación contra el backend real y en un celular, revisar a mano la prueba del clasificador y cerrar el reporte final."
+    },
+    {
+      "pair": 15,
+      "related": true,
+      "type": "TRIGGERS",
+      "direction": "A_TO_B",
+      "explanation": "La condición de tener pruebas pendientes motiva la realización de las pruebas en celular y el reporte final.",
+      "quote_a": "Todos los módulos están implementados; falta probar el conjunto contra el backend real y en un celular.",
+      "quote_b": "Integración Pruebas en celular, ensayo de la demostración, reporte final Pendiente (el script del reporte final está listo) Nota."
+    }
+  ]
+}

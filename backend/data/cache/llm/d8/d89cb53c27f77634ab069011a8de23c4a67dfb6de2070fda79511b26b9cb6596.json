@@ -1,0 +1,74 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "El almacenamiento en base de datos como propuesto precede a la operación visual y de gestión en la aplicación.",
+      "quote_a": "Todo se guarda como PROPOSED en SQLite y ChromaDB.",
+      "quote_b": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas"
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La limpieza y segmentación del documento ocurre antes de responder preguntas con referencias mediante RAG.",
+      "quote_a": "Limpia, segmenta y marca el ruido",
+      "quote_b": "Responde preguntas con referencias (RAG) y calcula el impacto de un cambio"
+    },
+    {
+      "pair": 11,
+      "related": false
+    },
+    {
+      "pair": 12,
+      "related": false
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": false
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

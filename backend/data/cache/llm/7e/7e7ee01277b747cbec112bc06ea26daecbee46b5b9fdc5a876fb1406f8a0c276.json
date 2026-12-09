@@ -1,0 +1,139 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "El proceso de verificación de citas y validación de tipos forma parte del motor de verificación general.",
+      "quote_a": "Verifica las citas, valida tipos y fusiona nodos",
+      "quote_b": "El motor de conocimiento verifica que cada cita exista en el fragmento (similitud difusa de al menos 0.9), valida los tipos según la ontología, fusiona nodos del mismo tipo con nombre igual o similitud coseno de al menos 0.92 y hace una segunda pasada entre fragmentos distintos (pares con coseno de al menos 0.80, donde Gemini decide si existe relación)."
+    },
+    {
+      "pair": 2,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "El procesamiento asíncrono consultado mediante API forma parte del proceso general de procesamiento en tareas asíncronas con avance.",
+      "quote_a": "El procesamiento corre como tarea asíncrona con etapa y porcentaje de avance, y se consulta con GET /jobs/{id}.",
+      "quote_b": "Procesa documentos en tareas asíncronas con avance"
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de almacenamiento involucra a las tecnologías SQLite y ChromaDB.",
+      "quote_a": "Almacenamiento SQLite (SQLAlchemy 2) y ChromaDB Separa datos estructurados de vectores; ambos funcionan sin servidor",
+      "quote_b": "Todo se guarda como PROPOSED en SQLite y ChromaDB."
+    },
+    {
+      "pair": 4,
+      "related": true,
+      "type": "REQUIRES",
+      "direction": "A_TO_B",
+      "explanation": "El uso de SINAPSIA como apoyo documental requiere conocer las reglas de exploración y consultas que ofrece la plataforma.",
+      "quote_a": "Usar SINAPSIA como apoyo para entender un documento y consultar siempre el texto original citado antes de tomar decisiones.",
+      "quote_b": "SINAPSIA permite explorar un documento como una red de elementos conectados y hacer preguntas como: ¿qué condiciones deben cumplirse?, ¿qué reglas afectan a este procedimiento?, ¿qué excepciones existen? o ¿qué podría verse afectado si se modifica este paso?"
+    },
+    {
+      "pair": 5,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre procesamiento asíncrono pero no establecen una relación jerárquica o directa entre ellos.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 6,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Son entidades distintas que representan a actores diferentes sin una relación directa descrita.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 7,
+      "related": true,
+      "type": "EXCEPTION_TO",
+      "direction": "B_TO_A",
+      "explanation": "La ausencia de autenticación en la API actúa como una excepción sobre la condición de uso en red local.",
+      "quote_a": "No es multiusuario ni tiene autenticación: se usa en una red local",
+      "quote_b": "La API no tiene autenticación: por decisión del proyecto se usa solo en la red local de la demostración y no debe exponerse a internet, porque cualquiera con acceso podría leer, subir o borrar documentos."
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La extracción de nodos y relaciones con Gemini forma parte de la integración general de embeddings y modelo de lenguaje.",
+      "quote_a": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas.",
+      "quote_b": "Integrar los embeddings y un modelo de lenguaje (Gemini) con un motor de conocimiento que extraiga y valide nodos y relaciones con evidencia textual."
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "A_TO_B",
+      "explanation": "La extracción de nodos y relaciones con Gemini forma parte del proceso de extracción de relaciones y respuesta mediante RAG.",
+      "quote_a": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas.",
+      "quote_b": "Para extraer relaciones y responder preguntas se usa un modelo de lenguaje grande, Gemini (Gemini Team, 2023), y para que sus respuestas se apoyen en los documentos se emplea generación aumentada por recuperación (RAG), que recupera fragmentos relevantes y los entrega como contexto al modelo (Lewis et al., 2020)."
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La conversión de documentos a grafo de conocimiento es el paso previo necesario para el uso posterior de SINAPSIA como apoyo documental.",
+      "quote_a": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable.",
+      "quote_b": "Usar SINAPSIA como apoyo para entender un documento y consultar siempre el texto original citado antes de tomar decisiones."
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "La limpieza y segmentación forman parte del proceso mayor de ingesta de textos y almacenamiento.",
+      "quote_a": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite.",
+      "quote_b": "Limpia, segmenta y marca el ruido"
+    },
+    {
+      "pair": 12,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Describen distintos tipos de personas o roles en el sistema sin una interacción directa.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 13,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La conversión de documentos en un grafo explorable ocurre antes de la exploración y consulta de documentos mediante SINAPSIA.",
+      "quote_a": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable.",
+      "quote_b": "SINAPSIA permite explorar un documento como una red de elementos conectados y hacer preguntas como: ¿qué condiciones deben cumplirse?, ¿qué reglas afectan a este procedimiento?, ¿qué excepciones existen? o ¿qué podría verse afectado si se modifica este paso?"
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "La limpieza y segmentación son parte de los detalles descritos en el proceso de limpieza y división de texto.",
+      "quote_a": "Se limpia el texto (se eliminan encabezados y pies repetidos, números de página, notas de reforma y guiones de corte de línea), se divide en oraciones respetando abreviaturas, se unen los incisos de una lista con su introducción y se agrupan las oraciones en fragmentos de 800 a 1,200 caracteres.",
+      "quote_b": "Limpia, segmenta y marca el ruido"
+    },
+    {
+      "pair": 15,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "La limpieza y división de texto forma parte de la etapa integral de ingesta de textos y almacenamiento.",
+      "quote_a": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite.",
+      "quote_b": "Se limpia el texto (se eliminan encabezados y pies repetidos, números de página, notas de reforma y guiones de corte de línea), se divide en oraciones respetando abreviaturas, se unen los incisos de una lista con su introducción y se agrupan las oraciones en fragmentos de 800 a 1,200 caracteres."
+    }
+  ]
+}

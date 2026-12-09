@@ -1,0 +1,321 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Pruebas en celular y reporte final",
+          "description": "Se realizan pruebas en celular, ensayo de demostración y se elabora el reporte final.",
+          "attributes": [],
+          "quote": "Pruebas en celular, ensayo de la demostración, reporte final Pendiente (el script del reporte final está listo) Nota."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Proporcionar documento PDF o texto",
+          "description": "La persona proporciona un PDF con texto o pega texto en el sistema.",
+          "attributes": [],
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Persona usuaria",
+          "description": "Actor que proporciona el documento o texto.",
+          "attributes": [],
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Extracción de contenido con PyMuPDF",
+          "description": "El backend extrae el contenido conservando el número de página de cada fragmento.",
+          "attributes": [],
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Backend",
+          "description": "Sistema encargado de extraer el contenido.",
+          "attributes": [],
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Limpieza y división de texto",
+          "description": "Se limpia el texto, se divide en oraciones y se agrupa en fragmentos de tamaño determinado.",
+          "attributes": [
+            {
+              "key": "tamaño de fragmento",
+              "value": "800 a 1,200 caracteres"
+            }
+          ],
+          "quote": "Se limpia el texto (se eliminan encabezados y pies repetidos, números de página, notas de reforma y guiones de corte de línea), se divide en oraciones respetando abreviaturas, se unen los incisos de una lista con su introducción y se agrupan las oraciones en fragmentos de 800 a 1,200 caracteres."
+        },
+        {
+          "id": "E6",
+          "type": "PROCESS",
+          "name": "Filtro por fragmento",
+          "description": "Un filtro omite fragmentos con ruido u oraciones OTHER con alta probabilidad.",
+          "attributes": [
+            {
+              "key": "umbral de probabilidad",
+              "value": "0.80"
+            }
+          ],
+          "quote": "Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80; los demás se envían completos al modelo de lenguaje, con la clase predicha de cada oración como pista."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La persona proporciona el documento.",
+          "quote": "La persona proporciona un PDF con texto o pega texto."
+        },
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "El backend ejecuta la extracción.",
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "PRECEDES",
+          "explanation": "Proporcionar el documento ocurre antes de la extracción.",
+          "quote": "La persona proporciona un PDF con texto o pega texto. El backend extrae el contenido con PyMuPDF..."
+        },
+        {
+          "source": "E3",
+          "target": "E5",
+          "type": "PRECEDES",
+          "explanation": "La extracción de contenido precede al procesamiento y limpieza del texto.",
+          "quote": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento. Procesamiento. Se limpia el texto..."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Extracción de nodos y relaciones por Gemini",
+          "description": "Gemini extrae nodos y relaciones en formato JSON enviando varios fragmentos por llamada.",
+          "attributes": [],
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Modelo de lenguaje que realiza la extracción.",
+          "attributes": [],
+          "quote": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Verificación y fusión de conocimiento",
+          "description": "El motor verifica citas, valida tipos, fusiona nodos y realiza una segunda pasada entre fragmentos.",
+          "attributes": [
+            {
+              "key": "similitud difusa mínima",
+              "value": "0.9"
+            },
+            {
+              "key": "similitud coseno nodos",
+              "value": "0.92"
+            },
+            {
+              "key": "similitud coseno segunda pasada",
+              "value": "0.80"
+            }
+          ],
+          "quote": "El motor de conocimiento verifica que cada cita exista en el fragmento (similitud difusa de al menos 0.9), valida los tipos según la ontología, fusiona nodos del mismo tipo con nombre igual o similitud coseno de al menos 0.92 y hace una segunda pasada entre fragmentos distintos (pares con coseno de al menos 0.80, donde Gemini decidesi existe relación)."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Almacenamiento en SQLite y ChromaDB",
+          "description": "Todo se guarda como PROPOSED en SQLite y ChromaDB.",
+          "attributes": [],
+          "quote": "Todo se guarda como PROPOSED en SQLite y ChromaDB."
+        },
+        {
+          "id": "E5",
+          "type": "PROCESS",
+          "name": "Operación de la aplicación Android",
+          "description": "La aplicación Android dibuja el grafo, permite aceptar o rechazar relaciones y responde preguntas.",
+          "attributes": [],
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        },
+        {
+          "id": "E6",
+          "type": "ENTITY",
+          "name": "Aplicación Android",
+          "description": "Aplicación móvil que visualiza el grafo y responde preguntas.",
+          "attributes": [],
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        },
+        {
+          "id": "E7",
+          "type": "CONDITION",
+          "name": "Implementación completa de módulos pendientes de pruebas",
+          "description": "Todos los módulos están implementados y falta probar el conjunto contra el backend real y en un celular.",
+          "attributes": [],
+          "quote": "Todos los módulos están implementados; falta probar el conjunto contra el backend real y en un celular."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "Gemini ejecuta la extracción de nodos y relaciones.",
+          "quote": "Gemini extrae nodos y relaciones in JSON (se envían varios fragmentos por llamada)."
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "PRECEDES",
+          "explanation": "La extracción por Gemini ocurre antes de la verificación y fusión en el motor de conocimiento.",
+          "quote": "Gemini extrae nodos y relaciones in JSON... El motor de conocimiento verifica que cada cita exista..."
+        },
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "PRECEDES",
+          "explanation": "La verificación y fusión de conocimiento precede al almacenamiento.",
+          "quote": "...hace una segunda pasada entre fragmentos distintos... Todo se guarda como PROPOSED en SQLite y ChromaDB."
+        },
+        {
+          "source": "E5",
+          "target": "E6",
+          "type": "INVOLVES",
+          "explanation": "La aplicación Android ejecuta las acciones de dibujar el grafo y responder preguntas.",
+          "quote": "La aplicación Android dibuja el grafo, permite aceptar o rechazar cada relación y responde preguntas con referencias del tipo [documento, p."
+        }
+      ]
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "ENTITY",
+          "name": "Python 3.11 o 3.12",
+          "description": "Lenguaje del backend elegido por su ecosistema de IA.",
+          "attributes": [
+            {
+              "key": "versión",
+              "value": "3.11 o 3.12"
+            }
+          ],
+          "quote": "Lenguaje del backend Python 3.11 o 3.12 Ecosistema de IA; compatible con las versiones de PyTorch disponibles"
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "PyTorch",
+          "description": "Herramienta para la red neuronal utilizada para control total de la arquitectura.",
+          "attributes": [],
+          "quote": "Red neuronal PyTorch (Paszke et al., 2019) Control total de la arquitectura y del entrenamiento; la materia exige una red propia"
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "scikit-learn",
+          "description": "Modelo base y métricas para regresión logística y validación cruzada.",
+          "attributes": [],
+          "quote": "Modelo base y métricas scikit-learn (Pedregosa et al., 2011) Regresión logística de referencia, validación cruzada por grupos y F1"
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "sentence-transformers con multilingual-e5-small",
+          "description": "Modelo de embeddings multilingüe de 384 dimensiones ejecutable en CPU.",
+          "attributes": [
+            {
+              "key": "dimensiones",
+              "value": "384"
+            }
+          ],
+          "quote": "Embeddings sentence-transformers with multilingual-e5-small (384 dimensiones) Multilingüe (español), pequeño y ejecutable en CPU, sin costo ni dependencia externa"
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Modelo de lenguaje con plan gratuito y salida JSON estructurada.",
+          "attributes": [],
+          "quote": "Modelo de lenguaje Gemini (gemini-3.5-flash y flash-lite) with the SDK google – genai Plan gratuito y salida JSON estructurada; la interfaz LLMProvider permite cambiar de proveedor"
+        },
+        {
+          "id": "E6",
+          "type": "ENTITY",
+          "name": "FastAPI, Uvicorn y Pydantic",
+          "description": "API rápida con documentación automática y validación de esquemas.",
+          "attributes": [],
+          "quote": "API FastAPI, Uvicorn y Pydantic Rápida, con documentación automática y validación de esquemas"
+        },
+        {
+          "id": "E7",
+          "type": "ENTITY",
+          "name": "SQLite y ChromaDB",
+          "description": "Sistemas de almacenamiento que separan datos estructurados de vectores sin servidor.",
+          "attributes": [],
+          "quote": "Almacenamiento SQLite (SQLAlchemy 2) y ChromaDB Separa datos estructurados de vectores; ambos funcionan sin servidor"
+        },
+        {
+          "id": "E8",
+          "type": "ENTITY",
+          "name": "PyMuPDF, wordfreq y rapidfuzz",
+          "description": "Herramientas para extracción de texto y PDF, unión de guiones y verificación difusa.",
+          "attributes": [],
+          "quote": "Texto y PDF PyMuPDF, wordfreq y rapidfuzz Extracción con página, unión de guiones de corte de línea y verificación difusa de citas"
+        },
+        {
+          "id": "E9",
+          "type": "ENTITY",
+          "name": "pytest, ruff, pre-commit y GitHub Actions",
+          "description": "Herramientas de calidad con más de 180 pruebas automáticas del backend.",
+          "attributes": [
+            {
+              "key": "número de pruebas automáticas",
+              "value": "más de 180 pruebas del backend y 5 de la app"
+            }
+          ],
+          "quote": "Calidad pytest, ruff, pre-commit y GitHub Actions Más de 180 pruebas automáticas del backend y 5 de la app, sin red ni clave de API"
+        },
+        {
+          "id": "E10",
+          "type": "ENTITY",
+          "name": "Aplicación móvil Kotlin",
+          "description": "Aplicación nativa en Android con Jetpack Compose y Cytoscape.js.",
+          "attributes": [
+            {
+              "key": "versión mínima de Android",
+              "value": "8.0 o superior"
+            }
+          ],
+          "quote": "Aplicación móvil Kotlin 2.2, Jetpack Compose con Material 3, Navigation, Retrofit y OkHttp; Cytoscape.js en un WebView"
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

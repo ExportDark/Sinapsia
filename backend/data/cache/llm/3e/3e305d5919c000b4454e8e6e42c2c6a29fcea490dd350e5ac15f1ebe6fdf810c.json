@@ -1,0 +1,127 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Respuesta a una pregunta en la API",
+          "description": "Se genera un embedding, se recuperan fragmentos cercanos y Gemini responde utilizando el contexto.",
+          "quote": "Para responder una pregunta se genera su embedding, se recuperan los cinco fragmentos más cercanos en ChromaDB y, como contexto, los nodos vinculados y sus vecinos a un salto; Gemini responde solo con ese contexto y cada referencia se verifica contra su fragmento."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Ausencia de evidencia en el sistema",
+          "description": "Circunstancia en la que ninguna referencia se sostiene.",
+          "quote": "Si ninguna se sostiene, el sistema responde que no encontró evidencia."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Gemini",
+          "description": "Modelo de inteligencia artificial que responde utilizando el contexto recuperado.",
+          "quote": "Gemini responde solo con ese contexto y cada referencia se verifica contra su fragmento."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "ChromaDB",
+          "description": "Base de datos utilizada para recuperar los fragmentos más cercanos.",
+          "quote": "se recuperan los cinco fragmentos más cercanos en ChromaDB y, como contexto, los nodos vinculados y sus vecinos a un salto"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E2",
+          "target": "E1",
+          "type": "TRIGGERS",
+          "explanation": "La falta de evidencia hace que el sistema responda que no la encontró.",
+          "quote": "Si ninguna se sostiene, el sistema responde que no encontró evidencia."
+        },
+        {
+          "source": "E1",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "El proceso de respuesta involucra la recuperación en ChromaDB.",
+          "quote": "se recuperan los cinco fragmentos más cercanos en ChromaDB"
+        },
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "Gemini interviene respondiendo con el contexto.",
+          "quote": "Gemini responde solo con ese contexto"
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Presentación de resultados de extracción",
+          "description": "Los resultados de la extracción deben presentarse en la sección especificada.",
+          "quote": "Los resultados de la extracción se presentan en la sección 11."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Escasez de excepciones reales",
+          "description": "Las oraciones sintéticas compensan que solo existan 70 excepciones reales.",
+          "quote": "Las sintéticas compensan la escasez de excepciones (solo 70 reales)."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Requisitos de pruebas automáticas",
+          "description": "Las más de 180 pruebas automáticas del backend no necesitan red ni clave de API.",
+          "quote": "Más de 180 pruebas automáticas del backend y 5 de la aplicación, que no necesitan red ni clave de API."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Origen de las etiquetas de prueba",
+          "description": "Todas las etiquetas provienen de Claude y las cifras deben leerse con reserva ante la revisión humana pendiente.",
+          "quote": "Todas las etiquetas, incluidas las de la prueba, provienen de Claude; la revisión humana a ciegas de la prueba sigue pendiente, por lo que las cifras de la prueba deben leerse con esa reserva."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Claude",
+          "description": "Sistema proveedor de las etiquetas de entrenamiento y prueba.",
+          "quote": "Todas las etiquetas, incluidas las de la prueba, provienen de Claude"
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La regla sobre el origen de las etiquetas involucra a Claude.",
+          "quote": "Todas las etiquetas, incluidas las de la prueba, provienen de Claude"
+        }
+      ]
+    }
+  ]
+}

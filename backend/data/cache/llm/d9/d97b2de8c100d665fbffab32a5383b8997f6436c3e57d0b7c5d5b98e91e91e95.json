@@ -1,0 +1,79 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "La emisión y entrega de la relación de proyectos debe ocurrir antes de que se realice la asignación del asesor interno basada en dicha lista.",
+      "quote_a": "Asigna al asesor interno con base en la lista de proyectos internos y externos propuestos por la Academia",
+      "quote_b": "Es el responsable de emitir la relación de proyectos internos y externos propuestos por la Academia y entregarla al Departamento de Gestión Tecnológica y Vinculación"
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "REQUIRES",
+      "direction": "A_TO_B",
+      "explanation": "La condición para periodos intermedios requiere que se cumpla la regla de contar con un asesor interno con las competencias profesionales acordes.",
+      "quote_a": "quedando sujeto a que se tenga el tiempo suficiente para no afectar su desempeño y se cuente con asesor interno disponible que tenga las competencias profesionales acordes al proyecto",
+      "quote_b": "El asesor interno debe tener las competencias profesionales acordes al proyecto que se le asigne."
+    },
+    {
+      "pair": 11,
+      "related": false
+    },
+    {
+      "pair": 12,
+      "related": false
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "La entrega del reporte en formato digital debe realizarse previamente a que se lleve a cabo la asignación de la calificación de la Residencia Profesional.",
+      "quote_a": "Una vez concluido el reporte de Residencia Profesional, la asignación de la calificación alcanzada, la realiza el asesor interno y externo",
+      "quote_b": "Entrega del reporte de Residencia Profesional en formato digital al Departamento Académico."
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Baja de desempeño por modelo sin ver dominio",
+          "description": "El desempeño del modelo baja cuando no ha visto un dominio, cayendo a 0.489 en standards.",
+          "attributes": [
+            {
+              "key": "desempeño",
+              "value": "0.489"
+            }
+          ],
+          "quote": "Cuando el modelo no ha visto un dominio, su desempeño baja; en standards cae a 0.489."
+        },
+        {
+          "id": "E2",
+          "type": "CONDITION",
+          "name": "Ausencia de oraciones exception en prueba en dominio",
+          "description": "La prueba en dominio no contiene oraciones de tipo EXCEPTION.",
+          "attributes": [],
+          "quote": "La prueba en dominio no contiene oraciones EXCEPTION."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Datos sintéticos fáciles de distinguir de los reales",
+          "description": "Los datos sintéticos son fáciles de distinguir de los reales con un clasificador sencillo.",
+          "attributes": [
+            {
+              "key": "AUC",
+              "value": "0.99"
+            }
+          ],
+          "quote": "Segundo, los sintéticos son fáciles de distinguir de los reales (un clasificador sencillo los separa con AUC cercano a 0.99), aunque sin ellos la red regularizada no aprende las clases de condición y excepción (puntaje de 0.56 frente a 0.65)."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Verificación de citas en la extracción",
+          "description": "La verificación de citas cumplió su función descartando relaciones cuya cita no existía en el texto.",
+          "attributes": [
+            {
+              "key": "porcentaje_descartado",
+              "value": "15.6 %"
+            }
+          ],
+          "quote": "En la extracción, la verificación de citas cumplió su función: 15.6 % de las relaciones propuestas se descartó porque la cita no existía en el texto, lo que confirma que no conviene aceptar sin control lo que produce el modelo de lenguaje."
+        },
+        {
+          "id": "E2",
+          "type": "RULE",
+          "name": "Uso de documentos públicos",
+          "description": "Los documentos usados para entrenar y evaluar son públicos y de fuentes oficiales sin emplear datos personales.",
+          "attributes": [],
+          "quote": "Los documentos usados para entrenar y evaluar son públicos y de fuentes oficiales; no se emplearon datos personales."
+        },
+        {
+          "id": "E3",
+          "type": "EXCEPTION",
+          "name": "Ubicación segura de la clave de la API de Gemini",
+          "description": "La clave de la API de Gemini se mantiene excluida del repositorio y nunca en código o registros.",
+          "attributes": [],
+          "quote": "La clave de la API de Gemini vive solo en un archivo .env excluido del repositorio y nunca en el código, los registros ni la aplicación."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Envío de fragmentos a servicio externo",
+          "description": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+          "attributes": [],
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Envío de fragmentos a servicio externo",
+          "description": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo.",
+          "attributes": [],
+          "quote": "Al usar Gemini, el texto de los fragmentos se envía a un servicio externo."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Revisión de condiciones de tratamiento de datos",
+          "description": "Para documentos confidenciales conviene revisar condiciones de tratamiento o sustituir el proveedor.",
+          "attributes": [],
+          "quote": "Para documentos confidenciales conviene revisar las condiciones de tratamiento de datos del plan utilizado o sustituir el proveedor, algo que la interfaz LLMProvider facilita."
+        },
+        {
+          "id": "E3",
+          "type": "EXCEPTION",
+          "name": "Ausencia de autenticación en la API",
+          "description": "La API no tiene autenticación por decisión del proyecto y se usa solo en red local.",
+          "attributes": [],
+          "quote": "La API no tiene autenticación: por decisión del proyecto se usa solo en la red local de la demostración y no debe exponerse a internet, porque cualquiera con acceso podría leer, subir o borrar documentos."
+        },
+        {
+          "id": "E4",
+          "type": "PROCESS",
+          "name": "Verificación y control de relaciones extraídas",
+          "description": "Cada relación guarda su metadato y se verifica contra el texto original entrando como PROPOSED.",
+          "attributes": [],
+          "quote": "Para que no se acepte como cierto lo que no lo es, cada relación guarda su cita, documento y página, se verifica contra el texto original y entra como PROPOSED hasta que una persona la acepte o la rechace desde la aplicación."
+        },
+        {
+          "id": "E5",
+          "type": "RULE",
+          "name": "Reproducción parcial de criterio por banderas léxicas",
+          "description": "Las banderas léxicas reproducen parte del criterio de etiquetado pudiendo sobrestimar el desempeño.",
+          "attributes": [],
+          "quote": "Además, las banderas léxicas reproducen parte del criterio con que se etiquetó, por lo que la validación cruzada puede sobrestimar el desempeño."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

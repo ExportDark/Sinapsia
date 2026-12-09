@@ -1,0 +1,50 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Ingesta de textos y almacenamiento",
+          "description": "Proceso que extrae texto, limpia, segmenta y guarda documentos en SQLite.",
+          "attributes": [],
+          "quote": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Creación de tablas y motor de conocimiento",
+          "description": "Se crearon las tablas de base de datos y el motor de conocimiento con validación.",
+          "attributes": [],
+          "quote": "Se crearon las tablas de nodos, relaciones, evidencias y tareas, la tarea de extracción de Gemini con salida validada con Pydantic y el motor de conocimiento (verificación de citas con rapidfuzz, validación de tipos, fusión de nodos y segunda pasada entre fragmentos)."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Procesamiento asíncrono y consulta de avance",
+          "description": "El procesamiento corre como tarea asíncrona consultada mediante API.",
+          "attributes": [],
+          "quote": "El procesamiento corre como tarea asíncrona con etapa y porcentaje de avance, y se consulta con GET /jobs/{id}."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

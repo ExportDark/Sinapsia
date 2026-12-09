@@ -1,0 +1,79 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": false
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de ingesta involucra al backend para extraer el contenido.",
+      "quote_a": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento.",
+      "quote_b": "La ingesta extrae el texto con su página, limpia encabezados, pies y notas de reforma, segmenta en oraciones, une cada inciso con su introducción, marca el ruido sin borrarlo y guarda documentos, oraciones y fragmentos en SQLite."
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de extracción de contenido involucra la tecnología PyMuPDF.",
+      "quote_a": "Texto y PDF PyMuPDF, wordfreq y rapidfuzz Extracción con página, unión de guiones de corte de línea y verificación difusa de citas",
+      "quote_b": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento."
+    },
+    {
+      "pair": 11,
+      "related": false
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "INVOLVES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de extracción involucra al modelo de lenguaje Gemini.",
+      "quote_a": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas.",
+      "quote_b": "Para extraer relaciones y responder preguntas se usa un modelo de lenguaje grande, Gemini (Gemini Team, 2023), y para que sus respuestas se apoyen en los documentos se emplea generación aumentada por recuperación (RAG)..."
+    },
+    {
+      "pair": 13,
+      "related": false
+    },
+    {
+      "pair": 14,
+      "related": false
+    },
+    {
+      "pair": 15,
+      "related": false
+    }
+  ]
+}

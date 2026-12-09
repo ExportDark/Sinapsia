@@ -1,0 +1,230 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Conversión de documentos a grafo de conocimiento",
+          "description": "SINAPSIA convierte documentos PDF con texto o texto pegado en un grafo de conocimiento explorable.",
+          "attributes": [],
+          "quote": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Identificación y conexión de elementos documentales",
+          "description": "Identifica reglas, condiciones, procesos, excepciones y entidades, conectándolas mediante relaciones y evidencia textual.",
+          "attributes": [],
+          "quote": "Identifica las reglas, condiciones, procesos, excepciones y entidades que contiene un documento, las conecta mediante relaciones y conserva, para cada una, la evidencia textual que la respalda (cita, documento y página)."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Ejecución backend con Python y FastAPI",
+          "description": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin.",
+          "attributes": [],
+          "quote": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Plataforma SINAPSIA",
+          "description": "Plataforma inteligente que procesa documentos.",
+          "attributes": [],
+          "quote": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable."
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Red neuronal MLP en PyTorch",
+          "description": "Red neuronal multicapa propia que clasifica cada oración en cinco clases.",
+          "attributes": [],
+          "quote": "una red neuronal multicapa (MLP) propia, programada en PyTorch, clasifica cada oración en cinco clases (regla, condición, proceso, excepción y otro) a partir de representaciones vectoriales (embeddings) del modelo multilingual-e5-small."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "La plataforma SINAPSIA ejecuta la conversión de documentos.",
+          "quote": "SINAPSIA is una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable."
+        },
+        {
+          "source": "E2",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "La plataforma realiza la identificación de elementos.",
+          "quote": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable."
+        },
+        {
+          "source": "E3",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "La plataforma consta del backend indicado.",
+          "quote": "Consta de un backend en Python con FastAPI y de una aplicación Android en Kotlin que muestra el grafo y permite hacer preguntas."
+        }
+      ]
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Extracción de nodos y relaciones con Gemini",
+          "description": "Un modelo de lenguaje grande extrae nodos y relaciones y responde preguntas con salidas JSON validadas.",
+          "attributes": [],
+          "quote": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Integración del día 7",
+          "description": "Prueba de la aplicación contra el backend real y en un celular, revisión del clasificador y cierre del reporte.",
+          "attributes": [
+            {
+              "key": "plazo",
+              "value": "día 7"
+            }
+          ],
+          "quote": "Queda pendiente el día 7 (integración): probar la aplicación contra el backend real y en un celular, revisar a mano la prueba del clasificador y cerrar el reporte final."
+        },
+        {
+          "id": "E3",
+          "type": "ENTITY",
+          "name": "Modelo de lenguaje Gemini",
+          "description": "Modelo de lenguaje grande utilizado para la extracción.",
+          "attributes": [],
+          "quote": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E3",
+          "type": "INVOLVES",
+          "explanation": "El modelo Gemini ejecuta la extracción de nodos y relaciones.",
+          "quote": "La tercera es un modelo de lenguaje grande (Gemini), que extrae nodos y relaciones y responde preguntas con salidas JSON validadas."
+        }
+      ]
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "CONDITION",
+          "name": "Consulta de requisitos y excepciones",
+          "description": "Necesidad de leer decenas de páginas para saber requisitos, responsables o excepciones.",
+          "attributes": [],
+          "quote": "Para saber qué requisitos se necesitan, quién interviene o qué excepciones existen, una persona debe leer decenas de páginas y reconstruir por sí misma cómo se relacionan los elementos."
+        },
+        {
+          "id": "E2",
+          "type": "ENTITY",
+          "name": "Persona consultora",
+          "description": "Persona que debe leer decenas de páginas para reconstruir la información.",
+          "attributes": [],
+          "quote": "Para saber qué requisitos se necesitan, quién interviene o qué excepciones existen, una persona debe leer decenas de páginas y reconstruir por sí misma cómo se relacionan los elementos."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E2",
+          "type": "INVOLVES",
+          "explanation": "La persona realiza la consulta y lectura documental.",
+          "quote": "Para saber qué requisitos se necesitan, quién interviene o qué excepciones existen, una persona debe leer decenas de páginas y reconstruir por sí misma cómo se relacionan los elementos."
+        }
+      ]
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Interpretación de reglamentos por estudiantes y personal académico",
+          "description": "Estudiantes y personal académico deben interpretar reglamentos y lineamientos.",
+          "attributes": [],
+          "quote": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos (por ejemplo, los del TecNM y de la UNAM)."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Seguimiento de manuales por personal administrativo",
+          "description": "Personal administrativo sigue manuales de procedimientos.",
+          "attributes": [],
+          "quote": "Personal administrativo, que sigue manuales de procedimientos (Secretaría de Economía, INEGI, FONACOT)."
+        },
+        {
+          "id": "E3",
+          "type": "RULE",
+          "name": "Descarte de ruido en oraciones extraídas",
+          "description": "Obligación de descartar el porcentaje de ruido antes de analizar el contenido.",
+          "attributes": [
+            {
+              "key": "porcentaje",
+              "value": "27.9 %"
+            }
+          ],
+          "quote": "Además, 27.9 % de las oraciones extraídas resultó ser ruido (encabezados, numeración, restos de tablas y formularios) que hay que descartar antes de analizar el contenido."
+        },
+        {
+          "id": "E4",
+          "type": "ENTITY",
+          "name": "Estudiantes y personal académico",
+          "description": "Actores que interpretan reglamentos.",
+          "attributes": [],
+          "quote": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos (por ejemplo, los del TecNM y de la UNAM)."
+        },
+        {
+          "id": "E5",
+          "type": "ENTITY",
+          "name": "Personal administrativo",
+          "description": "Actor que sigue manuales de procedimientos.",
+          "attributes": [],
+          "quote": "Personal administrativo, que sigue manuales de procedimientos (Secretaría de Economía, INEGI, FONACOT)."
+        }
+      ],
+      "relations": [
+        {
+          "source": "E1",
+          "target": "E4",
+          "type": "INVOLVES",
+          "explanation": "Estudiantes y personal académico ejecutan la interpretación de reglamentos.",
+          "quote": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos (por ejemplo, los del TecNM y de la UNAM)."
+        },
+        {
+          "source": "E2",
+          "target": "E5",
+          "type": "INVOLVES",
+          "explanation": "El personal administrativo sigue los manuales de procedimientos.",
+          "quote": "Personal administrativo, que sigue manuales de procedimientos (Secretaría de Economía, INEGI, FONACOT)."
+        }
+      ]
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Descarte de ruido en oraciones",
+          "description": "Descarte de oraciones de ruido antes de analizar el contenido.",
+          "attributes": [
+            {
+              "key": "porcentaje",
+              "value": "27.9 %"
+            }
+          ],
+          "quote": "Además, 27.9 % de las oraciones extraídas resultó ser ruido (encabezados, numeración, restos de tablas y formularios) que hay que descartar antes de analizar el contenido."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "fragments": [
+    {
+      "fragment": 1,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Desarrollo de plataforma de inteligencia artificial",
+          "description": "Desarrollar una plataforma de inteligencia artificial que analice documentos y organice su información en un grafo de conocimiento.",
+          "attributes": [],
+          "quote": "Desarrollar una plataforma de inteligencia artificial que, mediante una red neuronal propia, embeddings y un modelo de lenguaje, analice documentos, identifique sus reglas, condiciones, procesos y excepciones y los organice en un grafo de conocimiento consultable con evidencia textual."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Construcción de pipeline de ingesta",
+          "description": "Construir un pipeline de ingesta que extraiga texto de documentos PDF conservando la página, lo limpie y lo divida en oraciones y fragmentos.",
+          "attributes": [],
+          "quote": "Construir un pipeline de ingesta que extraiga el texto de documentos PDF conservando la página, lo limpie y lo divida en oraciones y fragmentos."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Elaboración de conjunto de datos etiquetado",
+          "description": "Elaborar un conjunto de datos etiquetado de oraciones en cinco clases a partir de fuentes oficiales.",
+          "attributes": [],
+          "quote": "Elaborar un conjunto de datos etiquetado de oraciones en cinco clases a partir de fuentes oficiales de cinco dominios, con una prueba separada dentro y fuera de dominio."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 2,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Diseño, entrenamiento y evaluación de red neuronal",
+          "description": "Diseñar, entrenar y evaluar una red neuronal propia en PyTorch que clasifique oraciones.",
+          "attributes": [],
+          "quote": "Diseñar, entrenar y evaluar una red neuronal propia en PyTorch que clasifique oraciones, comparándola con un modelo base de regresión logística mediante métricas sin fuga de datos."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Integración de embeddings y modelo de lenguaje",
+          "description": "Integrar los embeddings y Gemini con un motor de conocimiento que extraiga y valide nodos y relaciones.",
+          "attributes": [],
+          "quote": "Integrar los embeddings y un modelo de lenguaje (Gemini) con un motor de conocimiento que extraiga y valide nodos y relaciones con evidencia textual."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Exposición del conocimiento mediante API y aplicación Android",
+          "description": "Exponer el conocimiento mediante una API y una aplicación Android con grafo interactivo.",
+          "attributes": [],
+          "quote": "Exponer el conocimiento mediante una API y una aplicación Android con grafo interactivo y preguntas con referencias."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 3,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Aplicación de aprendizaje automático",
+          "description": "El aprendizaje automático agrupa métodos que mejoran el desempeño a partir de datos mediante aprendizaje supervisado.",
+          "attributes": [],
+          "quote": "Dentro de ella, el aprendizaje automático agrupa los métodos que mejoran su desempeño a partir de datos; en el aprendizaje supervisado, el modelo aprende de ejemplos con su respuesta correcta (etiqueta) para predecir la etiqueta de ejemplos nuevos."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 4,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "PROCESS",
+          "name": "Extracción de relaciones y respuesta de preguntas con RAG",
+          "description": "Uso de Gemini y generación aumentada por recuperación para extraer relaciones y responder preguntas.",
+          "attributes": [],
+          "quote": "Para extraer relaciones y responder preguntas se usa un modelo de lenguaje grande, Gemini (Gemini Team, 2023), y para que sus respuestas se apoyen en los documentos se emplea generación aumentada por recuperación (RAG), que recupera fragmentos relevantes y los entrega como contexto al modelo (Lewis et al., 2020)."
+        }
+      ],
+      "relations": []
+    },
+    {
+      "fragment": 5,
+      "elements": [
+        {
+          "id": "E1",
+          "type": "RULE",
+          "name": "Propuestas generadas por IA",
+          "description": "Todo lo generado por la inteligencia artificial entra como propuesta y puede aceptarse o rechazarse.",
+          "attributes": [],
+          "quote": "Todo lo que genera la IA entra como propuesta y puede aceptarse o rechazarse; la similitud entre fragmentos nunca crea una relación por sí sola."
+        },
+        {
+          "id": "E2",
+          "type": "PROCESS",
+          "name": "Armado de pliegues para validación cruzada",
+          "description": "Los pliegues se arman por grupos para que oraciones casi idénticas no queden en entrenamiento y prueba simultáneamente.",
+          "attributes": [],
+          "quote": "Los pliegues se arman por grupos (ventanas de oraciones, listas y casi duplicados) para que oraciones casi idénticas no queden en entrenamiento y prueba a la vez; además se entrena sin un dominio completo y se evalúa en él para medir la generalización."
+        },
+        {
+          "id": "E3",
+          "type": "PROCESS",
+          "name": "Destilación de etiquetas y datos sintéticos",
+          "description": "Un modelo maestro etiqueta los datos y otro modelo genera oraciones sintéticas para clases escasas.",
+          "attributes": [],
+          "quote": "Un modelo “maestro” etiqueta los datos con una guía de criterios, y otro modelo genera oraciones sintéticas para clases escasas (como las excepciones), que luego se filtran por consistencia."
+        }
+      ],
+      "relations": []
+    }
+  ]
+}

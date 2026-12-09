@@ -1,0 +1,94 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "Proporcionar el documento es el paso previo a realizar el filtrado por fragmento.",
+      "quote_a": "Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80",
+      "quote_b": "La persona proporciona un PDF con texto o pega texto."
+    },
+    {
+      "pair": 2,
+      "related": false
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La extracción de contenido ocurre antes de que se aplique el filtro por fragmento.",
+      "quote_a": "El backend extrae el contenido con PyMuPDF conservando el número de página de cada fragmento.",
+      "quote_b": "Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER con probabilidad mayor o igual a 0.80"
+    },
+    {
+      "pair": 4,
+      "related": false
+    },
+    {
+      "pair": 5,
+      "related": false
+    },
+    {
+      "pair": 6,
+      "related": false
+    },
+    {
+      "pair": 7,
+      "related": false
+    },
+    {
+      "pair": 8,
+      "related": false
+    },
+    {
+      "pair": 9,
+      "related": false
+    },
+    {
+      "pair": 10,
+      "related": false
+    },
+    {
+      "pair": 11,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "La extracción de nodos y relaciones con Gemini ocurre antes de que los resultados sean almacenados.",
+      "quote_a": "Todo se guarda como PROPOSED en SQLite y ChromaDB.",
+      "quote_b": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada)."
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La extracción inicial por Gemini precede a la verificación y fusión de conocimiento.",
+      "quote_a": "Gemini extrae nodos y relaciones en JSON (se envían varios fragmentos por llamada).",
+      "quote_b": "El motor de conocimiento verifica que cada cita exista en el fragmento"
+    },
+    {
+      "pair": 13,
+      "related": true,
+      "type": "PART_OF",
+      "direction": "B_TO_A",
+      "explanation": "La identificación de elementos documentales forma parte del proceso de conversión de documentos a grafo de conocimiento.",
+      "quote_a": "SINAPSIA es una plataforma inteligente que convierte documentos (PDF con texto o texto pegado) en un grafo de conocimiento explorable.",
+      "quote_b": "Identifica las reglas, condiciones, procesos, excepciones y entidades que contiene un documento"
+    },
+    {
+      "pair": 14,
+      "related": false
+    },
+    {
+      "pair": 15,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "La verificación y fusión de conocimiento ocurre antes de que todo se guarde como PROPOSED.",
+      "quote_a": "Todo se guarda como PROPOSED en SQLite y ChromaDB.",
+      "quote_b": "El motor de conocimiento verifica que cada cita exista en el fragmento"
+    }
+  ]
+}

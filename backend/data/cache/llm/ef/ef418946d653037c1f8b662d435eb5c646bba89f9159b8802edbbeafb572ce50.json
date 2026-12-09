@@ -1,0 +1,139 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "El cierre de detalles técnicos precede cronológicamente al cierre de la integración del sistema.",
+      "quote_a": "Cerrar detalles técnicos: congelar la API como versión 1, dividir los 13 fragmentos de más de 512 tokens y revisar el desbalance de los pliegues.",
+      "quote_b": "Cerrar la integración: probar la aplicación contra el backend real y en un celular, correr las ocho preguntas de prueba del RAG..."
+    },
+    {
+      "pair": 2,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre la revisión de relaciones de la IA pero no establecen una secuencia operativa directa entre ellas.",
+      "quote_a": "Revisar y aceptar o rechazar las relaciones propuestas antes de apoyarse en ellas",
+      "quote_b": "Extracción: revisar por qué casi todas las relaciones son INVOLVES, calibrar la confianza..."
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La limpieza y segmentación de documentos ocurre antes del procesamiento en tareas asíncronas.",
+      "quote_a": "Limpia, segmenta y marca el ruido",
+      "quote_b": "Procesa documentos en tareas asíncronas con avance"
+    },
+    {
+      "pair": 4,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "La limpieza y división del texto precede al filtrado por fragmento.",
+      "quote_a": "Un filtro por fragmento omite los que contienen únicamente ruido u oraciones OTHER",
+      "quote_b": "Se limpia el texto (se eliminan encabezados y pies repetidos, números de página...)"
+    },
+    {
+      "pair": 5,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "El procesamiento de documentos en tareas asíncronas precede a la verificación de citas y validación de tipos.",
+      "quote_a": "Procesa documentos en tareas asíncronas con avance",
+      "quote_b": "Verifica las citas, valida tipos y fusiona nodos"
+    },
+    {
+      "pair": 6,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "B_TO_A",
+      "explanation": "Proporcionar el documento PDF o texto ocurre antes de su limpieza y división.",
+      "quote_a": "Se limpia el texto (se eliminan encabezados y pies repetidos, números de página...)",
+      "quote_b": "La persona proporciona un PDF con texto o pega texto."
+    },
+    {
+      "pair": 7,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Son aspectos independientes sobre el tratamiento confidencial y la verificación de relaciones sin una relación directa.",
+      "quote_a": "Para documentos confidenciales conviene revisar las condiciones de tratamiento de datos",
+      "quote_b": "cada relación guarda su cita, documento y página, se verifica contra el texto original"
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "El cierre de detalles técnicos va antes de la validación de la prueba con personas.",
+      "quote_a": "Cerrar detalles técnicos: congelar la API como versión 1...",
+      "quote_b": "Validar la prueba con personas: etiquetar a ciegas las 180 oraciones..."
+    },
+    {
+      "pair": 9,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "El cierre de integración del sistema precede a la validación completa de la prueba con personas.",
+      "quote_a": "Cerrar la integración: probar la aplicación contra el backend real...",
+      "quote_b": "Validar la prueba con personas: etiquetar a ciegas las 180 oraciones..."
+    },
+    {
+      "pair": 10,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La limpieza y segmentación de documentos precede directamente a la verificación de citas y validación de tipos.",
+      "quote_a": "Limpia, segmenta y marca el ruido",
+      "quote_b": "Verifica las citas, valida tipos y fusiona nodos"
+    },
+    {
+      "pair": 11,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Describen a diferentes actores y normativas sin una relación directa entre ellos.",
+      "quote_a": "Personal administrativo, que sigue manuales de procedimientos",
+      "quote_b": "Estudiantes y personal académico, que deben interpretar reglamentos y lineamientos"
+    },
+    {
+      "pair": 12,
+      "related": true,
+      "type": "TRIGGERS",
+      "direction": "A_TO_B",
+      "explanation": "La condición de la clave de API influye directamente en cómo se procesan las tareas en la API.",
+      "quote_a": "la prueba con ocho preguntas depende de la clave de API.",
+      "quote_b": "La API aún no se congela como versión 1 y las tareas se procesan de una en una"
+    },
+    {
+      "pair": 13,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La implementación completa de módulos precede al almacenamiento de los resultados en SQLite y ChromaDB.",
+      "quote_a": "Todos los módulos están implementados; falta probar el conjunto contra el backend real",
+      "quote_b": "Todo se guarda como PROPOSED en SQLite y ChromaDB."
+    },
+    {
+      "pair": 14,
+      "related": true,
+      "type": "PRECEDES",
+      "direction": "A_TO_B",
+      "explanation": "La creación de tablas y el motor de conocimiento precede al funcionamiento del procesamiento asíncrono y consulta.",
+      "quote_a": "Se crearon las tablas de nodos, relaciones, evidencias y tareas... y el motor de conocimiento",
+      "quote_b": "El procesamiento corre como tarea asíncrona con etapa y porcentaje de avance"
+    },
+    {
+      "pair": 15,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Son objetivos generales del proyecto descriptivos y separados sin una relación de dependencia operativa directa.",
+      "quote_a": "Desarrollar una plataforma de inteligencia artificial que analice documentos",
+      "quote_b": "Elaborar un conjunto de datos etiquetado de oraciones en cinco clases"
+    }
+  ]
+}

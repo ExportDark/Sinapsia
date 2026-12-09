@@ -1,0 +1,76 @@
+{
+  "pairs": [
+    {
+      "pair": 1,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Los elementos tratan sobre el proceso de residencias pero no se establece una relación directa entre los créditos aprobados y la administración de expedientes.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 2,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "La regla de propuesta de proyecto por parte del estudiante trabajador está condicionada por los factores de tiempo y disponibilidad de asesor.",
+      "quote_a": "quedando sujeto a que se tenga el tiempo suficiente para no afectar su desempeño y se cuente con asesor interno disponible que tenga las competencias profesionales acordes al proyecto",
+      "quote_b": "En el caso de que el estudiante sea trabajador de alguna empresa, organismo o dependencia puede proponer su propio proyecto de Residencia Profesional"
+    },
+    {
+      "pair": 3,
+      "related": true,
+      "type": "REQUIRES",
+      "direction": "B_TO_A",
+      "explanation": "El proceso de elaboración del expediente requiere que se verifique el cumplimiento previo de los requisitos por parte del candidato.",
+      "quote_a": "Debe verificar que el candidato para realizar la Residencia Profesional cumpla con los siguientes requisitos:",
+      "quote_b": "Es responsable de elaborar el expediente por cada proyecto propuesto por la Academia y avalado por el (la) Jefe(a) de Departamento Académico"
+    },
+    {
+      "pair": 4,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Son apartados normativos distintos sin relación directa causal o de dependencia entre la integración de un expediente específico y el análisis de situaciones no previstas.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 5,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Tratan sobre aspectos de la gestión de residencias pero no existe una conexión directa descrita entre las condiciones de los periodos intermedios y la regla general de asignación.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 6,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Ambos pertenecen al ciclo del estudiante pero corresponden a etapas distintas y distantes sin una vinculación directa en el texto.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 7,
+      "related": false,
+      "type": null,
+      "direction": "A_TO_B",
+      "explanation": "Las circunstancias de cancelación de un proyecto y el plazo de entrega del reporte final son normativas independientes en este contexto.",
+      "quote_a": "",
+      "quote_b": ""
+    },
+    {
+      "pair": 8,
+      "related": true,
+      "type": "CONSTRAINS",
+      "direction": "B_TO_A",
+      "explanation": "Las condiciones de tiempo y asesoría limitan o condicionan la viabilidad de la propuesta y asignación de proyectos presentados por los estudiantes.",
+      "quote_a": "quedando sujeto a que se tenga el tiempo suficiente para no afectar su desempeño y se cuente con asesor interno disponible que tenga las competencias profesionales acordes al proyecto",
+      "quote_b": "Si existe una propuesta de un proyecto por parte del estudiante al (a la) coordinador(a) de carrera, debe ser avalado por la Academia y autorizado por el (la) Jefe(a) del Departamento Académico."
+    }
+  ]
+}
