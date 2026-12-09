@@ -15,6 +15,15 @@ interface SinapsiaRepository {
     suspend fun impact(nodeId: String, depth: Int, direction: String): ImpactOut
     suspend fun relation(id: String): RelationOut
     suspend fun setRelationStatus(id: String, status: String): RelationOut
+
+    /**
+     * Sets the status of the relations [ids] of a document that are in [fromStatus]; returns how many changed.
+     * The backend does it in one call; this default (the demo) goes one by one.
+     */
+    suspend fun reviewRelations(documentId: String, ids: List<String>, status: String, fromStatus: String): Int {
+        ids.forEach { setRelationStatus(it, status) }
+        return ids.size
+    }
     suspend fun ask(question: String, documentId: String?): AskOut
 }
 

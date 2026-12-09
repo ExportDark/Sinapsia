@@ -26,6 +26,16 @@ class DataTest {
     }
 
     @Test
+    fun reviewingManyRelationsChangesAllOfThem() = runTest {
+        val repo = DemoRepository(latencyMs = 0)
+        val ids = repo.graph(null).elements.edges.map { it.data.id }.take(2)
+        assertEquals(2, repo.reviewRelations("any", ids, "ACCEPTED", "PROPOSED"))
+        ids.forEach { assertEquals("ACCEPTED", repo.relation(it).status) }
+        assertEquals(2, repo.reviewRelations("any", ids, "PROPOSED", "ACCEPTED"))
+        ids.forEach { assertEquals("PROPOSED", repo.relation(it).status) }
+    }
+
+    @Test
     fun fastApiDetailIsReadAsTheMessage() {
         assertEquals("El PDF pasa de 20 MB", parseDetail("""{"detail": "El PDF pasa de 20 MB"}"""))
         assertEquals("Field required", parseDetail("""{"detail": [{"msg": "Field required", "loc": ["body"]}]}"""))

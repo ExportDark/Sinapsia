@@ -116,6 +116,10 @@ data class RelationOut(
 
 data class StatusIn(val status: String)
 
+data class ReviewIn(val status: String, val from_status: String, val relation_ids: List<String>)
+
+data class ReviewOut(val updated: Int)
+
 data class AskIn(val question: String, val document_id: String?)
 
 data class ReferenceOut(

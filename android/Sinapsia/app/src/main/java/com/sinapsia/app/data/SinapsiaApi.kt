@@ -52,6 +52,9 @@ interface SinapsiaApi {
     @PATCH("relations/{id}")
     suspend fun setRelationStatus(@Path("id") id: String, @Body body: StatusIn): RelationOut
 
+    @POST("documents/{id}/relations/review")
+    suspend fun reviewRelations(@Path("id") id: String, @Body body: ReviewIn): ReviewOut
+
     @POST("ask")
     suspend fun ask(@Body body: AskIn): AskOut
 }

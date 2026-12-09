@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -79,6 +83,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.Lifecycle
@@ -247,6 +252,7 @@ private fun GraphBody(
     onRelation: (String) -> Unit,
     focusNodeId: String?,
 ) {
+    val compact = LocalConfiguration.current.screenHeightDp < 480
     val scope = rememberCoroutineScope()
     val cacheKey = documentId ?: "all"
     val graph = data.graph
@@ -342,7 +348,8 @@ private fun GraphBody(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        Stats(data, statsOpen) { statsOpen = !statsOpen }
+        // on a low screen (phone on its side) the counts and the hint go away: the graph needs the height
+        if (!compact) Stats(data, statsOpen) { statsOpen = !statsOpen }
         TypeLegend(filters, onFilters)
         AnimatedVisibility(showFilters) {
             FiltersPanel(filters, onFilters, data, actorLinks, statusCounts)
@@ -432,7 +439,7 @@ private fun GraphBody(
             }
         }
         EdgeLegend()
-        Text(
+        if (!compact) Text(
             "Toca un nodo o una flecha para ver su resumen; pellizca para acercar.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
@@ -495,7 +502,7 @@ private fun NodeSheet(
                 val node = state.value
                 TypeChip(node.type)
                 Text(node.name, style = MaterialTheme.typography.titleLarge)
-                if (node.description.isNotBlank()) Text(node.description, maxLines = 5)
+                if (node.description.isNotBlank()) Text(node.description, maxLines = 5, overflow = TextOverflow.Ellipsis)
                 Text("$degree relaciones en el grafo · ${node.evidences.size} evidencia(s)", style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -580,7 +587,11 @@ private fun FiltersPanel(
     actorLinks: Int,
     statusCounts: Map<String, Int>,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // it scrolls inside a limited height: with many documents (or in landscape) it must not push the graph off the screen
+    Column(
+        Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text("Relaciones por estado", style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("PROPOSED", "ACCEPTED", "REJECTED").forEach { status ->
@@ -611,7 +622,7 @@ private fun FiltersPanel(
                     FilterChip(
                         selected = doc.id !in filters.hiddenDocs,
                         onClick = { onFilters(filters.copy(hiddenDocs = if (doc.id in filters.hiddenDocs) filters.hiddenDocs - doc.id else filters.hiddenDocs + doc.id)) },
-                        label = { Text(doc.title, maxLines = 1) },
+                        label = { Text(doc.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp)) },
                     )
                 }
             }

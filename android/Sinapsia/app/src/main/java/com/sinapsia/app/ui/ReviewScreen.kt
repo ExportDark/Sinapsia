@@ -76,8 +76,31 @@ fun ReviewScreen(repository: SinapsiaRepository, documentId: String?, onRelation
     var working by remember { mutableStateOf<Pair<Int, Int>?>(null) } // done, total
     var confirmHigh by remember { mutableStateOf<List<GraphEdgeData>?>(null) }
 
-    /** Sets the status of [ids] one by one (the backend has one PATCH per relation); returns the ones that worked. */
-    suspend fun apply(ids: List<String>, status: String): List<String> {
+    /**
+     * Sets the status of [ids] (they are in [from]); returns the ones that worked. With a document it is one call to the
+     * backend; across all documents the relations go one by one (a PATCH each), with progress.
+     */
+    suspend fun apply(ids: List<String>, status: String, from: String): List<String> {
+        if (documentId != null) {
+            working = 0 to ids.size
+            return try {
+                val updated = repository.reviewRelations(documentId, ids, status, from)
+                if (updated == ids.size) {
+                    statuses = statuses + ids.associateWith { status }
+                    ids
+                } else {
+                    snackbar.showSnackbar("Solo se actualizaron $updated de ${ids.size}: se recarga la lista")
+                    load.reload()
+                    emptyList()
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                snackbar.showSnackbar(userMessage(e))
+                emptyList()
+            } finally {
+                working = null
+            }
+        }
         val done = mutableListOf<String>()
         working = 0 to ids.size
         for ((i, id) in ids.withIndex()) {
@@ -97,14 +120,14 @@ fun ReviewScreen(repository: SinapsiaRepository, documentId: String?, onRelation
     fun review(ids: List<String>, status: String) {
         if (ids.isEmpty() || working != null) return
         scope.launch {
-            val done = apply(ids, status)
+            val done = apply(ids, status, "PROPOSED")
             selected = selected - done.toSet()
             if (done.isEmpty()) return@launch
             val word = if (status == "ACCEPTED") "aceptaron" else "rechazaron"
             val result = snackbar.showSnackbar(
                 "Se $word ${done.size} relaciones", actionLabel = "Deshacer", duration = SnackbarDuration.Long,
             )
-            if (result == SnackbarResult.ActionPerformed) apply(done, "PROPOSED")
+            if (result == SnackbarResult.ActionPerformed) apply(done, "PROPOSED", status)
         }
     }
 

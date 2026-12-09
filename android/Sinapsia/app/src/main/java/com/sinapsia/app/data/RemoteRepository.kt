@@ -50,6 +50,9 @@ class RemoteRepository(private val baseUrl: String) : SinapsiaRepository {
     override suspend fun impact(nodeId: String, depth: Int, direction: String) = api.impact(nodeId, depth, direction)
     override suspend fun relation(id: String) = api.relation(id)
     override suspend fun setRelationStatus(id: String, status: String) = api.setRelationStatus(id, StatusIn(status))
+    override suspend fun reviewRelations(documentId: String, ids: List<String>, status: String, fromStatus: String) =
+        api.reviewRelations(documentId, ReviewIn(status, fromStatus, ids)).updated
+
     override suspend fun ask(question: String, documentId: String?) = slowApi.ask(AskIn(question, documentId))
 }
 

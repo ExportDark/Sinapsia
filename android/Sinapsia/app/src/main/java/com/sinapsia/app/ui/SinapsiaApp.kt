@@ -13,6 +13,12 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -122,10 +128,12 @@ fun SinapsiaApp(container: AppContainer) {
     val entry by nav.currentBackStackEntryAsState()
     val currentTab = entry?.let { e -> TABS.firstOrNull { it.matches(e) } }
 
+    // wide screens (a phone on its side, a tablet): the tabs go on the left, so the content keeps its height
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            if (currentTab != null) {
+            if (currentTab != null && !wide) {
                 NavigationBar {
                     TABS.forEach { tab ->
                         NavigationBarItem(
@@ -140,10 +148,25 @@ fun SinapsiaApp(container: AppContainer) {
         },
     ) { inner ->
         val barOnly = PaddingValues(bottom = inner.calculateBottomPadding())
+        Row(Modifier.fillMaxSize()) {
+        if (currentTab != null && wide) {
+            NavigationRail {
+                Spacer(Modifier.weight(1f))
+                TABS.forEach { tab ->
+                    NavigationRailItem(
+                        selected = tab == currentTab,
+                        onClick = { if (tab != currentTab) openTab(tab) },
+                        icon = { Icon(tab.icon, contentDescription = null) },
+                        label = { Text(tab.label) },
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+            }
+        }
         NavHost(
             nav,
             startDestination = "documents",
-            modifier = Modifier.padding(barOnly).consumeWindowInsets(barOnly),
+            modifier = Modifier.weight(1f).padding(barOnly).consumeWindowInsets(barOnly),
         ) {
             composable("documents") {
                 DocumentsScreen(
@@ -254,6 +277,7 @@ fun SinapsiaApp(container: AppContainer) {
                     onBack = null,
                 )
             }
+        }
         }
     }
 }
