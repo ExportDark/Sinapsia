@@ -101,3 +101,30 @@ def test_the_day4_report_summarizes_the_document(env) -> None:
     assert "Job: `done`" in text and "| RULE | 1 |" in text and "| INVOLVES | 1 |" in text
     assert "descartadas por cita inexistente: 0 (0.0 %)" in text
     assert "—INVOLVES→ **Comité** (ENTITY)" in text and "Evidencia: p. 1: «El comité revisa»" in text
+
+
+def test_a_retry_keeps_the_human_reviews_of_relations_that_come_back(env) -> None:
+    client, factory, pipeline = env
+    doc_id = client.post("/documents/text", json={"text": TEXT}).json()["document_id"]
+    with factory() as s:
+        relation = s.scalars(select(Relation)).one()
+        old_id = relation.id
+    assert client.patch(f"/relations/{old_id}", json={"status": "ACCEPTED"}).status_code == 200
+
+    again = client.post(f"/documents/{doc_id}/retry").json()
+    assert client.get(f"/jobs/{again['job_id']}").json()["status"] == "done"
+    with factory() as s:
+        relation = s.scalars(select(Relation)).one()
+        assert relation.status == "ACCEPTED"  # the new run made the same relation: the decision survives
+        assert s.get(Document, doc_id).stats["knowledge"]["reviews_kept"] == 1
+
+
+def test_reviews_of_relations_that_do_not_come_back_are_counted_as_lost(env) -> None:
+    from app.services.pipeline import reapply_reviews
+
+    client, factory, _ = env
+    doc_id = client.post("/documents/text", json={"text": TEXT}).json()["document_id"]
+    with factory() as s:
+        kept = reapply_reviews(s, doc_id, {("otro", "RULE", "tema", "ENTITY", "INVOLVES"): "REJECTED"})
+        assert kept == {"reviews_kept": 0, "reviews_lost": 1}
+        assert s.scalars(select(Relation)).one().status == "PROPOSED"

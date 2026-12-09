@@ -67,6 +67,9 @@ class Evidence(Base):
         CheckConstraint("(node_id IS NULL) <> (relation_id IS NULL)", name="ck_evidence_one_owner"),
         Index("ix_evidences_node", "node_id"),
         Index("ix_evidences_relation", "relation_id"),
+        # covering the per-document graph: which documents support each node / relation, without touching the table
+        Index("ix_evidences_node_document", "node_id", "document_id"),
+        Index("ix_evidences_relation_document", "relation_id", "document_id"),
         Index("ix_evidences_document", "document_id"),
         Index("ix_evidences_chunk", "chunk_id"),
     )

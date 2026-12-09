@@ -1,11 +1,12 @@
 """extract_chunk with a fake provider: prompt, batching, retries of skipped fragments. No network."""
 
 import re
+from datetime import datetime
 
 import pytest
 
 from app.schemas.extraction import ExtractionResponse, NodeType, RelationType
-from app.services.ai.llm.base import LLMProvider
+from app.services.ai.llm.base import LLMError, LLMProvider, QuotaExhaustedError
 from app.services.ai.llm.extraction import (
     GUIDE,
     ChunkInput,
@@ -103,3 +104,44 @@ def test_fragments_still_missing_are_reported_not_raised() -> None:
 def test_duplicate_chunk_keys_are_rejected() -> None:
     with pytest.raises(ValueError):
         extract_batch(FakeProvider(), [_chunk("a"), _chunk("a")])
+
+
+class FailingFirstProvider(FakeProvider):
+    """Raises LLMError for any prompt with more than `limit` fragments (like an answer cut off at the output limit)."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__()
+        self.limit = limit
+
+    def generate(self, prompt, response_model):
+        if prompt.count("### FRAGMENTO") > self.limit:
+            self.prompts.append(prompt)
+            raise LLMError("respuesta inválida")
+        return super().generate(prompt, response_model)
+
+
+def test_a_batch_the_model_cannot_answer_is_asked_again_in_halves() -> None:
+    provider = FailingFirstProvider(limit=2)
+    result = extract_batch(provider, [_chunk(k) for k in "abcd"])
+    assert set(result.by_chunk) == {"a", "b", "c", "d"} and result.missing == []
+    assert result.splits == 1 and result.error is not None
+
+
+def test_one_fragment_that_never_validates_is_missing_but_the_rest_survive() -> None:
+    provider = FailingFirstProvider(limit=0)  # nothing can be answered
+    result = extract_batch(provider, [_chunk("a"), _chunk("b")])
+    assert result.by_chunk == {} and sorted(result.missing) == ["a", "b"] and result.splits >= 1
+
+
+def test_quota_errors_are_never_split() -> None:
+    class Spent(FakeProvider):
+        def generate(self, prompt, response_model):
+            raise QuotaExhaustedError(datetime.now())
+
+    with pytest.raises(QuotaExhaustedError):
+        extract_batch(Spent(), [_chunk("a"), _chunk("b")])
+
+
+def test_unknown_fragment_numbers_are_counted() -> None:
+    result = extract_batch(FakeProvider([[2, 99], []]), [_chunk("a"), _chunk("b")])
+    assert result.unknown_fragments == 1

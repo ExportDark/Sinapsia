@@ -76,7 +76,9 @@ class ChromaStore:
         index = NodeIndex()
         data = self.nodes.get(include=["embeddings", "metadatas"])
         if len(data["ids"]):
+            vectors = np.asarray(data["embeddings"], dtype=np.float32)
+            index = NodeIndex(dim=vectors.shape[1])
             index.ids = list(data["ids"])
             index.types = [m["type"] for m in data["metadatas"]]
-            index.vectors = np.asarray(data["embeddings"], dtype=np.float32)
+            index.vectors = vectors
         return index

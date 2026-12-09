@@ -255,3 +255,29 @@ def test_daily_429_stops_at_once_without_retrying(tmp_path) -> None:
     with pytest.raises(QuotaExhaustedError):
         provider.generate("p", LabelBatchResponse)
     assert client.calls == 1
+
+
+def test_daily_quota_is_detected_however_the_message_is_spelled(tmp_path) -> None:
+    for text in ("PerDayPerProjectPerModel-FreeTier exceeded", "You exceeded your DAILY quota"):
+        provider, client, _ = _provider(tmp_path, [errors.ClientError(429, {"error": {"message": text}})] * 10, rpm=600)
+        with pytest.raises(QuotaExhaustedError):
+            provider.generate("p" + text, LabelBatchResponse)
+        assert client.calls == 1
+
+
+def test_an_invalid_answer_is_asked_again_with_what_was_wrong(tmp_path) -> None:
+    seen: list[str] = []
+
+    class Spy(FakeClient):
+        def _generate(self, *, model, contents, config):
+            seen.append(contents)
+            return super()._generate(model=model, contents=contents, config=config)
+
+    provider, _, _ = _provider(tmp_path, [], rpm=600)
+    provider._client = Spy(["{not json", GOOD])
+    result = provider.generate("la pregunta", LabelBatchResponse)
+    assert result.labels and "AVISO" not in seen[0] and "AVISO" in seen[1] and seen[1].startswith("la pregunta")
+    assert provider.stats.validation_failures == 1
+    # and it is cached under the original prompt, so the next time nothing is called
+    provider._client = Spy([])
+    assert provider.generate("la pregunta", LabelBatchResponse).labels and provider.stats.cache_hits == 1

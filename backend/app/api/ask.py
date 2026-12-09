@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.documents import get_pipeline
 from app.core.database import get_session_factory
+from app.core.validation import CleanStr
 from app.models import Document
 from app.services.ai.llm.base import LLMError
 from app.services.ai.rag.answer import ask
@@ -16,7 +17,7 @@ router = APIRouter()
 
 
 class AskIn(BaseModel):
-    question: str = Field(min_length=1, max_length=1000)
+    question: CleanStr = Field(min_length=1, max_length=1000)
     document_id: str | None = None
 
 

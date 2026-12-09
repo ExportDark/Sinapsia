@@ -10,9 +10,9 @@ from app.services.pipeline import INTERRUPTED
 def test_startup_marks_unfinished_jobs_as_errors(env) -> None:
     _, factory, _ = env
     with factory() as session:
-        session.add(Document(id="d", title="Doc", source_type="text", page_count=0))
         for job_id, status in (("p", "pending"), ("r", "processing"), ("ok", "done"), ("e", "error")):
-            session.add(Job(id=job_id, document_id="d", status=status, progress=50, error=None))
+            session.add(Document(id=f"d-{job_id}", title="Doc", source_type="text", page_count=0))
+            session.add(Job(id=job_id, document_id=f"d-{job_id}", status=status, progress=50, error=None))
         session.commit()
     with TestClient(app) as client:  # the context manager runs the lifespan
         jobs = {j: client.get(f"/jobs/{j}").json() for j in ("p", "r", "ok", "e")}

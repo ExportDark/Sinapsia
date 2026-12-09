@@ -114,9 +114,12 @@ def get_graph(
         nodes = list(session.scalars(query))
         ids = {n.id for n in nodes}
         node_docs: dict[str, set[str]] = defaultdict(set)  # every document that supports each node shown
-        for node_id, doc_id in session.execute(
-            select(Evidence.node_id, Evidence.document_id).where(Evidence.node_id.in_(ids))
-        ):
+        docs_query = select(Evidence.node_id, Evidence.document_id).where(Evidence.node_id.is_not(None))
+        if document_id is not None:  # by subquery, never a list of ids: SQLite refuses more than ~32,000 parameters
+            docs_query = docs_query.where(
+                Evidence.node_id.in_(select(Evidence.node_id).where(Evidence.document_id == document_id))
+            )
+        for node_id, doc_id in session.execute(docs_query):
             node_docs[node_id].add(doc_id)
         edges = [r for r in session.scalars(relations_query) if r.source_id in ids and r.target_id in ids]
         return {
@@ -195,7 +198,7 @@ class ReviewIn(BaseModel):
     status: Literal["PROPOSED", "ACCEPTED", "REJECTED"]
     from_status: Literal["PROPOSED", "ACCEPTED", "REJECTED"] = "PROPOSED"
     min_confidence: float = Field(default=0.0, ge=0.0, le=1.0)
-    relation_ids: list[str] | None = None
+    relation_ids: list[str] | None = Field(default=None, max_length=1000)
 
 
 class ReviewOut(BaseModel):

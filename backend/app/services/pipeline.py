@@ -7,16 +7,19 @@ shows the stage and progress. Jobs run one at a time (a lock): node fusion reads
 from __future__ import annotations
 
 import logging
+import queue
 import threading
+import time
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.models import Chunk, Document, Evidence, Job, Node, Relation, Sentence
 from app.services.ai.knowledge.engine import ChunkContext, build_graph, remove_orphans
 from app.services.ai.knowledge.second_pass import run_condition_pass, run_second_pass, run_structure_pass
@@ -26,6 +29,52 @@ from app.services.ingestion.service import classify_document, ingest_pdf, ingest
 
 log = logging.getLogger(__name__)
 PROCESSING_LOCK = threading.Lock()  # one job at a time; deleting a document takes it too
+
+
+class JobQueue:
+    """One worker thread that runs the jobs in the order they arrive.
+
+    Jobs used to be FastAPI background tasks: each one waiting for `PROCESSING_LOCK` kept a thread of the pool the
+    endpoints share, so uploading a few documents in a row froze `/health` and the polling of the app. Here the
+    waiting jobs are just entries of a queue. The thread is a daemon: closing the server never waits for a job (a
+    job cut off is marked as an error at the next start, `fail_interrupted_jobs`)."""
+
+    def __init__(self) -> None:
+        self._items: queue.Queue = queue.Queue()
+        self._thread: threading.Thread | None = None
+        self._start_lock = threading.Lock()
+
+    def start(self) -> None:
+        with self._start_lock:
+            if self._thread is None or not self._thread.is_alive():
+                self._thread = threading.Thread(target=self._work, name="job-worker", daemon=True)
+                self._thread.start()
+
+    def submit(self, fn: Callable[..., None], *args) -> None:
+        self.start()  # also when the app was not started by uvicorn (scripts, tests)
+        self._items.put((fn, args))
+
+    def stop(self, timeout: float = 2.0) -> None:
+        with self._start_lock:
+            thread, self._thread = self._thread, None
+        if thread is not None:
+            self._items.put(None)
+            thread.join(timeout)
+
+    def _work(self) -> None:
+        while True:
+            item = self._items.get()
+            if item is None:
+                return
+            fn, args = item
+            try:
+                fn(*args)
+            except Exception:  # noqa: BLE001 - one job must never kill the worker (run_job already reports its own)
+                log.exception("job worker: unexpected error")
+
+
+JOBS = JobQueue()
+EMBED_STEP = 32  # chunks embedded between two progress updates
 
 # stage -> (progress at start, progress at end); see docs/ARCHITECTURE.md
 STAGES = {
@@ -94,7 +143,7 @@ class Pipeline:
         self.store.chunks.count()
         if self.settings.llm_configured:
             self.provider()
-        self.classifier  # noqa: B018 - loading it is the point
+        self.classifier.embedder.embed(["warm up"])  # its own encoder (e5-large) is the slowest thing to load
 
     def provider(self) -> LLMProvider:
         from app.services.ai.llm.gemini import GeminiProvider
@@ -127,13 +176,26 @@ def run_job(session_factory: Callable[[], Session], job_id: str, source: Source,
             else:
                 log.exception("job %s failed", job_id)
                 message = f"Error interno al procesar el documento ({type(exc).__name__})"
-            job = session.get(Job, job_id)
-            if job is not None:
-                job.status, job.error = "error", message
-                session.commit()
+            _mark_error(session_factory, job_id, message)
 
 
-INTERRUPTED = "El servidor se reinició mientras se procesaba el documento; vuelve a subirlo"
+def _mark_error(session_factory: Callable[[], Session], job_id: str, message: str) -> None:
+    """Write the error in the job row. If even that fails (the database stayed locked, the disk is full), try again
+    a few times on a fresh session: a job left as "processing" blocks retrying or deleting its document for good."""
+    for attempt in range(3):
+        try:
+            with session_factory() as session:
+                job = session.get(Job, job_id)
+                if job is not None:
+                    job.status, job.error = "error", message
+                    session.commit()
+            return
+        except Exception:  # noqa: BLE001
+            log.exception("job %s: could not save its error (attempt %d)", job_id, attempt + 1)
+            time.sleep(1.0 * (attempt + 1))
+
+
+INTERRUPTED = "El servidor se reinició mientras se procesaba el documento; usa «Procesar de nuevo»"
 
 
 def fail_interrupted_jobs(session_factory: Callable[[], Session]) -> int:
@@ -180,8 +242,12 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     _set(session, job, "segmenting")
     if not result.units:
         raise PipelineError("El documento no tiene texto seleccionable (los PDF escaneados no se procesan)")
+    max_pages = get_settings().max_pages
+    if result.page_count > max_pages:
+        raise PipelineError(f"El PDF tiene {result.page_count} páginas y el máximo es {max_pages}: súbelo por partes")
     if source.filename:
         result.filename = source.filename
+    reviews = snapshot_reviews(session, doc_id)  # a retry must not throw the owner's decisions away
     save_ingested(session, result, document_id=doc_id)
     removed = remove_orphans(session)  # nodes and relations whose only evidence was the old version
     session.commit()
@@ -190,7 +256,12 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     _set(session, job, "embedding")
     chunks, contexts, by_ordinal = _chunk_contexts(session, doc_id)
     doc = session.get(Document, doc_id)
-    vectors = pipeline.embedder.embed([c.text for c in chunks])
+    texts = [c.text for c in chunks]
+    parts = []
+    for start in range(0, len(texts), EMBED_STEP):  # by steps, so a big PDF moves the progress bar
+        parts.append(pipeline.embedder.embed(texts[start : start + EMBED_STEP]))
+        _set(session, job, "embedding", min((start + EMBED_STEP) / len(texts), 1.0) * 0.9)
+    vectors = np.vstack(parts) if parts else pipeline.embedder.embed([])
     metas = []
     for c in chunks:
         refs = [
@@ -228,11 +299,18 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     ]  # fmt: skip
     provider = pipeline.provider()
     extractions, missing, batches = {}, [], make_batches(inputs)
+    split_batches = unknown_fragments = 0
+    first_error = None
     for i, batch in enumerate(batches, start=1):
         part = extract_batch(provider, batch)
         extractions.update(part.by_chunk)
         missing.extend(part.missing)
+        split_batches += part.splits
+        unknown_fragments += part.unknown_fragments
+        first_error = first_error or part.error
         _set(session, job, "extracting_knowledge", i / len(batches))
+    if inputs and not extractions and first_error is not None:
+        raise first_error  # nothing at all was answered: that is a failure of the model, not of one batch
 
     # 6. knowledge engine and second pass
     _set(session, job, "linking")
@@ -249,6 +327,7 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     _set(session, job, "linking", 0.85)
     structure = run_structure_pass(session, provider, graph, contexts, doc_id)
     session.commit()
+    kept = reapply_reviews(session, doc_id, reviews)
 
     # 7. stats
     _set(session, job, "saving")
@@ -263,8 +342,11 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     )
     knowledge = {
         **dict(stats),
+        **kept,
         "chunks_sent": len(inputs),
         "chunks_missing": len(missing),
+        "extraction_batches_split": split_batches,
+        "extraction_unknown_fragments": unknown_fragments,
         "llm": provider.stats.as_dict(),
     }
     doc.stats = {
@@ -280,6 +362,50 @@ def process_document(session: Session, job: Job, source: Source, pipeline) -> di
     }
     session.commit()
     return doc.stats
+
+
+ReviewKey = tuple[str, str, str, str, str]
+
+
+def snapshot_reviews(session: Session, document_id: str) -> dict[ReviewKey, str]:
+    """The human decisions (ACCEPTED / REJECTED) on the relations this document supports, before it is processed
+    again. The ids of nodes and relations change on a new run, so the key is what a person would recognize: the
+    normalized name and type of both ends and the type of the relation."""
+    source, target = aliased(Node), aliased(Node)
+    rows = session.execute(
+        select(source.normalized_name, source.type, target.normalized_name, target.type, Relation.type, Relation.status)
+        .select_from(Relation)
+        .join(source, Relation.source_id == source.id)
+        .join(target, Relation.target_id == target.id)
+        .where(
+            Relation.status != "PROPOSED",
+            Relation.id.in_(select(Evidence.relation_id).where(Evidence.document_id == document_id)),
+        )
+    )
+    return {(*row[:5],): row[5] for row in rows}
+
+
+def reapply_reviews(session: Session, document_id: str, reviews: dict[ReviewKey, str]) -> dict[str, int]:
+    """Give the relations of the new graph the decision their equivalent had. Returns how many were kept and how
+    many decisions found no relation (the new run did not produce it again)."""
+    if not reviews:
+        return {"reviews_kept": 0, "reviews_lost": 0}
+    source, target = aliased(Node), aliased(Node)
+    rows = session.execute(
+        select(Relation, source.normalized_name, source.type, target.normalized_name, target.type)
+        .join(source, Relation.source_id == source.id)
+        .join(target, Relation.target_id == target.id)
+        .where(Relation.id.in_(select(Evidence.relation_id).where(Evidence.document_id == document_id)))
+    ).all()
+    seen: set[ReviewKey] = set()
+    for relation, s_name, s_type, t_name, t_type in rows:
+        key = (s_name, s_type, t_name, t_type, relation.type)
+        if key in reviews:
+            seen.add(key)
+            if relation.status == "PROPOSED":
+                relation.status = reviews[key]
+    session.commit()
+    return {"reviews_kept": len(seen), "reviews_lost": len(reviews) - len(seen)}
 
 
 def graph_counts(session: Session) -> dict:

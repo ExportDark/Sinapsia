@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .document import Base, _now
@@ -14,7 +14,18 @@ JOB_STATUSES = ("pending", "processing", "done", "error")
 
 class Job(Base):
     __tablename__ = "jobs"
-    __table_args__ = (Index("ix_jobs_document", "document_id"),)
+    __table_args__ = (
+        Index("ix_jobs_document", "document_id"),
+        Index("ix_jobs_document_created", "document_id", "created_at"),  # the latest job of each document
+        # at most one job in flight per document: the check of "still processing" and the insert of a new job are
+        # not atomic, this makes two quick retries (or a retry racing a delete) fail cleanly instead of running twice
+        Index(
+            "uq_jobs_active_document",
+            "document_id",
+            unique=True,
+            sqlite_where=text("status IN ('pending', 'processing')"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
     document_id: Mapped[str] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"))

@@ -23,8 +23,14 @@ class Settings(BaseSettings):
     gemini_model_generate: str = "gemini-3.5-flash-lite"  # synthetic sentences
     gemini_rpm: int = 10
 
-    # API: origins allowed by CORS, comma-separated ("*" = any). The Android app does not need it; a browser does.
-    cors_origins: str = "*"
+    # API: origins allowed by CORS, comma-separated ("*" = any). Empty by default: the Android app does not need it,
+    # and with "*" any web page open on the same network could call the API (a form POST needs no preflight).
+    cors_origins: str = ""
+    # Optional shared token: when set, every request but /health must carry `X-Api-Token` with this value.
+    api_token: SecretStr | None = None
+    # PDFs with more pages end the job with a clear error (thousands of pages = hours of model calls at the RPM
+    # limit, holding the one processing slot).
+    max_pages: int = 500
 
     # Reproducibility (CLAUDE.md: fixed seeds in ML).
     seed: int = 42
@@ -60,6 +66,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def api_token_value(self) -> str:
+        return self.api_token.get_secret_value().strip() if self.api_token is not None else ""
 
     @property
     def llm_configured(self) -> bool:

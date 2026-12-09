@@ -7,23 +7,28 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_session_factory
+from app.core.limits import MAX_PDF_BYTES, MAX_TEXT_BYTES
+from app.core.validation import CleanStr
 from app.models import Document, Job
 from app.services.ai.knowledge.engine import remove_orphans
-from app.services.pipeline import PROCESSING_LOCK, Pipeline, Source, run_job
+from app.services.pipeline import JOBS, PROCESSING_LOCK, JobQueue, Pipeline, Source, run_job
 
 router = APIRouter()
 
-MAX_PDF_BYTES = 20 * 1024 * 1024  # §15.10
 MULTIPART_OVERHEAD = 64 * 1024  # the form around the file in Content-Length
-MAX_TEXT_BYTES = 2 * 1024 * 1024  # §15.10 (pasted text, UTF-8)
 MAX_TITLE_CHARS = 300
+
+
+def get_job_queue() -> JobQueue:
+    return JOBS
 
 
 @lru_cache
@@ -37,8 +42,8 @@ class Accepted(BaseModel):
 
 
 class TextIn(BaseModel):
-    title: str | None = Field(default=None, max_length=MAX_TITLE_CHARS)
-    text: str = Field(min_length=1)
+    title: CleanStr | None = Field(default=None, max_length=MAX_TITLE_CHARS)
+    text: CleanStr = Field(min_length=1)
 
 
 class JobOut(BaseModel):
@@ -54,7 +59,7 @@ ACTIVE = ("pending", "processing")
 
 
 def _enqueue(
-    factory: sessionmaker[Session], tasks: BackgroundTasks, pipeline, source: Source, document_id: str,
+    factory: sessionmaker[Session], jobs: JobQueue, pipeline, source: Source, document_id: str,
     new_document: Document | None = None,
 ) -> Accepted:  # fmt: skip
     job_id = str(uuid.uuid4())
@@ -62,17 +67,21 @@ def _enqueue(
         if new_document is not None:
             session.add(new_document)
         session.add(Job(id=job_id, document_id=document_id, status="pending", progress=0))
-        session.commit()
-    tasks.add_task(run_job, factory, job_id, source, pipeline)
+        try:
+            session.commit()
+        except IntegrityError:  # another request got there first (two taps on "Reintentar") or the document is gone
+            session.rollback()
+            raise HTTPException(409, "El documento todavía se está procesando o ya no existe") from None
+    jobs.submit(run_job, factory, job_id, source, pipeline)
     return Accepted(document_id=document_id, job_id=job_id)
 
 
 def _create(
-    factory: sessionmaker[Session], tasks: BackgroundTasks, pipeline, *, title: str, source_type: str,
+    factory: sessionmaker[Session], jobs: JobQueue, pipeline, *, title: str, source_type: str,
     filename: str | None, source: Source, document_id: str,
 ) -> Accepted:  # fmt: skip
     document = Document(id=document_id, title=title, source_type=source_type, filename=filename, page_count=0)
-    return _enqueue(factory, tasks, pipeline, source, document_id, new_document=document)
+    return _enqueue(factory, jobs, pipeline, source, document_id, new_document=document)
 
 
 def corpus_pdf(settings: Settings, document: Document) -> Path | None:
@@ -103,7 +112,7 @@ def stored_source(settings: Settings, document: Document) -> Source | None:
 @router.post("/documents", status_code=202, response_model=Accepted)
 def upload_pdf(
     request: Request,
-    tasks: BackgroundTasks,
+    jobs: JobQueue = Depends(get_job_queue),
     file: UploadFile = File(...),
     title: str | None = Form(default=None, max_length=MAX_TITLE_CHARS),
     settings: Settings = Depends(get_settings),
@@ -126,7 +135,7 @@ def upload_pdf(
     name = Path(file.filename or "documento.pdf").name
     title = (title or "").strip() or Path(name).stem
     return _create(
-        factory, tasks, pipeline, title=title, source_type="pdf", filename=name,
+        factory, jobs, pipeline, title=title, source_type="pdf", filename=name,
         source=Source(title=title, pdf_path=path, filename=name), document_id=document_id,
     )  # fmt: skip
 
@@ -134,7 +143,7 @@ def upload_pdf(
 @router.post("/documents/text", status_code=202, response_model=Accepted)
 def upload_text(
     body: TextIn,
-    tasks: BackgroundTasks,
+    jobs: JobQueue = Depends(get_job_queue),
     settings: Settings = Depends(get_settings),
     factory: sessionmaker[Session] = Depends(get_session_factory),
     pipeline=Depends(get_pipeline),
@@ -149,7 +158,7 @@ def upload_text(
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body.text, encoding="utf-8")
     return _create(
-        factory, tasks, pipeline, title=title, source_type="text", filename=None,
+        factory, jobs, pipeline, title=title, source_type="text", filename=None,
         source=Source(title=title, text=body.text), document_id=document_id,
     )  # fmt: skip
 
@@ -157,7 +166,7 @@ def upload_text(
 @router.post("/documents/{document_id}/retry", status_code=202, response_model=Accepted)
 def retry_document(
     document_id: str,
-    tasks: BackgroundTasks,
+    jobs: JobQueue = Depends(get_job_queue),
     settings: Settings = Depends(get_settings),
     factory: sessionmaker[Session] = Depends(get_session_factory),
     pipeline=Depends(get_pipeline),
@@ -172,7 +181,7 @@ def retry_document(
         source = stored_source(settings, document)
     if source is None:
         raise HTTPException(409, "No se guardó el archivo original de este documento; vuelve a subirlo")
-    return _enqueue(factory, tasks, pipeline, source, document_id)
+    return _enqueue(factory, jobs, pipeline, source, document_id)
 
 
 @router.delete("/documents/{document_id}", status_code=204)
@@ -303,6 +312,6 @@ def get_document(document_id: str, factory: sessionmaker[Session] = Depends(get_
         fields = DocumentStats.model_fields
         return DocumentDetail(
             id=doc.id, title=doc.title, source_type=doc.source_type, filename=doc.filename,
-            page_count=doc.page_count, stats=DocumentStats(**{k: v for k, v in doc.stats.items() if k in fields}),
+            page_count=doc.page_count, stats=DocumentStats(**{k: v for k, v in (doc.stats or {}).items() if k in fields}),
             created_at=_utc(doc.created_at), job_status=_latest_jobs(session, doc.id).get(doc.id),
         )  # fmt: skip

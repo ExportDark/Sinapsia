@@ -54,3 +54,25 @@ def test_query_chunks_returns_the_closest_first_and_filters_by_document() -> Non
     )
     assert store.query_chunks(_vec(0), 2) == ["a", "c"]
     assert store.query_chunks(_vec(0), 5, document_id="d2") == ["c"]
+
+
+def test_the_e5_embedder_remembers_vectors_and_keeps_the_order() -> None:
+    import numpy as np
+
+    from app.services.ai.embeddings.e5 import E5Embedder
+
+    class Model:
+        calls: list[list[str]] = []
+
+        def encode(self, texts, **_):
+            self.calls.append(list(texts))
+            return np.array([[len(t), 1.0] for t in texts], dtype=np.float32)
+
+    embedder = E5Embedder()
+    embedder._model = Model()
+    first = embedder.embed(["uno", "dos  dos", "uno"])
+    assert first.shape == (3, 2) and (first[0] == first[2]).all()
+    assert embedder._model.calls == [["passage: uno", "passage: dos dos"]]  # a repeated text is encoded once
+    again = embedder.embed(["dos dos", "uno", "tres"])
+    assert embedder._model.calls[1] == ["passage: tres"] and again.shape == (3, 2)  # only the new one
+    assert (again[1] == first[0]).all()

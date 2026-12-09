@@ -27,6 +27,10 @@ from .cache import DiskCache
 
 MAX_TRANSIENT_RETRIES = 5  # 429 / 5xx / network errors per attempt
 MAX_INVALID_ANSWERS = 3  # answers that fail validation before giving up
+RETRY_HINT = (
+    "AVISO: tu respuesta anterior no cumplió el esquema JSON ({error}). Responde de nuevo SOLO con JSON válido y "
+    "completo; si hace falta, sé más breve en las citas."
+)
 BASE_DELAY = 4.0  # seconds; doubled on every retry (4, 8, 16, 32, 64)
 QUOTA_TZ = ZoneInfo("America/Los_Angeles")  # Gemini daily quotas reset at midnight Pacific time
 
@@ -109,16 +113,20 @@ class GeminiProvider(LLMProvider):
                 self.stats.cache_hits += 1
                 return result
             except ValidationError:
-                pass  # corrupt cache entry: ask again
+                self.stats.validation_failures += 1  # corrupt cache entry: ask again
 
+        hint = ""
         for attempt in range(MAX_INVALID_ANSWERS):
             if attempt:
                 self.stats.retries += 1
-            text = self._call(prompt, response_model)
+            text = self._call(prompt if not hint else f"{prompt}\n\n{hint}", response_model)
             try:
                 result = response_model.model_validate_json(text or "")
-            except ValidationError:
+            except ValidationError as exc:
                 self.stats.validation_failures += 1
+                # the same prompt at temperature 0 tends to fail the same way: say what was wrong (the answer is
+                # still cached under the original prompt)
+                hint = RETRY_HINT.format(error=str(exc.errors()[0]["msg"])[:120] if exc.errors() else "JSON inválido")
                 continue
             self.cache.set(key, text)
             return result
@@ -149,12 +157,14 @@ class GeminiProvider(LLMProvider):
                 response = self._client.models.generate_content(model=self.model, contents=prompt, config=config)
                 return response.text
             except errors.APIError as exc:
-                if exc.code == 429 and "per day" in str(exc.message).lower():
+                code = exc.code or 0
+                message = "".join(str(exc.message).lower().split())  # "per day" and "PerDay" are the same limit
+                if code == 429 and ("perday" in message or "daily" in message):
                     raise QuotaExhaustedError(next_quota_reset()) from None  # daily limit: retrying is useless
-                transient = exc.code == 429 or exc.code >= 500
+                transient = code == 429 or code >= 500 or code == 0
                 if not transient:
-                    raise LLMError(f"Gemini rechazó la petición (HTTP {exc.code})") from None
-                reason = f"HTTP {exc.code}"
+                    raise LLMError(f"Gemini rechazó la petición (HTTP {code})") from None
+                reason = f"HTTP {code}"
             except httpx.HTTPError as exc:
                 reason = type(exc).__name__
             if attempt == MAX_TRANSIENT_RETRIES:

@@ -97,6 +97,19 @@ def test_quotes_are_verified_after_normalization_and_with_a_fuzzy_margin() -> No
     assert not verify_quote("el", TEXT) and not verify_quote("", TEXT)
 
 
+def test_quotes_that_flip_the_meaning_or_exceed_the_chunk_are_not_verified() -> None:
+    chunk = "El arrendatario no podrá subarrendar el inmueble sin autorización escrita del arrendador."
+    assert verify_quote("no podrá subarrendar el inmueble", chunk)
+    assert not verify_quote("el arrendatario podrá subarrendar el inmueble", chunk)  # the "no" is gone
+    assert not verify_quote(
+        "El arrendatario no podrá subarrendar el inmueble " + "y además pagará una multa extra de mil pesos", chunk
+    )
+    assert not verify_quote(chunk + " Además puede ceder el contrato libremente.", chunk)  # longer than the chunk
+    assert not verify_quote("plazo", "El plazo es de cuatro meses.")  # too short to mean anything
+    assert verify_quote("sin autorización escrita", chunk)
+    assert not verify_quote("con autorización escrita del arrendador", chunk)  # "sin" turned into "con"
+
+
 def test_the_page_comes_from_the_sentence_that_holds_the_quote() -> None:
     assert quote_page("registra la inscripción", _ctx().sentences, default=3) == 4
     assert quote_page("periodo ordinario", _ctx().sentences, default=9) == 3
@@ -264,3 +277,23 @@ def test_orphans_left_after_deleting_evidences_are_removed(session) -> None:
     assert session.scalars(select(Node)).all() == [] and session.scalars(select(Relation)).all() == []
     index.remove(removed)
     assert index.ids == [] and index.vectors.shape == (0, 384)
+
+
+def test_node_index_grows_removes_and_searches_within_a_type() -> None:
+    import numpy as np
+
+    from app.services.ai.knowledge.engine import NodeIndex
+
+    index = NodeIndex(dim=4)
+    unit = np.eye(4, dtype=np.float32)
+    for i in range(40):  # past the first buffer, twice
+        index.add(f"r{i}", "RULE", unit[i % 4])
+    index.add("e0", "ENTITY", unit[0])
+    assert index.vectors.shape == (41, 4)
+    assert index.candidates("ENTITY", unit[0], 0.5, 5) == ["e0"]
+    assert set(index.candidates("RULE", unit[1], 0.9, 100)) == {f"r{i}" for i in range(1, 40, 4)}
+    assert index.candidates("PROCESS", unit[0], 0.0, 5) == []
+    index.remove({"e0", "r1"})
+    assert index.vectors.shape == (39, 4) and "r1" not in index.candidates("RULE", unit[1], 0.9, 100)
+    index.add("late", "ENTITY", unit[2])
+    assert index.candidates("ENTITY", unit[2], 0.9, 5) == ["late"]

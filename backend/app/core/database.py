@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, event
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -39,7 +41,11 @@ def init_db(engine: Engine) -> None:
     # create_all leaves an existing table as it is: an index added later has to be created on its own
     for table in Base.metadata.sorted_tables:
         for index in table.indexes:
-            index.create(engine, checkfirst=True)
+            try:
+                index.create(engine, checkfirst=True)
+            except (OperationalError, IntegrityError):
+                # e.g. a unique index on rows an older version left duplicated: the server must still start
+                logging.getLogger(__name__).warning("index %s could not be created", index.name, exc_info=True)
 
 
 @lru_cache

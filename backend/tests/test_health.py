@@ -41,13 +41,11 @@ def test_relative_paths_in_env_are_relative_to_backend() -> None:
 
 
 def test_cors_origins_come_from_settings() -> None:
-    assert Settings(_env_file=None).cors_origin_list == ["*"]
+    assert Settings(_env_file=None).cors_origin_list == []  # closed by default
     settings = Settings(_env_file=None, cors_origins="http://localhost:3000, http://192.168.1.5:8000,")
     assert settings.cors_origin_list == ["http://localhost:3000", "http://192.168.1.5:8000"]
+    # with no CORS_ORIGINS a browser page on another origin gets no permission
     response = client.options(
         "/health", headers={"Origin": "http://example.com", "Access-Control-Request-Method": "GET"}
     )
-    assert response.status_code == 200 and response.headers["access-control-allow-origin"] in (
-        "*",
-        "http://example.com",
-    )
+    assert "access-control-allow-origin" not in response.headers

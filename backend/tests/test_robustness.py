@@ -3,6 +3,7 @@
 import json
 import threading
 
+from fastapi.testclient import TestClient
 from sqlalchemy import inspect, text
 from test_llm import GOOD, Clock, FakeClient
 
@@ -118,3 +119,105 @@ def test_latest_job_of_each_document_comes_from_one_query(env) -> None:
         session.commit()
         assert {d: j.id for d, j in _latest_job_rows(session).items()} == {"a": "a2", "b": "b1"}
         assert list(_latest_job_rows(session, "a")) == ["a"]
+
+
+def test_lone_surrogates_are_a_422_not_a_500(env) -> None:
+    client, _, _ = env
+    body = '{"text": "Hola \\ud800 mundo", "title": "t"}'
+    r = client.post("/documents/text", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 422
+    r = client.post(
+        "/documents/text", content='{"text": "ok", "title": "\\udfff"}', headers={"content-type": "application/json"}
+    )
+    assert r.status_code == 422
+    r = client.post("/ask", content='{"question": "\\ud800?"}', headers={"content-type": "application/json"})
+    assert r.status_code == 422
+
+
+def test_a_document_without_stats_still_has_a_detail(env) -> None:
+    from app.models import Document
+
+    client, factory, _ = env
+    with factory() as session:
+        session.add(Document(id="00000000-0000-0000-0000-000000000001", title="x", source_type="text", page_count=0))
+        session.flush()
+        session.execute(text("UPDATE documents SET stats = 'null'"))
+        session.commit()
+    assert client.get("/documents/00000000-0000-0000-0000-000000000001").status_code == 200
+
+
+def test_a_review_with_too_many_ids_is_a_422(env) -> None:
+    client, _, _ = env
+    doc = client.post("/documents/text", json={"text": "El comité revisa."}).json()["document_id"]
+    r = client.post(
+        f"/documents/{doc}/relations/review", json={"status": "ACCEPTED", "relation_ids": [str(i) for i in range(1001)]}
+    )
+    assert r.status_code == 422
+
+
+def test_the_api_token_is_required_only_when_configured(env) -> None:
+    from app.main import app
+
+    client, _, _ = env
+    assert client.get("/documents").status_code == 200  # no token configured: open
+    import app.core.limits as limits
+
+    original = limits.get_settings
+    limits.get_settings = lambda: Settings(_env_file=None, api_token="secret")
+    try:
+        guarded = TestClient(app)
+        assert guarded.get("/documents").status_code == 401
+        assert guarded.get("/documents", headers={"X-Api-Token": "wrong"}).status_code == 401
+        assert guarded.get("/documents", headers={"X-Api-Token": "secret"}).status_code == 200
+        assert guarded.get("/health").status_code == 200  # the app finds the server before it knows the token
+    finally:
+        limits.get_settings = original
+
+
+def test_a_chunked_body_over_the_limit_is_cut_with_413(env) -> None:
+    client, _, _ = env
+
+    def chunks():  # no Content-Length: only counting the bytes can stop it
+        for _ in range(80):  # 8 MB, over the 7 MB the text route can have
+            yield b"x" * (100 * 1024)
+
+    r = client.post("/documents/text", content=chunks(), headers={"content-type": "application/json"})
+    assert r.status_code == 413
+    r = client.post("/ask", content=b"x" * (2 * 1024 * 1024), headers={"content-type": "application/json"})
+    assert r.status_code == 413  # small routes have a small limit
+
+
+def test_the_job_queue_runs_in_order_and_survives_a_failing_job() -> None:
+    from app.services.pipeline import JobQueue
+
+    done: list[int] = []
+    finished = threading.Event()
+    jobs = JobQueue()
+
+    def boom() -> None:
+        raise RuntimeError("one bad job")
+
+    jobs.submit(done.append, 1)
+    jobs.submit(boom)
+    jobs.submit(done.append, 2)
+    jobs.submit(done.append, 3)
+    jobs.submit(finished.set)
+    assert finished.wait(5) and done == [1, 2, 3]
+    jobs.stop()
+
+
+def test_only_one_active_job_per_document(env) -> None:
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+
+    from app.models import Document, Job
+
+    _, factory, _ = env
+    with factory() as session:
+        session.add(Document(id="d", title="t", source_type="text", page_count=0))
+        session.add(Job(id="old", document_id="d", status="error"))
+        session.add(Job(id="a", document_id="d", status="pending"))
+        session.commit()
+        session.add(Job(id="b", document_id="d", status="processing"))
+        with pytest.raises(IntegrityError):
+            session.commit()

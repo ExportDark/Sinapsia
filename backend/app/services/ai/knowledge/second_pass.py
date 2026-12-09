@@ -33,18 +33,20 @@ def _any_allowed(type_a: str, type_b: str) -> bool:
     return any((type_a, type_b) in pairs or (type_b, type_a) in pairs for pairs in ALLOWED.values())
 
 
-def _related(session: Session, a: str, b: str) -> bool:
-    return (
-        session.scalars(
-            select(Relation.id).where(
-                or_(
-                    (Relation.source_id == a) & (Relation.target_id == b),
-                    (Relation.source_id == b) & (Relation.target_id == a),
-                )
+def _related_set(session: Session, node_ids: Sequence[str]) -> set[frozenset[str]]:
+    """Every pair of the given nodes that already has a relation, in either direction: a few queries instead of
+    one per candidate pair (the candidates are many, the relations few)."""
+    ids = list(node_ids)
+    found: set[frozenset[str]] = set()
+    for start in range(0, len(ids), 500):  # SQLite limits the parameters of one statement
+        batch = ids[start : start + 500]
+        for source, target in session.execute(
+            select(Relation.source_id, Relation.target_id).where(
+                or_(Relation.source_id.in_(batch), Relation.target_id.in_(batch))
             )
-        ).first()
-        is not None
-    )
+        ):
+            found.add(frozenset((source, target)))
+    return found
 
 
 def select_pairs(
@@ -82,7 +84,8 @@ def select_pairs(
             key = (a, b) if position[a] < position[b] else (b, a)
             chosen[key] = max(chosen.get(key, 0.0), score)
     ranked = sorted(chosen.items(), key=lambda kv: (-kv[1], position[kv[0][0]], position[kv[0][1]]))
-    pairs = [(a, b, s) for (a, b), s in ranked if not _related(session, a, b)]
+    related = _related_set(session, ids)
+    pairs = [(a, b, s) for (a, b), s in ranked if frozenset((a, b)) not in related]
     return pairs[:max_pairs]
 
 
@@ -271,13 +274,24 @@ def select_structure_pairs(
     nodes = {n.id: n for n in session.scalars(select(Node).where(Node.id.in_(result.node_ids)))}
     key = lambda i: (nodes[i].type, nodes[i].normalized_name, nodes[i].name, i)  # noqa: E731
     ids = sorted((i for i in nodes if nodes[i].type != "ENTITY"), key=key)
-    found: list[tuple[float, int, int, str]] = []
+    related = _related_set(session, ids)
+    # pairs only inside a chunk (the old loop tried every pair of nodes of the document and intersected their chunks);
+    # the chunk reported for a pair is the first, in order, of the ones the two nodes share
+    in_chunk: dict[str, list[int]] = {}
     for x, a in enumerate(ids):
-        for y in range(x + 1, len(ids)):
-            b = ids[y]
-            shared = result.node_chunks[a] & result.node_chunks[b]
-            if shared and _any_allowed(nodes[a].type, nodes[b].type) and not _related(session, a, b):
-                found.append((-float(result.node_vectors[a] @ result.node_vectors[b]), x, y, sorted(shared)[0]))
+        for chunk_id in result.node_chunks[a]:
+            in_chunk.setdefault(chunk_id, []).append(x)
+    first_chunk: dict[tuple[int, int], str] = {}
+    for chunk_id in sorted(in_chunk):
+        members = sorted(in_chunk[chunk_id])
+        for i, x in enumerate(members):
+            for y in members[i + 1 :]:
+                first_chunk.setdefault((x, y), chunk_id)
+    found: list[tuple[float, int, int, str]] = []
+    for (x, y), chunk_id in first_chunk.items():
+        a, b = ids[x], ids[y]
+        if _any_allowed(nodes[a].type, nodes[b].type) and frozenset((a, b)) not in related:
+            found.append((-float(result.node_vectors[a] @ result.node_vectors[b]), x, y, chunk_id))
     found.sort()
     return [(ids[x], ids[y], chunk) for _, x, y, chunk in found[:max_pairs]]
 

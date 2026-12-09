@@ -68,33 +68,59 @@ class ChunkContext:
 
 
 class NodeIndex:
-    """In-memory cosine index of node vectors (normalized e5), searched within one node type."""
+    """In-memory cosine index of node vectors (normalized e5), searched within one node type.
+
+    The vectors live in a buffer that doubles when it fills up (adding a node used to copy the whole matrix with
+    `np.vstack`: quadratic over a big document), and the rows of each type are kept apart, so a search no longer
+    builds a mask over every node in Python."""
 
     def __init__(self, dim: int = 384) -> None:
         self.ids: list[str] = []
         self.types: list[str] = []
-        self.vectors = np.zeros((0, dim), dtype=np.float32)
+        self._buffer = np.zeros((16, dim), dtype=np.float32)
+        self._rows: dict[str, list[int]] = {}
+
+    @property
+    def vectors(self) -> np.ndarray:
+        return self._buffer[: len(self.ids)]
+
+    @vectors.setter
+    def vectors(self, value: np.ndarray) -> None:
+        """Replace every vector at once (loading from Chroma); `ids` and `types` are set first."""
+        self._buffer = np.array(value, dtype=np.float32, copy=True)
+        self._reindex()
+
+    def _reindex(self) -> None:
+        self._rows = {}
+        for row, node_type in enumerate(self.types):
+            self._rows.setdefault(node_type, []).append(row)
 
     def add(self, node_id: str, node_type: str, vector: np.ndarray) -> None:
+        row = len(self.ids)
+        if row >= len(self._buffer):
+            grown = np.zeros((max(16, 2 * len(self._buffer)), self._buffer.shape[1]), dtype=np.float32)
+            grown[:row] = self._buffer[:row]
+            self._buffer = grown
+        self._buffer[row] = np.asarray(vector, dtype=np.float32)
         self.ids.append(node_id)
         self.types.append(node_type)
-        self.vectors = np.vstack([self.vectors, np.asarray(vector, dtype=np.float32)[None, :]])
+        self._rows.setdefault(node_type, []).append(row)
 
     def remove(self, node_ids: set[str]) -> None:
         keep = [i for i, nid in enumerate(self.ids) if nid not in node_ids]
+        self._buffer = np.array(self._buffer[keep], dtype=np.float32, copy=True)
         self.ids = [self.ids[i] for i in keep]
         self.types = [self.types[i] for i in keep]
-        self.vectors = self.vectors[keep]
+        self._reindex()
 
     def candidates(self, node_type: str, vector: np.ndarray, threshold: float, limit: int) -> list[str]:
         """Ids of the nodes of `node_type` with cosine >= `threshold`, best first, at most `limit`."""
-        mask = np.array([t == node_type for t in self.types], dtype=bool)
-        if not mask.any():
+        rows = self._rows.get(node_type)
+        if not rows:
             return []
-        ids = [nid for nid, m in zip(self.ids, mask) if m]
-        scores = self.vectors[mask] @ np.asarray(vector, dtype=np.float32)
+        scores = self._buffer[rows] @ np.asarray(vector, dtype=np.float32)
         order = np.argsort(-scores)[:limit]
-        return [ids[i] for i in order if scores[i] >= threshold]
+        return [self.ids[rows[i]] for i in order if scores[i] >= threshold]
 
 
 @dataclass

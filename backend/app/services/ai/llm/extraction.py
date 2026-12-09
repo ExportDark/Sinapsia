@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from app.schemas.extraction import ExtractionResponse, FragmentExtraction
 
-from .base import LLMProvider
+from .base import LLMError, LLMProvider, QuotaExhaustedError
 
 MAX_BATCH_CHARS = 6000  # sentence text per call (~5 chunks of 800-1,200 chars)
 MAX_BATCH_FRAGMENTS = 6
@@ -134,6 +134,9 @@ class ExtractionResult:
     by_chunk: dict[str, FragmentExtraction] = field(default_factory=dict)
     missing: list[str] = field(default_factory=list)  # chunks the model never answered
     requests: int = 0
+    splits: int = 0  # batches the model could not answer validly, asked again in halves
+    unknown_fragments: int = 0  # answered fragment numbers the batch did not have (dropped)
+    error: LLMError | None = None  # the first error the model gave in this batch, if any
 
 
 def build_prompt(fragments: Sequence[tuple[int, ChunkInput]]) -> str:
@@ -174,11 +177,33 @@ def extract_batch(provider: LLMProvider, chunks: Sequence[ChunkInput]) -> Extrac
     pending = list(chunks)
     for _ in range(MAX_ROUNDS):
         numbered = dict(enumerate(pending, start=1))
-        answer = provider.generate(build_prompt(list(numbered.items())), ExtractionResponse)
+        try:
+            answer = provider.generate(build_prompt(list(numbered.items())), ExtractionResponse)
+        except QuotaExhaustedError:
+            raise  # the daily limit: the caller stops the document, the cache keeps what was answered
+        except LLMError as exc:
+            result.error = result.error or exc
+            # an answer that never validates (cut off at the output limit, bad JSON) usually repeats for the same
+            # prompt: ask for half of the fragments at a time; a single fragment that fails is left as missing
+            if len(pending) == 1:
+                break
+            result.splits += 1
+            middle = len(pending) // 2
+            for half in (pending[:middle], pending[middle:]):
+                part = extract_batch(provider, half)
+                result.by_chunk.update(part.by_chunk)
+                result.requests += part.requests
+                result.splits += part.splits
+                result.unknown_fragments += part.unknown_fragments
+                result.error = result.error or part.error
+            pending = [c for c in pending if c.key not in result.by_chunk]
+            break
         result.requests += 1
         for fragment in answer.fragments:
             chunk = numbered.get(fragment.fragment)
-            if chunk is not None and chunk.key not in result.by_chunk:
+            if chunk is None:
+                result.unknown_fragments += 1
+            elif chunk.key not in result.by_chunk:
                 result.by_chunk[chunk.key] = fragment
         pending = [c for c in pending if c.key not in result.by_chunk]
         if not pending:
@@ -195,4 +220,7 @@ def extract_chunks(provider: LLMProvider, chunks: Sequence[ChunkInput], **batch_
         total.by_chunk.update(part.by_chunk)
         total.missing.extend(part.missing)
         total.requests += part.requests
+        total.splits += part.splits
+        total.unknown_fragments += part.unknown_fragments
+        total.error = total.error or part.error
     return total

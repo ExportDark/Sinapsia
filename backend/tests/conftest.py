@@ -5,10 +5,15 @@ from fastapi.testclient import TestClient
 from pipeline_fakes import FakePipeline
 from sqlalchemy.orm import sessionmaker
 
-from app.api.documents import get_pipeline
+from app.api.documents import get_job_queue, get_pipeline
 from app.core.config import Settings, get_settings
 from app.core.database import create_db_engine, get_session_factory, init_db
 from app.main import app
+
+
+class InlineJobs:
+    def submit(self, fn, *args) -> None:
+        fn(*args)
 
 
 @pytest.fixture
@@ -21,5 +26,6 @@ def env(tmp_path):
     app.dependency_overrides[get_session_factory] = lambda: factory
     app.dependency_overrides[get_pipeline] = lambda: pipeline
     app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_job_queue] = lambda: InlineJobs()  # the job has run when the request returns
     yield TestClient(app), factory, pipeline
     app.dependency_overrides.clear()

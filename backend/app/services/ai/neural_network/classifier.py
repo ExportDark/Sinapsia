@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -51,6 +52,7 @@ class SentenceClassifier:
         self.metadata = metadata
         self.threshold: float = metadata["threshold"]
         self._embedder = embedder
+        self._embedder_lock = threading.Lock()
 
     @classmethod
     def load(cls, path: Path | None = None, embedder=None) -> SentenceClassifier:
@@ -68,11 +70,12 @@ class SentenceClassifier:
 
     @property
     def embedder(self):
-        if self._embedder is None:
-            from app.services.ai.embeddings.e5 import MODEL_NAME, E5Embedder
+        with self._embedder_lock:  # the warm-up thread and a job may ask at the same time: load it once
+            if self._embedder is None:
+                from app.services.ai.embeddings.e5 import MODEL_NAME, E5Embedder
 
-            self._embedder = E5Embedder(self.metadata.get("embedding_model", MODEL_NAME))
-        return self._embedder
+                self._embedder = E5Embedder(self.metadata.get("embedding_model", MODEL_NAME))
+            return self._embedder
 
     def features(self, texts: list[str]) -> np.ndarray:
         return np.hstack([self.embedder.embed(texts), lexical.lexical_features(texts)])
