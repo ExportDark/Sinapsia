@@ -121,6 +121,22 @@ private fun <V> boundedCache(max: Int): MutableMap<String, V> = object : LinkedH
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > max
 }
 
+/** The positions also live in the cache folder, so a graph that took seconds to lay out opens as it was left after
+ *  the app is closed. A file that does not match the graph (other nodes) is ignored: the graph is laid out again. */
+private fun layoutFile(context: android.content.Context, key: String) =
+    java.io.File(java.io.File(context.cacheDir, "graph-layout"), key.filter { it.isLetterOrDigit() || it == '-' } + ".json")
+
+private fun readLayout(context: android.content.Context, key: String): String? =
+    runCatching { layoutFile(context, key).takeIf { it.exists() }?.readText() }.getOrNull()
+
+private fun writeLayout(context: android.content.Context, key: String, positions: String) {
+    runCatching {
+        val file = layoutFile(context, key)
+        file.parentFile?.mkdirs()
+        file.writeText(positions)
+    }
+}
+
 private var cachesVersion = -1
 
 /** Another backend (or its token) is another graph: forget what the old one showed when the settings version
@@ -291,6 +307,7 @@ private fun GraphBody(
     val compact = LocalConfiguration.current.screenHeightDp < 480
     val scope = rememberCoroutineScope()
     val cacheKey = documentId ?: "all"
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val graph = data.graph
     val elements = graph.elements
     var web by remember { mutableStateOf<WebView?>(null) }
@@ -322,7 +339,10 @@ private fun GraphBody(
             onNode = { selection = Selection.Node(it); impact = null },
             onEdge = { selection = Selection.Edge(it); impact = null },
             onBackground = { selection = null },
-            onLayout = { layoutCache[cacheKey] = it },
+            onLayout = {
+                layoutCache[cacheKey] = it
+                scope.launch(Dispatchers.IO) { writeLayout(appContext, cacheKey, it) }
+            },
             onViewport = { viewportCache[cacheKey] = it },
             onVisible = { n, e -> visible = n to e },
             onSearch = { matches = it },
@@ -356,22 +376,31 @@ private fun GraphBody(
     val graphJson = graphJsonState
     val background = colors.background.toArgb()
 
-    LaunchedEffect(ready, graphJson) {
-        if (ready && graphJson != null) js("setGraph($graphJson, ${quote(layoutCache[cacheKey])}, ${quote(viewportCache[cacheKey])}, $themeJson)")
+    // the saved positions are read first (from disk, once), and only then does anything talk to the page: the effects
+    // below must run after setGraph, in this order
+    val layoutLoaded by produceState(layoutCache[cacheKey] != null, cacheKey) {
+        if (layoutCache[cacheKey] == null) {
+            withContext(Dispatchers.IO) { readLayout(appContext, cacheKey) }?.let { layoutCache[cacheKey] = it }
+        }
+        value = true
     }
-    LaunchedEffect(ready, graphJson, filters) {
-        if (ready && graphJson != null) js("applyFilters(${quote(filters.toJson())})")
+    val go = ready && layoutLoaded
+    LaunchedEffect(go, graphJson) {
+        if (go && graphJson != null) js("setGraph($graphJson, ${quote(layoutCache[cacheKey])}, ${quote(viewportCache[cacheKey])}, $themeJson)")
+    }
+    LaunchedEffect(go, graphJson, filters) {
+        if (go && graphJson != null) js("applyFilters(${quote(filters.toJson())})")
     }
     var focusedOnce by rememberSaveable(focusNodeId) { mutableStateOf(false) } // not again after rotating or coming back
-    LaunchedEffect(ready, graphJson, focusNodeId) {
-        if (ready && graphJson != null && focusNodeId != null && !focusedOnce && focusNodeId in labels) {
+    LaunchedEffect(go, graphJson, focusNodeId) {
+        if (go && graphJson != null && focusNodeId != null && !focusedOnce && focusNodeId in labels) {
             js("focusNode(${quote(focusNodeId)})")
             selection = Selection.Node(focusNodeId)
             focusedOnce = true
         }
     }
-    LaunchedEffect(ready, graphJson, query, searching) {
-        if (!ready || graphJson == null) return@LaunchedEffect
+    LaunchedEffect(go, graphJson, query, searching) {
+        if (!go || graphJson == null) return@LaunchedEffect
         if (query.isNotBlank()) delay(250)
         js("search(${quote(if (searching) query else "")})")
     }
